@@ -4,6 +4,7 @@ import {
   isValidOrderTransition,
   ORDER_ITEM_TRANSITIONS,
   taxFor,
+  toPublicOrder,
   type BillSummaryDto,
   type BillTotals,
   type CallWaiterResult,
@@ -111,10 +112,7 @@ function toOrderDto(o: OrderRow): OrderDto {
   };
 }
 
-function toPublicOrderDto(o: OrderRow): PublicOrderDto {
-  const { customerPhone: _p, waiter: _w, servedBy: _s, source: _src, ...rest } = toOrderDto(o);
-  return rest;
-}
+const toPublicOrderDto = (o: OrderRow): PublicOrderDto => toPublicOrder(toOrderDto(o));
 
 function totalsOf(
   orders: { status: OrderStatus; subtotalPaise: number; taxPaise: number; totalPaise: number }[],
@@ -592,11 +590,11 @@ export async function closeSession(
   };
 }
 
-/** Customer order tracking. The table's current qrToken must match; closed bills stay visible for 2 h. */
-export async function getPublicSessionOrders(
-  sessionId: string,
-  qrToken: string,
-): Promise<PublicSessionOrdersDto> {
+/**
+ * A session the caller may follow: the table's current qrToken must match, and a closed bill stays visible
+ * for 2 h. Used by order tracking and by the socket `join:session`.
+ */
+export async function findTrackableSession(sessionId: string, qrToken: string) {
   const s = await prisma.tableSession.findUnique({
     where: { id: sessionId },
     select: { id: true, closedAt: true, table: { select: { label: true, qrToken: true } } },
@@ -604,6 +602,15 @@ export async function getPublicSessionOrders(
   const expired = s?.closedAt && Date.now() - s.closedAt.getTime() > CLOSED_SESSION_VISIBLE_MS;
   if (!s || s.table.qrToken !== qrToken || expired)
     throw AppError.notFound('Order session not found');
+  return s;
+}
+
+/** Customer order tracking. */
+export async function getPublicSessionOrders(
+  sessionId: string,
+  qrToken: string,
+): Promise<PublicSessionOrdersDto> {
+  const s = await findTrackableSession(sessionId, qrToken);
   const orders = await prisma.order.findMany({
     where: { sessionId },
     select: orderSelect,

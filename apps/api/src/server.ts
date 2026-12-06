@@ -3,14 +3,19 @@ import { createApp } from './app';
 import { env } from './config/env';
 import { logger } from './lib/logger';
 import { runShutdownHooks } from './lib/shutdown';
+import { closeSockets, initSockets } from './sockets/io';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 const app = createApp();
 const server = http.createServer(app);
 
+// Socket.io shares the HTTP server (path /socket). Top-level await: listen only once Redis (if any) is ready.
+await initSockets(server);
 server.listen(env.PORT, () => {
-  logger.info(`API listening on http://localhost:${env.PORT}/api/v1 (${env.NODE_ENV})`);
+  logger.info(
+    `API listening on http://localhost:${env.PORT}/api/v1 (${env.NODE_ENV}), sockets on /socket`,
+  );
 });
 
 let shuttingDown = false;
@@ -26,7 +31,8 @@ async function shutdown(reason: string, exitCode = 0): Promise<void> {
   }, SHUTDOWN_TIMEOUT_MS);
   force.unref();
 
-  // Stop accepting new connections; let in-flight requests finish.
+  // Stop accepting new connections; let in-flight requests finish. WebSockets would keep the server open.
+  await closeSockets();
   const closed = new Promise<void>((resolve) => server.close(() => resolve()));
   server.closeIdleConnections();
   await closed;

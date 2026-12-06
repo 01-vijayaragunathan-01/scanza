@@ -1,65 +1,63 @@
-import type { OrderDto, OrderItemStatus } from '@renza/shared';
+import {
+  rooms,
+  toPublicOrder,
+  type ActivityEventDto,
+  type DishAvailabilityEventDto,
+  type OrderDto,
+  type OrderItemUpdatedEventDto,
+  type TableCalledEventDto,
+} from '@renza/shared';
+import { getIo } from './instance';
 
 /**
- * Realtime event hooks (RENZA.md "Realtime rooms"). Services call these; until Prompt 11 wires
- * Socket.io they do nothing, so callers never need to change.
+ * Realtime emitters (RENZA.md "Realtime rooms"). Services call these after their change is committed;
+ * they do nothing until the Socket.io server is started (server.ts → initSockets).
  */
 
-export type PlatformActivityEvent = {
-  id: string;
-  action: string;
-  entityType: string;
-  entityId: string | null;
-  restaurantId: string | null;
-  actorId: string;
-  createdAt: string;
-};
-
-/** activity:new → room platform:admins. Stub until Prompt 11. */
-export function emitPlatformActivity(_event: PlatformActivityEvent): void {
-  // intentionally empty
-}
-
-export type DishAvailabilityEvent = { restaurantId: string; dishId: string; isAvailable: boolean };
-
-/** dish:availability → restaurant rooms + tenant site. Stub until Prompt 11. */
-export function emitDishAvailability(_event: DishAvailabilityEvent): void {
-  // intentionally empty
-}
-
-// ---------- orders (Prompt 10; wired to Socket.io in Prompt 11) ----------
-
+export type PlatformActivityEvent = ActivityEventDto;
+export type DishAvailabilityEvent = DishAvailabilityEventDto;
 export type OrderEvent = { restaurantId: string; order: OrderDto };
-export type OrderItemEvent = {
-  restaurantId: string;
-  orderId: string;
-  sessionId: string;
-  itemId: string;
-  status: OrderItemStatus;
-};
-export type TableCalledEvent = {
-  restaurantId: string;
-  tableId: string;
-  tableLabel: string;
-  calledAt: string;
-};
+export type OrderItemEvent = OrderItemUpdatedEventDto;
+export type TableCalledEvent = TableCalledEventDto;
 
-/** order:created → restaurant:{id}:staff, :kitchen and the customer's session room. */
-export function emitOrderCreated(_event: OrderEvent): void {
-  // intentionally empty
+/** activity:new → platform:admins */
+export function emitPlatformActivity(event: PlatformActivityEvent): void {
+  getIo()?.to(rooms.platformAdmins).emit('activity:new', event);
 }
 
-/** order:updated (status changes, completion) → staff, kitchen, session rooms. */
-export function emitOrderUpdated(_event: OrderEvent): void {
-  // intentionally empty
+/** dish:availability → staff, kitchen and public menu viewers of the restaurant */
+export function emitDishAvailability(event: DishAvailabilityEvent): void {
+  const rid = event.restaurantId;
+  getIo()
+    ?.to([rooms.staff(rid), rooms.kitchen(rid), rooms.menu(rid)])
+    .emit('dish:availability', event);
 }
 
-/** orderItem:updated → kitchen, staff, session rooms. */
-export function emitOrderItemUpdated(_event: OrderItemEvent): void {
-  // intentionally empty
+function emitOrder(name: 'order:created' | 'order:updated', { restaurantId, order }: OrderEvent) {
+  const io = getIo();
+  if (!io) return;
+  io.to([rooms.staff(restaurantId), rooms.kitchen(restaurantId)]).emit(name, {
+    restaurantId,
+    order,
+  });
+  io.to(rooms.session(order.sessionId)).emit(name, { order: toPublicOrder(order) });
 }
 
-/** table:called → restaurant:{id}:staff. */
-export function emitTableCalled(_event: TableCalledEvent): void {
-  // intentionally empty
+/** order:created → staff, kitchen (full order) and the table's session room (public view) */
+export const emitOrderCreated = (event: OrderEvent) => emitOrder('order:created', event);
+
+/** order:updated → staff, kitchen and session rooms (status changes, completion) */
+export const emitOrderUpdated = (event: OrderEvent) => emitOrder('order:updated', event);
+
+/** orderItem:updated → kitchen, staff and session rooms */
+export function emitOrderItemUpdated(event: OrderItemEvent): void {
+  const rid = event.restaurantId;
+  getIo()
+    ?.to([rooms.staff(rid), rooms.kitchen(rid), rooms.session(event.sessionId)])
+    .emit('orderItem:updated', event);
+}
+
+/** table:called → staff (waiters, managers, owner) */
+export function emitTableCalled(event: TableCalledEvent): void {
+  getIo()?.to(rooms.staff(event.restaurantId)).emit('table:called', event);
 }

@@ -14,3 +14,5 @@ export * from './schemas/menu';
 export * from './schemas/tables';
 export * from './schemas/orders';
 export * from './orders';
+export * from './realtime';
+export * from './schemas/realtime';

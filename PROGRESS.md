@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 11
+**Current prompt:** 12
 **Last updated:** 2026-12-07
 
 ---
@@ -21,7 +21,7 @@
 - [x] Prompt 8 — Menu (categories & dishes) + uploads
 - [x] Prompt 9 — Tables & QR codes
 - [x] Prompt 10 — Orders
-- [ ] Prompt 11 — Realtime with Socket.io
+- [x] Prompt 11 — Realtime with Socket.io
 
 ## Phase C — Frontend
 - [ ] Prompt 12 — Frontend foundation & design system
@@ -317,6 +317,32 @@
   order lists are open to every restaurant role (matrix "View live orders"); public 404s reuse the restaurant/table codes.
 - Follow-ups for Prompt 11: wire the emit stubs (order:created/updated, orderItem:updated, table:called,
   dish:availability) and the session room check (`join:session` with sessionId + qrToken, same rule as tracking).
+
+### Prompt 11 — Realtime with Socket.io — 2026-12-07
+- No schema change. Deps: socket.io, @socket.io/redis-adapter, redis (node-redis); dev: socket.io-client.
+- Files changed: `packages/shared/src/{realtime.ts (SOCKET_PATH, rooms, event/ack types), schemas/realtime.ts,
+  orders.ts (toPublicOrder), index.ts}`; `apps/api/src/sockets/{io.ts, handlers.ts, instance.ts, events.ts}`,
+  `src/server.ts` (initSockets before listen — top-level await —, closeSockets on shutdown),
+  `src/modules/orders/orders.service.ts` (findTrackableSession, shared toPublicOrder), `test/realtime.test.ts`,
+  `.env.example`. Docs: apps/api/README (Realtime + Nginx sticky sessions), RENZA.md "Realtime rooms".
+- How to test: `npm test` (129 tests, ~3 min). Live: with `npm run dev` running, a socket.io client on
+  `http://localhost:4000` with `path: '/socket'` and the login cookie → `emitWithAck('join:restaurant', {restaurantId})`;
+  then toggle a dish sold-out as the chef or call the waiter from a table QR and watch the events arrive.
+- Verified: typecheck + lint + API production build (top-level await OK); 9 new tests over real WebSockets (rooms per
+  role incl. admin, guest/stranger/invalid payload/forged cookie refused, deactivated member refused, session room needs
+  the table token, order:created to staff + kitchen + customer with phone hidden and nothing to another restaurant,
+  order:updated + orderItem:updated + auto READY to all three, table:called staff only, dish:availability to menu
+  viewers + kitchen, activity:new to super admins only, auth:expired + disconnect when the token expires); full suite
+  129/129; live check on the dev API with the demo chef, waiter and a guest (one dish toggled and restored, T5 called).
+- Decisions: the kitchen room also receives `order:updated` (to see accepted/cancelled orders) and the staff room gets
+  `orderItem:updated` and `dish:availability`; platform admins may join both restaurant rooms (view-only, matrix
+  "View live orders"); an extra public `restaurant:{id}:menu` room (`join:menu {slug}`) carries `dish:availability`
+  to the tenant site; customer rooms get the public order view; staff sockets are disconnected at access-token expiry
+  with `auth:expired` (the frontend socket client in Prompt 12 must refresh and reconnect); SUPER_ADMIN joins
+  `platform:admins` automatically (ADMIN doesn't — its activity view is "own"); without `REDIS_URL` no adapter (a warning
+  is logged in production).
+- Not verified: the Redis adapter path (no Redis locally) — it only runs when `REDIS_URL` is set; check it on the VPS
+  in Prompt 21.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

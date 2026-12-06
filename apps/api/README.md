@@ -163,6 +163,73 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
 - Realtime: `emitOrderCreated/Updated`, `emitOrderItemUpdated`, `emitTableCalled`, `emitDishAvailability` in
   `src/sockets/events.ts` are still empty (Prompt 11).
 
+## Realtime (Prompt 11)
+
+Socket.io on the API's HTTP server, path **`/socket`**, same CORS allow-list as REST. Contract in
+`packages/shared/src/realtime.ts` (`rooms`, `ServerToClientEvents`, `ClientToServerEvents`, `SocketAck`).
+
+- **Auth**: at the handshake the `renza_at` cookie (if any) identifies the user; there is no other login. Guests
+  (customers) connect without it. A staff socket is disconnected when its access token expires, after an
+  `auth:expired` event: the client calls `POST /auth/refresh` and reconnects (the new cookie is sent on reconnect).
+- **Joining** (all with an ack `{ ok: true, rooms } | { ok: false, error: { code, message } }`, max 30 joins/socket):
+  - `join:restaurant { restaurantId }` — checks the membership in the DB like `requireRestaurantRole`:
+    OWNER/WAITER → `restaurant:{id}:staff`; CHEF → `:kitchen`; MANAGER and SA/ADMIN → both.
+  - `leave:restaurant { restaurantId }`.
+  - `join:session { sessionId, qrToken }` — same rule as `GET /public/sessions/:id/orders` → `session:{id}`.
+  - `join:menu { slug }` — live restaurants only → `restaurant:{id}:menu` (sold-out updates on the tenant site).
+  - SUPER_ADMIN sockets join `platform:admins` automatically.
+- **Events** (`src/sockets/events.ts`, called by services after commit): `order:created`, `order:updated`
+  (staff/kitchen get `{ restaurantId, order }`, the session room gets `{ order }` without phone/staff names),
+  `orderItem:updated`, `table:called`, `dish:availability`, `activity:new`.
+- **Redis adapter**: with `REDIS_URL` set, `@socket.io/redis-adapter` (node-redis pub/sub) fans events out to every API
+  instance; without it events only reach clients of the instance that emitted them (fine for one instance / local dev).
+
+### Nginx: sticky sessions for Socket.io
+
+Socket.io starts with HTTP long-polling and then upgrades to WebSocket; every request of one client must hit the
+**same** Node process, or the handshake fails ("Session ID unknown").
+
+```nginx
+upstream renza_api {
+    ip_hash;                       # sticky: one client IP → one API process
+    server 127.0.0.1:4000;
+    server 127.0.0.1:4001;         # second instance (PM2 fork mode, PORT=4001)
+    keepalive 32;
+}
+
+map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+
+server {
+    server_name api.renza.in;
+    # … TLS …
+    location /socket/ {
+        proxy_pass http://renza_api;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 75s;    # > Socket.io pingInterval + pingTimeout (25 s + 20 s)
+    }
+    location / {
+        proxy_pass http://renza_api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+- Run API instances on **separate ports** (PM2 `exec_mode: fork`, one app entry per port) so Nginx's `ip_hash` decides
+  stickiness. PM2 **cluster** mode shares one port and round-robins inside Node, which breaks polling unless you add
+  `@socket.io/sticky`; avoid it for the API.
+- Set `REDIS_URL` whenever more than one instance runs (Setup A runs two), so events reach clients on any instance.
+- Clients behind one NAT share an IP and land on the same instance — fine. If you need cookie-based stickiness instead,
+  use `hash $cookie_io consistent;` or force `transports: ['websocket']` on the client.
+
 ## Tests
 
 `npm test` (vitest + supertest) runs against the database in `.env.test` if present, else `.env`.

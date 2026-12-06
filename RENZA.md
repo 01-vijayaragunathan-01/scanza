@@ -205,10 +205,14 @@ PLACED → ACCEPTED → PREPARING → READY → SERVED → COMPLETED
 ### Realtime rooms
 | Room | Who joins | Events |
 |---|---|---|
-| `restaurant:{id}:staff` | owner, manager, waiter | `order:created`, `order:updated`, `table:called` |
-| `restaurant:{id}:kitchen` | chef, manager | `order:created`, `orderItem:updated` |
-| `session:{sessionId}` | customer device | `order:updated` (status tracking) |
-| `platform:admins` | super admin | `activity:new` |
+| `restaurant:{id}:staff` | owner, manager, waiter (+ SA/Admin, view only) | `order:created`, `order:updated`, `orderItem:updated`, `table:called`, `dish:availability` |
+| `restaurant:{id}:kitchen` | chef, manager (+ SA/Admin, view only) | `order:created`, `order:updated`, `orderItem:updated`, `dish:availability` |
+| `restaurant:{id}:menu` | anyone viewing the public menu (`join:menu {slug}`) | `dish:availability` |
+| `session:{sessionId}` | customer device (`join:session {sessionId, qrToken}`) | `order:created`, `order:updated`, `orderItem:updated` (public view: no phone / staff names) |
+| `platform:admins` | super admin (joined automatically) | `activity:new` |
+
+Contract (event names, payloads, room names, acks) lives in `packages/shared/src/realtime.ts`. The kitchen also gets
+`order:updated` so it sees accept/cancel; `auth:expired` tells a staff socket its access token ran out (refresh, reconnect).
 
 ---
 

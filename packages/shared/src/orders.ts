@@ -1,4 +1,5 @@
 import type { OrderItemStatus, OrderStatus, RestaurantRole } from './enums';
+import type { OrderDto, PublicOrderDto } from './types';
 
 /**
  * Order lifecycle (RENZA.md "Order lifecycle"):
@@ -58,3 +59,15 @@ export const ORDER_ITEM_TRANSITIONS: Record<OrderItemStatus, readonly OrderItemS
 /** Tax in paise, rounded to the nearest paisa. */
 export const taxFor = (subtotalPaise: number, taxPercent: number) =>
   Math.round((subtotalPaise * taxPercent) / 100);
+
+/** What customers may see of an order: no phone number, no staff names, no source. */
+export function toPublicOrder(order: OrderDto): PublicOrderDto {
+  const {
+    customerPhone: _phone,
+    waiter: _waiter,
+    servedBy: _servedBy,
+    source: _source,
+    ...rest
+  } = order;
+  return rest;
+}
