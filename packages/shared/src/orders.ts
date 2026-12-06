@@ -1,0 +1,60 @@
+import type { OrderItemStatus, OrderStatus, RestaurantRole } from './enums';
+
+/**
+ * Order lifecycle (RENZA.md "Order lifecycle"):
+ * PLACED → ACCEPTED → PREPARING → READY → SERVED → COMPLETED, and CANCELLED from any step before SERVED.
+ */
+export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  PLACED: ['ACCEPTED', 'CANCELLED'],
+  ACCEPTED: ['PREPARING', 'CANCELLED'],
+  PREPARING: ['READY', 'CANCELLED'],
+  READY: ['SERVED', 'CANCELLED'],
+  SERVED: ['COMPLETED'],
+  COMPLETED: [],
+  CANCELLED: [],
+};
+
+/** Orders the kitchen/floor still has to act on. */
+export const ACTIVE_ORDER_STATUSES: readonly OrderStatus[] = [
+  'PLACED',
+  'ACCEPTED',
+  'PREPARING',
+  'READY',
+];
+
+export const isValidOrderTransition = (from: OrderStatus, to: OrderStatus) =>
+  ORDER_TRANSITIONS[from].includes(to);
+
+/**
+ * Who may move an order (Prompt 10): CHEF ACCEPTED→PREPARING→READY, WAITER READY→SERVED,
+ * OWNER/MANAGER any valid transition (cancel needs a reason). Platform admins only view orders.
+ */
+export function canTransitionOrder(
+  role: RestaurantRole | null | undefined,
+  from: OrderStatus,
+  to: OrderStatus,
+): boolean {
+  if (!role || !isValidOrderTransition(from, to)) return false;
+  switch (role) {
+    case 'OWNER':
+    case 'MANAGER':
+      return true;
+    case 'CHEF':
+      return (
+        (from === 'ACCEPTED' && to === 'PREPARING') || (from === 'PREPARING' && to === 'READY')
+      );
+    case 'WAITER':
+      return from === 'READY' && to === 'SERVED';
+  }
+}
+
+/** Kitchen item steps: PENDING → PREPARING → READY (PENDING → READY allowed for quick items). */
+export const ORDER_ITEM_TRANSITIONS: Record<OrderItemStatus, readonly OrderItemStatus[]> = {
+  PENDING: ['PREPARING', 'READY'],
+  PREPARING: ['READY'],
+  READY: [],
+};
+
+/** Tax in paise, rounded to the nearest paisa. */
+export const taxFor = (subtotalPaise: number, taxPercent: number) =>
+  Math.round((subtotalPaise * taxPercent) / 100);

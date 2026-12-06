@@ -195,7 +195,11 @@ renza/
 PLACED → ACCEPTED → PREPARING → READY → SERVED → COMPLETED
    └──────────────→ CANCELLED (by manager/owner, with reason)
 ```
-- Item-level status for the kitchen (`OrderItem.status`: PENDING / PREPARING / READY).
+- Item-level status for the kitchen (`OrderItem.status`: PENDING / PREPARING / READY). The first item started moves an
+  ACCEPTED order to PREPARING; when every item is READY the order becomes READY automatically.
+- Customer QR orders start PLACED (OWNER/MANAGER accept); orders a waiter takes start ACCEPTED.
+- Who moves orders: CHEF ACCEPTED→PREPARING→READY, WAITER READY→SERVED (sets `servedAt`/`servedById`),
+  OWNER/MANAGER any valid step + CANCELLED (reason required). Platform admins only view orders.
 - `Order.source` = `CUSTOMER_QR` | `WAITER`, `Order.waiterId` when taken by a waiter.
 
 ### Realtime rooms
@@ -466,8 +470,8 @@ model Lead {
 | Staff | `GET/POST /restaurants/:rid/staff`, `PATCH/DELETE /restaurants/:rid/staff/:memberId`, `GET /restaurants/:rid/staff/:memberId/stats` |
 | Menu | `GET/POST /restaurants/:rid/categories`, `PATCH/DELETE …/:id`, `PATCH …/reorder`; same for `/dishes`, plus `PATCH /dishes/:id/availability` |
 | Tables | `GET/POST /restaurants/:rid/tables`, `POST …/bulk`, `PATCH/DELETE …/:id`, `POST …/:id/regenerate-qr`, `GET …/:id/qr.png`, `GET …/:id/qr.svg`, `GET /restaurants/:rid/tables/qr-sheet.pdf?ids=` |
-| Orders (staff) | `GET /restaurants/:rid/orders?status=&from=`, `POST /restaurants/:rid/orders` (waiter), `PATCH …/orders/:id/status`, `PATCH …/order-items/:id/status`, `POST …/tables/:id/close-session` |
-| Public (no auth) | `GET /public/restaurants/:slug`, `GET /public/restaurants/:slug/menu`, `GET /public/tables/:qrToken`, `POST /public/tables/:qrToken/orders`, `GET /public/sessions/:id/orders`, `POST /public/tables/:qrToken/call-waiter` |
+| Orders (staff) | `GET /restaurants/:rid/orders?status=&source=&waiterId=&tableId=&sessionId=&date=&from=&to=&active=&sort=`, `GET …/orders/:id`, `POST /restaurants/:rid/orders` (waiter), `PATCH …/orders/:id/status`, `PATCH …/order-items/:id/status`, `POST …/tables/:id/close-session` |
+| Public (no auth) | `GET /public/restaurants/:slug`, `GET /public/restaurants/:slug/menu`, `GET /public/tables/:qrToken`, `POST /public/tables/:qrToken/orders`, `GET /public/sessions/:id/orders?qrToken=`, `POST /public/tables/:qrToken/call-waiter` |
 | Uploads | `POST /uploads/image?restaurantId=` (multipart field `file`; OWNER, MANAGER, admins; max 2 MB, jpg/png/webp → webp, max 1200 px) |
 | Analytics | `GET /restaurants/:rid/analytics/summary?range=today|7d|30d` |
 

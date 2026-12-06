@@ -135,6 +135,34 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
   regenerated token → 404 `NOT_FOUND`; restaurant rules as `/public/restaurants/:slug`; disabled table → 404
   `TABLE_UNAVAILABLE`. `ensureOpenSession()` is exported for waiter orders (Prompt 10).
 
+## Orders (Prompt 10)
+
+- **Customer** `POST /public/tables/:qrToken/orders` `{ items:[{dishId, quantity, note?}], customerName?, customerPhone?,
+  note? }` — 10/min per IP and 10/min per table QR. Refused: unknown/regenerated QR (404), restaurant not ACTIVE
+  (404 `RESTAURANT_UNAVAILABLE`), disabled table (404 `TABLE_UNAVAILABLE`), `WAITER_ONLY` (403 `ORDERING_DISABLED`),
+  any dish sold out / deleted / in a hidden category / from another restaurant (409 `DISH_UNAVAILABLE`, `details.dishIds`).
+  Prices come from the DB (client prices are ignored), name + price are snapshotted, tax = round(subtotal ×
+  taxPercent / 100). Starts `PLACED`.
+- **Waiter** `POST /restaurants/:rid/orders` `{ tableId, items, … }` — `order.take` (OWNER, MANAGER, WAITER); not in
+  `CUSTOMER_ONLY`; starts `ACCEPTED` with `waiterId` = the waiter.
+- **Numbering**: one transaction takes the table lock (joins or opens the session), then a per-restaurant-per-IST-day
+  advisory lock, then `max(orderNumber)+1` for that `orderDate`; the unique index backs it up. Numbers restart at 1
+  each IST day.
+- **Status** `PATCH /orders/:id/status { status, reason? }`: transition map in `packages/shared/src/orders.ts`
+  (invalid → 409, wrong role → 403). Compare-and-set on the old status (simultaneous taps → one 409). READY marks all
+  items READY; SERVED sets `servedAt`/`servedById` (waiter stats); CANCELLED needs a reason.
+- **Kitchen** `PATCH /order-items/:id/status` (`orderItem.status`: OWNER, MANAGER, CHEF): PENDING → PREPARING → READY
+  (or PENDING → READY), only while the order is ACCEPTED/PREPARING; drives the order to PREPARING / READY.
+- **Close** `POST /tables/:id/close-session` (OWNER, MANAGER, WAITER): 409 while orders are PLACED…READY; SERVED →
+  COMPLETED, session closed, returns the bill (`orders`, `cancelledCount`, `totals` without cancelled orders).
+- **Lists** `GET /orders` filters: status, source, waiterId, tableId, sessionId, date (IST day), from/to, `active=true`,
+  `sort`; `GET /orders/:id`.
+- **Tracking** `GET /public/sessions/:id/orders?qrToken=` — the table's current token must match; no phone numbers or
+  staff names; closed bills stay visible for 2 hours. **Call waiter** `POST /public/tables/:qrToken/call-waiter` → 202,
+  once a minute per table.
+- Realtime: `emitOrderCreated/Updated`, `emitOrderItemUpdated`, `emitTableCalled`, `emitDishAvailability` in
+  `src/sockets/events.ts` are still empty (Prompt 11).
+
 ## Tests
 
 `npm test` (vitest + supertest) runs against the database in `.env.test` if present, else `.env`.

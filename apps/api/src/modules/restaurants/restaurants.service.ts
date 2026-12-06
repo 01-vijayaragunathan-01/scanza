@@ -388,6 +388,9 @@ export async function deleteRestaurant(req: Request, id: string, query: DeleteRe
       });
     }
     await prisma.$transaction(async (tx) => {
+      // Orders first: OrderItem → Dish is NO ACTION, and Postgres checks it when the cascaded dish delete
+      // finishes — before the Restaurant → Order → OrderItem cascade would have removed the items.
+      await tx.order.deleteMany({ where: { restaurantId: id } });
       await tx.restaurant.delete({ where: { id } });
       await logActivity(
         req,

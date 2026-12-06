@@ -1,6 +1,9 @@
 import type {
   LeadStatus,
+  OrderItemStatus,
   OrderingMode,
+  OrderSource,
+  OrderStatus,
   PlatformRole,
   RestaurantRole,
   RestaurantStatus,
@@ -235,3 +238,68 @@ export type PublicTableDto = {
   /** Open session (created on scan unless orderingMode is WAITER_ONLY). */
   openSessionId: string | null;
 };
+
+// ---------- orders (Prompt 10) ----------
+
+export type OrderItemDto = {
+  id: string;
+  dishId: string;
+  name: string;
+  pricePaise: number;
+  quantity: number;
+  note: string | null;
+  status: OrderItemStatus;
+  lineTotalPaise: number;
+};
+
+export type OrderDto = {
+  id: string;
+  orderNumber: number;
+  /** IST calendar day, YYYY-MM-DD. */
+  orderDate: string;
+  status: OrderStatus;
+  source: OrderSource;
+  sessionId: string;
+  table: { id: string; label: string };
+  waiter: { id: string; name: string } | null;
+  servedBy: { id: string; name: string } | null;
+  customerName: string | null;
+  customerPhone: string | null;
+  note: string | null;
+  subtotalPaise: number;
+  taxPaise: number;
+  totalPaise: number;
+  cancelReason: string | null;
+  items: OrderItemDto[];
+  createdAt: string;
+  updatedAt: string;
+  servedAt: string | null;
+};
+
+/** What customers see: no phone numbers or staff names. */
+export type PublicOrderDto = Omit<OrderDto, 'customerPhone' | 'waiter' | 'servedBy' | 'source'>;
+
+export type BillTotals = { subtotalPaise: number; taxPaise: number; totalPaise: number };
+
+export type PublicSessionOrdersDto = {
+  sessionId: string;
+  table: { label: string };
+  isOpen: boolean;
+  orders: PublicOrderDto[];
+  /** Excludes cancelled orders. */
+  totals: BillTotals;
+};
+
+/** POST …/tables/:id/close-session */
+export type BillSummaryDto = {
+  sessionId: string;
+  table: { id: string; label: string };
+  openedAt: string;
+  closedAt: string;
+  /** Orders on the bill (cancelled ones excluded), now COMPLETED. */
+  orders: OrderDto[];
+  cancelledCount: number;
+  totals: BillTotals;
+};
+
+export type CallWaiterResult = { tableLabel: string; calledAt: string };

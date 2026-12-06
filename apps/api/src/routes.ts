@@ -5,6 +5,13 @@ import { healthRoutes } from './modules/health/health.routes';
 import { leadsRoutes } from './modules/leads/leads.routes';
 import { categoriesRoutes, dishesRoutes, publicMenuRoutes } from './modules/menu/menu.routes';
 import {
+  closeSessionRoutes,
+  orderItemsRoutes,
+  ordersRoutes,
+  publicSessionsRoutes,
+  publicTableOrdersRoutes,
+} from './modules/orders/orders.routes';
+import {
   publicRestaurantsRoutes,
   restaurantsRoutes,
 } from './modules/restaurants/restaurants.routes';
@@ -28,9 +35,14 @@ apiRouter.use('/leads', leadsRoutes);
 apiRouter.use('/restaurants/:rid/staff', staffRoutes);
 apiRouter.use('/restaurants/:rid/categories', categoriesRoutes);
 apiRouter.use('/restaurants/:rid/dishes', dishesRoutes);
+apiRouter.use('/restaurants/:rid/tables/:id/close-session', closeSessionRoutes);
 apiRouter.use('/restaurants/:rid/tables', tablesRoutes);
+apiRouter.use('/restaurants/:rid/orders', ordersRoutes);
+apiRouter.use('/restaurants/:rid/order-items', orderItemsRoutes);
 apiRouter.use('/restaurants', restaurantsRoutes);
 apiRouter.use('/public/restaurants/:slug/menu', publicMenuRoutes);
 apiRouter.use('/public/restaurants', publicRestaurantsRoutes);
+apiRouter.use('/public/tables/:qrToken', publicTableOrdersRoutes);
 apiRouter.use('/public/tables', publicTablesRoutes);
+apiRouter.use('/public/sessions', publicSessionsRoutes);
 apiRouter.use('/uploads', uploadsRoutes);

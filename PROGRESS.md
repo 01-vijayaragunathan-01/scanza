@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 10
+**Current prompt:** 11
 **Last updated:** 2026-12-07
 
 ---
@@ -20,7 +20,7 @@
 - [x] Prompt 7 — Staff management
 - [x] Prompt 8 — Menu (categories & dishes) + uploads
 - [x] Prompt 9 — Tables & QR codes
-- [ ] Prompt 10 — Orders
+- [x] Prompt 10 — Orders
 - [ ] Prompt 11 — Realtime with Socket.io
 
 ## Phase C — Frontend
@@ -282,6 +282,41 @@
   server-side fetching of remote URLs).
 - Follow-ups: closing a session (`POST …/tables/:id/close-session`) arrives with orders in Prompt 10. PDF uses Helvetica
   — restaurant names in Hindi/other scripts need an embedded Unicode font (e.g. Noto Sans) later.
+
+### Prompt 10 — Orders — 2026-12-07
+- No schema change (uses `Order.servedAt/servedById` from Prompt 7).
+- Files changed: `packages/shared/src/{orders.ts (transition map, canTransitionOrder, item transitions, taxFor),
+  schemas/orders.ts, types.ts (OrderDto, PublicOrderDto, PublicSessionOrdersDto, BillSummaryDto, CallWaiterResult),
+  index.ts}`; `apps/api/src/modules/orders/*`, `src/modules/tables/tables.service.ts` (lockTableSessions,
+  openSessionTx), `src/modules/restaurants/restaurants.service.ts` (hard delete removes orders first),
+  `src/sockets/events.ts` (order/item/table-called stubs), `src/utils/{time.ts (istDateString, dateOnly),
+  AppError.ts (ORDERING_DISABLED, DISH_UNAVAILABLE)}`, `src/routes.ts`, `test/{orders.test.ts, helpers.ts}`.
+  Docs: apps/api/README (Orders), RENZA.md order lifecycle notes + Part 7 orders/public rows.
+- How to test: `npm test` (120 tests, ~3 min). Manually (this creates orders on the demo restaurant):
+  as manager `GET /api/v1/restaurants/<rid>/tables` → take T1's `qrToken` →
+  `POST /api/v1/public/tables/<qrToken>/orders {"items":[{"dishId":"<id from /public/restaurants/demo/menu>","quantity":2}]}`
+  → as manager `PATCH …/orders/<id>/status {"status":"ACCEPTED"}` → as chef `PREPARING`, `READY` → as waiter `SERVED`
+  → `POST …/tables/<T1 id>/close-session` → bill. Track with `GET /api/v1/public/sessions/<sessionId>/orders?qrToken=<qrToken>`.
+- Verified: typecheck + lint; 16 new tests (server-side pricing + tax + snapshot + numbering + same session + phone
+  hidden from public, unavailable/deleted/hidden-category/foreign dishes 409, WAITER_ONLY / disabled table / DRAFT /
+  unknown QR, 6 concurrent orders → numbers 1–6 and one session + yesterday's numbers ignored, rate limits per IP and
+  per QR, waiter order ACCEPTED + logged, chef/admin can't take orders + foreign table 404 + CUSTOMER_ONLY 403,
+  transition map + every role rule + servedBy, cancel reason + final, simultaneous updates → one 409, item statuses
+  drive PREPARING/READY + foreign item 404, close-session blocked → bill totals without cancelled + COMPLETED + new
+  session after, list filters + tenant isolation, tracking token + 2 h window, call-waiter 1/min, hard delete with
+  orders); full suite 120/120; live check without creating demo orders (chef lists, chef can't take orders,
+  validation, call-waiter + its 429).
+- **Bug fixed in Prompt 6 code:** hard-deleting a restaurant that has orders failed (`OrderItem_dishId_fkey`): Postgres
+  checks the NO ACTION OrderItem → Dish key when the cascaded dish delete finishes, before Restaurant → Order →
+  OrderItem has cascaded. The hard delete (and test cleanup) now deletes the restaurant's orders first; regression test added.
+- Decisions: waiter-taken orders start ACCEPTED (taken in person) while QR orders start PLACED and need an OWNER/MANAGER
+  to accept (Prompt 10 doesn't give CHEF the accept step); the first item started moves the order to PREPARING;
+  READY at order level marks all items READY; cancelling is allowed up to READY (not after SERVED); close-session is
+  refused while any order is in progress and is allowed for OWNER/MANAGER/WAITER (`order.markServed`); public session
+  tracking requires `?qrToken=` (session ids alone aren't secret) and hides phone numbers and staff names; staff
+  order lists are open to every restaurant role (matrix "View live orders"); public 404s reuse the restaurant/table codes.
+- Follow-ups for Prompt 11: wire the emit stubs (order:created/updated, orderItem:updated, table:called,
+  dish:availability) and the session room check (`join:session` with sessionId + qrToken, same rule as tracking).
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

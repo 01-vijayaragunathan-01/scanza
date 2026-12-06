@@ -298,28 +298,40 @@ export async function qrSheet(restaurantId: string, ids?: string[]) {
 // ---------- sessions ----------
 
 /**
- * Returns the table's open session, creating one if none is open. A per-table advisory lock makes
- * two simultaneous scans share one session (one bill) instead of opening two.
+ * Per-table transaction lock. Everything that opens, uses or closes a table's session takes it first
+ * (then, for orders, the order-number lock) so two scans share one session and an order can't land in a
+ * session that is being closed.
  */
-export async function ensureOpenSession(restaurantId: string, tableId: string): Promise<string> {
-  const where = { restaurantId, tableId, closedAt: null };
-  const open = await prisma.tableSession.findFirst({
-    where,
+export async function lockTableSessions(tx: Prisma.TransactionClient, tableId: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`table-session:${tableId}`}))`;
+}
+
+/** Inside a transaction: the open session id, creating one if needed (takes the table lock). */
+export async function openSessionTx(
+  tx: Prisma.TransactionClient,
+  restaurantId: string,
+  tableId: string,
+) {
+  await lockTableSessions(tx, tableId);
+  const open = await tx.tableSession.findFirst({
+    where: { restaurantId, tableId, closedAt: null },
     select: { id: true },
     orderBy: { openedAt: 'desc' },
   });
   if (open) return open.id;
-  return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`table-session:${tableId}`}))`;
-    const again = await tx.tableSession.findFirst({
-      where,
-      select: { id: true },
-      orderBy: { openedAt: 'desc' },
-    });
-    if (again) return again.id;
-    return (await tx.tableSession.create({ data: { restaurantId, tableId }, select: { id: true } }))
-      .id;
+  return (await tx.tableSession.create({ data: { restaurantId, tableId }, select: { id: true } }))
+    .id;
+}
+
+/** Returns the table's open session, creating one if none is open (fast path without the lock). */
+export async function ensureOpenSession(restaurantId: string, tableId: string): Promise<string> {
+  const open = await prisma.tableSession.findFirst({
+    where: { restaurantId, tableId, closedAt: null },
+    select: { id: true },
+    orderBy: { openedAt: 'desc' },
   });
+  if (open) return open.id;
+  return prisma.$transaction((tx) => openSessionTx(tx, restaurantId, tableId));
 }
 
 // ---------- public ----------

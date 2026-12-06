@@ -45,6 +45,8 @@ export async function cleanupTestData() {
   if (ids.length === 0) return;
   await prisma.activityLog.deleteMany({ where: { actorId: { in: ids } } });
   await prisma.lead.deleteMany({ where: { assignedToId: { in: ids } } });
+  // Orders before restaurants (see deleteRestaurant: OrderItem → Dish is NO ACTION).
+  await prisma.order.deleteMany({ where: { restaurant: { createdById: { in: ids } } } });
   await prisma.restaurant.deleteMany({ where: { createdById: { in: ids } } });
   await prisma.user.deleteMany({ where: { id: { in: ids } } });
 }

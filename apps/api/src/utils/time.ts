@@ -13,3 +13,11 @@ export function rangeStart(range: 'today' | '7d' | '30d', now: Date = new Date()
   const daysBack = range === 'today' ? 0 : range === '7d' ? 6 : 29;
   return startOfIstDay(now, daysBack);
 }
+
+/** IST calendar day of `date` as YYYY-MM-DD. */
+export function istDateString(date: Date = new Date()): string {
+  return new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** Value for a Prisma `@db.Date` column holding that calendar day (e.g. Order.orderDate). */
+export const dateOnly = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);

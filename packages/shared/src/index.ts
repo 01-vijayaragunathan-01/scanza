@@ -12,3 +12,5 @@ export * from './schemas/restaurants';
 export * from './schemas/staff';
 export * from './schemas/menu';
 export * from './schemas/tables';
+export * from './schemas/orders';
+export * from './orders';

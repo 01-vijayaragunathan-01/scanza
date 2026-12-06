@@ -1,0 +1,632 @@
+import {
+  ACTIVE_ORDER_STATUSES,
+  canTransitionOrder,
+  isValidOrderTransition,
+  ORDER_ITEM_TRANSITIONS,
+  taxFor,
+  type BillSummaryDto,
+  type BillTotals,
+  type CallWaiterResult,
+  type OrderDto,
+  type OrderItemStatus,
+  type OrderSource,
+  type OrderStatus,
+  type PublicOrderDto,
+  type PublicSessionOrdersDto,
+} from '@renza/shared';
+import type { Prisma } from '@prisma/client';
+import type { Request } from 'express';
+import { logActivity } from '../../lib/activity';
+import { prisma } from '../../lib/prisma';
+import {
+  emitOrderCreated,
+  emitOrderItemUpdated,
+  emitOrderUpdated,
+  emitTableCalled,
+} from '../../sockets/events';
+import { AppError } from '../../utils/AppError';
+import { pageArgs, pageMeta } from '../../utils/pagination';
+import { dateOnly, istDateString } from '../../utils/time';
+import { getPublicRestaurant } from '../restaurants/restaurants.service';
+import { lockTableSessions, openSessionTx } from '../tables/tables.service';
+import type {
+  CreatePublicOrderInput,
+  CreateStaffOrderInput,
+  ListOrdersQuery,
+  UpdateOrderStatusInput,
+} from './orders.schema';
+
+// Every staff query filters by restaurantId (Rule 6); public endpoints resolve the restaurant from the QR token.
+
+/** A closed bill stays visible to the table for this long (customer checking what they paid). */
+const CLOSED_SESSION_VISIBLE_MS = 2 * 60 * 60 * 1000;
+
+const orderSelect = {
+  id: true,
+  restaurantId: true,
+  orderNumber: true,
+  orderDate: true,
+  status: true,
+  source: true,
+  sessionId: true,
+  customerName: true,
+  customerPhone: true,
+  note: true,
+  subtotalPaise: true,
+  taxPaise: true,
+  totalPaise: true,
+  cancelReason: true,
+  createdAt: true,
+  updatedAt: true,
+  servedAt: true,
+  session: { select: { table: { select: { id: true, label: true } } } },
+  waiter: { select: { id: true, name: true } },
+  servedBy: { select: { id: true, name: true } },
+  items: {
+    select: {
+      id: true,
+      dishId: true,
+      nameSnapshot: true,
+      pricePaise: true,
+      quantity: true,
+      note: true,
+      status: true,
+    },
+    orderBy: { id: 'asc' },
+  },
+} satisfies Prisma.OrderSelect;
+type OrderRow = Prisma.OrderGetPayload<{ select: typeof orderSelect }>;
+
+function toOrderDto(o: OrderRow): OrderDto {
+  return {
+    id: o.id,
+    orderNumber: o.orderNumber,
+    orderDate: o.orderDate.toISOString().slice(0, 10),
+    status: o.status,
+    source: o.source,
+    sessionId: o.sessionId,
+    table: o.session.table,
+    waiter: o.waiter,
+    servedBy: o.servedBy,
+    customerName: o.customerName,
+    customerPhone: o.customerPhone,
+    note: o.note,
+    subtotalPaise: o.subtotalPaise,
+    taxPaise: o.taxPaise,
+    totalPaise: o.totalPaise,
+    cancelReason: o.cancelReason,
+    items: o.items.map((i) => ({
+      id: i.id,
+      dishId: i.dishId,
+      name: i.nameSnapshot,
+      pricePaise: i.pricePaise,
+      quantity: i.quantity,
+      note: i.note,
+      status: i.status,
+      lineTotalPaise: i.pricePaise * i.quantity,
+    })),
+    createdAt: o.createdAt.toISOString(),
+    updatedAt: o.updatedAt.toISOString(),
+    servedAt: o.servedAt?.toISOString() ?? null,
+  };
+}
+
+function toPublicOrderDto(o: OrderRow): PublicOrderDto {
+  const { customerPhone: _p, waiter: _w, servedBy: _s, source: _src, ...rest } = toOrderDto(o);
+  return rest;
+}
+
+function totalsOf(
+  orders: { status: OrderStatus; subtotalPaise: number; taxPaise: number; totalPaise: number }[],
+) {
+  return orders
+    .filter((o) => o.status !== 'CANCELLED')
+    .reduce<BillTotals>(
+      (t, o) => ({
+        subtotalPaise: t.subtotalPaise + o.subtotalPaise,
+        taxPaise: t.taxPaise + o.taxPaise,
+        totalPaise: t.totalPaise + o.totalPaise,
+      }),
+      { subtotalPaise: 0, taxPaise: 0, totalPaise: 0 },
+    );
+}
+
+// ---------- placing orders ----------
+
+type Line = { dishId: string; quantity: number; note?: string | undefined };
+
+/** Server-side prices (never the client's): snapshot name + price, compute tax. */
+async function priceLines(restaurantId: string, lines: Line[], taxPercent: number) {
+  const ids = [...new Set(lines.map((l) => l.dishId))];
+  const dishes = await prisma.dish.findMany({
+    where: { id: { in: ids }, restaurantId },
+    select: {
+      id: true,
+      name: true,
+      priceInPaise: true,
+      isAvailable: true,
+      deletedAt: true,
+      category: { select: { isActive: true, deletedAt: true } },
+    },
+  });
+  const byId = new Map(dishes.map((d) => [d.id, d]));
+  const unavailable = ids.filter((id) => {
+    const d = byId.get(id);
+    return !d || d.deletedAt || !d.isAvailable || !d.category.isActive || d.category.deletedAt;
+  });
+  if (unavailable.length > 0) {
+    throw new AppError(409, 'DISH_UNAVAILABLE', 'Some dishes are not available right now', {
+      dishIds: unavailable,
+      names: unavailable.map((id) => byId.get(id)?.name).filter(Boolean),
+    });
+  }
+  const items = lines.map((l) => {
+    const d = byId.get(l.dishId)!;
+    return {
+      dishId: d.id,
+      nameSnapshot: d.name,
+      pricePaise: d.priceInPaise,
+      quantity: l.quantity,
+      note: l.note ?? null,
+    };
+  });
+  const subtotalPaise = items.reduce((sum, i) => sum + i.pricePaise * i.quantity, 0);
+  const taxPaise = taxFor(subtotalPaise, taxPercent);
+  return { items, subtotalPaise, taxPaise, totalPaise: subtotalPaise + taxPaise };
+}
+
+type NewOrder = {
+  restaurantId: string;
+  tableId: string;
+  source: OrderSource;
+  status: OrderStatus;
+  waiterId: string | null;
+  customerName?: string | undefined;
+  customerPhone?: string | undefined;
+  note?: string | undefined;
+  priced: Awaited<ReturnType<typeof priceLines>>;
+};
+
+/**
+ * One transaction: open/join the table session (table lock), then take the next daily number under a
+ * per-restaurant-per-IST-day lock (the unique index is the last line of defence).
+ */
+async function insertOrder(o: NewOrder, log?: { req: Request }) {
+  return prisma.$transaction(async (tx) => {
+    const sessionId = await openSessionTx(tx, o.restaurantId, o.tableId);
+    const ymd = istDateString();
+    const orderDate = dateOnly(ymd);
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`order-number:${o.restaurantId}:${ymd}`}))`;
+    const last = await tx.order.aggregate({
+      where: { restaurantId: o.restaurantId, orderDate },
+      _max: { orderNumber: true },
+    });
+    const order = await tx.order.create({
+      data: {
+        restaurantId: o.restaurantId,
+        sessionId,
+        orderDate,
+        orderNumber: (last._max.orderNumber ?? 0) + 1,
+        status: o.status,
+        source: o.source,
+        waiterId: o.waiterId,
+        customerName: o.customerName ?? null,
+        customerPhone: o.customerPhone ?? null,
+        note: o.note ?? null,
+        subtotalPaise: o.priced.subtotalPaise,
+        taxPaise: o.priced.taxPaise,
+        totalPaise: o.priced.totalPaise,
+        items: { create: o.priced.items },
+      },
+      select: orderSelect,
+    });
+    if (log) {
+      await logActivity(
+        log.req,
+        {
+          action: 'order.create',
+          entityType: 'Order',
+          entityId: order.id,
+          restaurantId: o.restaurantId,
+          meta: {
+            orderNumber: order.orderNumber,
+            tableId: o.tableId,
+            totalPaise: order.totalPaise,
+          },
+        },
+        tx,
+      );
+    }
+    return order;
+  });
+}
+
+async function tableByToken(qrToken: string) {
+  const t = await prisma.table.findUnique({
+    where: { qrToken },
+    select: {
+      id: true,
+      label: true,
+      isActive: true,
+      restaurantId: true,
+      restaurant: { select: { slug: true } },
+    },
+  });
+  if (!t)
+    throw AppError.notFound('This QR code is no longer valid. Please ask the staff for help.');
+  const restaurant = await getPublicRestaurant(t.restaurant.slug); // 404 / RESTAURANT_UNAVAILABLE
+  if (!t.isActive) {
+    throw new AppError(
+      404,
+      'TABLE_UNAVAILABLE',
+      'This table is not taking orders right now. Please ask the staff.',
+    );
+  }
+  return { table: t, restaurant };
+}
+
+/** Customer order from the table QR. */
+export async function placePublicOrder(
+  qrToken: string,
+  input: CreatePublicOrderInput,
+): Promise<PublicOrderDto> {
+  const { table, restaurant } = await tableByToken(qrToken);
+  if (restaurant.orderingMode === 'WAITER_ONLY') {
+    throw new AppError(403, 'ORDERING_DISABLED', 'Please ask a waiter to take your order');
+  }
+  const priced = await priceLines(table.restaurantId, input.items, restaurant.taxPercent);
+  const order = await insertOrder({
+    restaurantId: table.restaurantId,
+    tableId: table.id,
+    source: 'CUSTOMER_QR',
+    status: 'PLACED',
+    waiterId: null,
+    customerName: input.customerName,
+    customerPhone: input.customerPhone,
+    note: input.note,
+    priced,
+  });
+  emitOrderCreated({ restaurantId: table.restaurantId, order: toOrderDto(order) });
+  return toPublicOrderDto(order);
+}
+
+/** Waiter mode: staff take the order at the table, so it starts ACCEPTED. */
+export async function placeStaffOrder(
+  req: Request,
+  restaurantId: string,
+  input: CreateStaffOrderInput,
+) {
+  const r = await prisma.restaurant.findFirst({
+    where: { id: restaurantId, deletedAt: null },
+    select: { status: true, orderingMode: true, taxPercent: true },
+  });
+  if (!r) throw AppError.notFound('Restaurant not found');
+  if (r.status !== 'ACTIVE')
+    throw new AppError(409, 'RESTAURANT_UNAVAILABLE', 'This restaurant is not live');
+  if (r.orderingMode === 'CUSTOMER_ONLY') {
+    throw new AppError(
+      403,
+      'ORDERING_DISABLED',
+      'Waiter ordering is turned off for this restaurant',
+    );
+  }
+  const table = await prisma.table.findFirst({
+    where: { id: input.tableId, restaurantId },
+    select: { id: true, isActive: true },
+  });
+  if (!table) throw AppError.notFound('Table not found');
+  if (!table.isActive) throw new AppError(409, 'TABLE_UNAVAILABLE', 'This table is disabled');
+
+  const priced = await priceLines(restaurantId, input.items, r.taxPercent);
+  const order = await insertOrder(
+    {
+      restaurantId,
+      tableId: table.id,
+      source: 'WAITER',
+      status: 'ACCEPTED',
+      waiterId: req.auth!.userId,
+      customerName: input.customerName,
+      customerPhone: input.customerPhone,
+      note: input.note,
+      priced,
+    },
+    { req },
+  );
+  const dto = toOrderDto(order);
+  emitOrderCreated({ restaurantId, order: dto });
+  return dto;
+}
+
+// ---------- staff reads ----------
+
+export async function listOrders(restaurantId: string, q: ListOrdersQuery) {
+  const active = ACTIVE_ORDER_STATUSES as OrderStatus[];
+  const status: Prisma.OrderWhereInput['status'] = q.active
+    ? q.status
+      ? active.includes(q.status)
+        ? q.status
+        : { in: [] }
+      : { in: active }
+    : q.status;
+  const where: Prisma.OrderWhereInput = {
+    restaurantId,
+    ...(status !== undefined ? { status } : {}),
+    ...(q.source ? { source: q.source } : {}),
+    ...(q.waiterId ? { waiterId: q.waiterId } : {}),
+    ...(q.sessionId ? { sessionId: q.sessionId } : {}),
+    ...(q.tableId ? { session: { tableId: q.tableId } } : {}),
+    ...(q.date ? { orderDate: dateOnly(q.date) } : {}),
+    ...(q.from || q.to
+      ? {
+          createdAt: {
+            ...(q.from ? { gte: new Date(q.from) } : {}),
+            ...(q.to ? { lte: new Date(q.to) } : {}),
+          },
+        }
+      : {}),
+  };
+  const [rows, total] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      select: orderSelect,
+      orderBy: { createdAt: q.sort },
+      ...pageArgs(q),
+    }),
+    prisma.order.count({ where }),
+  ]);
+  return { items: rows.map(toOrderDto), meta: pageMeta(q, total) };
+}
+
+export async function getOrder(restaurantId: string, id: string) {
+  const o = await prisma.order.findFirst({ where: { id, restaurantId }, select: orderSelect });
+  if (!o) throw AppError.notFound('Order not found');
+  return toOrderDto(o);
+}
+
+// ---------- status changes ----------
+
+export async function updateOrderStatus(
+  req: Request,
+  restaurantId: string,
+  id: string,
+  input: UpdateOrderStatusInput,
+) {
+  const auth = req.auth!;
+  const current = await prisma.order.findFirst({
+    where: { id, restaurantId },
+    select: { status: true },
+  });
+  if (!current) throw AppError.notFound('Order not found');
+  const from = current.status;
+  const to = input.status;
+  if (!isValidOrderTransition(from, to)) {
+    throw AppError.conflict(`An order can't go from ${from} to ${to}`, { from, to });
+  }
+  if (!canTransitionOrder(auth.restaurantRole, from, to)) {
+    throw AppError.forbidden(`You can't move an order from ${from} to ${to}`);
+  }
+
+  const order = await prisma.$transaction(async (tx) => {
+    // Compare-and-set on the old status: two people tapping at once can't both win.
+    const res = await tx.order.updateMany({
+      where: { id, restaurantId, status: from },
+      data: {
+        status: to,
+        ...(to === 'SERVED' ? { servedAt: new Date(), servedById: auth.userId } : {}),
+        ...(to === 'CANCELLED' ? { cancelReason: input.reason ?? null } : {}),
+      },
+    });
+    if (res.count === 0)
+      throw AppError.conflict(
+        'This order was just updated by someone else. Refresh and try again.',
+      );
+    if (to === 'READY') {
+      await tx.orderItem.updateMany({
+        where: { orderId: id, status: { not: 'READY' } },
+        data: { status: 'READY' },
+      });
+    }
+    await logActivity(
+      req,
+      {
+        action: 'order.status',
+        entityType: 'Order',
+        entityId: id,
+        restaurantId,
+        meta: { from, to, ...(input.reason ? { reason: input.reason } : {}) },
+      },
+      tx,
+    );
+    return tx.order.findUniqueOrThrow({ where: { id }, select: orderSelect });
+  });
+  const dto = toOrderDto(order);
+  emitOrderUpdated({ restaurantId, order: dto });
+  return dto;
+}
+
+/**
+ * Kitchen item status. The first item started moves an ACCEPTED order to PREPARING;
+ * when every item is READY the order becomes READY automatically.
+ */
+export async function updateOrderItemStatus(
+  req: Request,
+  restaurantId: string,
+  itemId: string,
+  to: OrderItemStatus,
+) {
+  const item = await prisma.orderItem.findFirst({
+    where: { id: itemId, order: { restaurantId } },
+    select: { status: true, orderId: true, order: { select: { status: true, sessionId: true } } },
+  });
+  if (!item) throw AppError.notFound('Order item not found');
+  if (item.order.status !== 'ACCEPTED' && item.order.status !== 'PREPARING') {
+    throw AppError.conflict(
+      `Items can only change while the order is accepted or preparing (it is ${item.order.status})`,
+    );
+  }
+  const from = item.status;
+  if (!ORDER_ITEM_TRANSITIONS[from].includes(to)) {
+    throw AppError.conflict(`An item can't go from ${from} to ${to}`, { from, to });
+  }
+
+  const orderId = item.orderId;
+  const order = await prisma.$transaction(async (tx) => {
+    const res = await tx.orderItem.updateMany({
+      where: { id: itemId, status: from },
+      data: { status: to },
+    });
+    if (res.count === 0)
+      throw AppError.conflict('This item was just updated by someone else. Refresh and try again.');
+    await tx.order.updateMany({
+      where: { id: orderId, status: 'ACCEPTED' },
+      data: { status: 'PREPARING' },
+    });
+    const notReady = await tx.orderItem.count({ where: { orderId, status: { not: 'READY' } } });
+    if (notReady === 0) {
+      await tx.order.updateMany({
+        where: { id: orderId, status: { in: ['ACCEPTED', 'PREPARING'] } },
+        data: { status: 'READY' },
+      });
+    }
+    const updated = await tx.order.findUniqueOrThrow({
+      where: { id: orderId },
+      select: orderSelect,
+    });
+    await logActivity(
+      req,
+      {
+        action: 'orderItem.status',
+        entityType: 'OrderItem',
+        entityId: itemId,
+        restaurantId,
+        meta: { orderId, from, to, orderStatus: updated.status },
+      },
+      tx,
+    );
+    return updated;
+  });
+  const dto = toOrderDto(order);
+  emitOrderItemUpdated({ restaurantId, orderId, sessionId: dto.sessionId, itemId, status: to });
+  if (dto.status !== item.order.status) emitOrderUpdated({ restaurantId, order: dto });
+  return dto;
+}
+
+// ---------- sessions & bills ----------
+
+/** Closes the table's open session: SERVED orders → COMPLETED, returns the bill. Refused while orders are in progress. */
+export async function closeSession(
+  req: Request,
+  restaurantId: string,
+  tableId: string,
+): Promise<BillSummaryDto> {
+  const table = await prisma.table.findFirst({
+    where: { id: tableId, restaurantId },
+    select: { id: true, label: true },
+  });
+  if (!table) throw AppError.notFound('Table not found');
+
+  const { session, orders, closedAt, completedIds } = await prisma.$transaction(async (tx) => {
+    await lockTableSessions(tx, tableId);
+    const session = await tx.tableSession.findFirst({
+      where: { restaurantId, tableId, closedAt: null },
+      orderBy: { openedAt: 'desc' },
+      select: { id: true, openedAt: true },
+    });
+    if (!session) throw AppError.conflict('This table has no open session');
+    const inProgress = await tx.order.findMany({
+      where: { sessionId: session.id, status: { in: ACTIVE_ORDER_STATUSES as OrderStatus[] } },
+      select: { id: true, orderNumber: true, status: true },
+    });
+    if (inProgress.length > 0) {
+      throw AppError.conflict(
+        `${inProgress.length} order(s) are still in progress. Serve or cancel them first.`,
+        {
+          orders: inProgress,
+        },
+      );
+    }
+    const served = await tx.order.findMany({
+      where: { sessionId: session.id, status: 'SERVED' },
+      select: { id: true },
+    });
+    await tx.order.updateMany({
+      where: { sessionId: session.id, status: 'SERVED' },
+      data: { status: 'COMPLETED' },
+    });
+    const closedAt = new Date();
+    await tx.tableSession.update({ where: { id: session.id }, data: { closedAt } });
+    const orders = await tx.order.findMany({
+      where: { sessionId: session.id },
+      select: orderSelect,
+      orderBy: { createdAt: 'asc' },
+    });
+    await logActivity(
+      req,
+      {
+        action: 'session.close',
+        entityType: 'TableSession',
+        entityId: session.id,
+        restaurantId,
+        meta: {
+          tableId,
+          label: table.label,
+          orders: orders.length,
+          totalPaise: totalsOf(orders).totalPaise,
+        },
+      },
+      tx,
+    );
+    return { session, orders, closedAt, completedIds: new Set(served.map((o) => o.id)) };
+  });
+
+  const dtos = orders.map(toOrderDto);
+  for (const o of dtos) if (completedIds.has(o.id)) emitOrderUpdated({ restaurantId, order: o });
+  return {
+    sessionId: session.id,
+    table,
+    openedAt: session.openedAt.toISOString(),
+    closedAt: closedAt.toISOString(),
+    orders: dtos.filter((o) => o.status !== 'CANCELLED'),
+    cancelledCount: dtos.filter((o) => o.status === 'CANCELLED').length,
+    totals: totalsOf(orders),
+  };
+}
+
+/** Customer order tracking. The table's current qrToken must match; closed bills stay visible for 2 h. */
+export async function getPublicSessionOrders(
+  sessionId: string,
+  qrToken: string,
+): Promise<PublicSessionOrdersDto> {
+  const s = await prisma.tableSession.findUnique({
+    where: { id: sessionId },
+    select: { id: true, closedAt: true, table: { select: { label: true, qrToken: true } } },
+  });
+  const expired = s?.closedAt && Date.now() - s.closedAt.getTime() > CLOSED_SESSION_VISIBLE_MS;
+  if (!s || s.table.qrToken !== qrToken || expired)
+    throw AppError.notFound('Order session not found');
+  const orders = await prisma.order.findMany({
+    where: { sessionId },
+    select: orderSelect,
+    orderBy: { createdAt: 'asc' },
+  });
+  return {
+    sessionId: s.id,
+    table: { label: s.table.label },
+    isOpen: s.closedAt === null,
+    orders: orders.map(toPublicOrderDto),
+    totals: totalsOf(orders),
+  };
+}
+
+/** "Call waiter" button: a realtime ping to the staff (no DB write). */
+export async function callWaiter(qrToken: string): Promise<CallWaiterResult> {
+  const { table } = await tableByToken(qrToken);
+  const calledAt = new Date().toISOString();
+  emitTableCalled({
+    restaurantId: table.restaurantId,
+    tableId: table.id,
+    tableLabel: table.label,
+    calledAt,
+  });
+  return { tableLabel: table.label, calledAt };
+}
