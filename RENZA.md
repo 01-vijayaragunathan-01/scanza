@@ -1,0 +1,937 @@
+# RENZA — Multi-Restaurant Website & Ordering Platform
+
+> One backend. One main frontend. Unlimited restaurant websites created from a dashboard,
+> each with its own theme, menu, staff, tables, QR codes and live ordering.
+
+This file is the **single source of truth** for the project. Every AI prompt in Part 9 starts with
+"Read RENZA.md first". Keep it in the repo root and update it whenever a decision changes.
+
+---
+
+## Table of Contents
+1. Product Overview
+2. Tech Stack (locked)
+3. Project Rules (must follow)
+4. Architecture
+5. Roles & Permission Matrix
+6. Data Model (Prisma schema)
+7. API Map
+8. UI / Design System
+9. Step-by-Step Build Prompts (run one at a time)
+10. Hosting, Load Balancing & Yearly Cost
+11. Environment Variables
+12. Definition of Done checklist
+
+---
+
+## 1. Product Overview
+
+**Renza** is a SaaS platform that lets the Renza team create and manage websites for many restaurants
+from one place.
+
+### Core flows
+1. **Super Admin / Admin** clicks **"Add Website"** → fills a wizard (restaurant info, slug, ordering mode,
+   theme colors, buttons, fonts, logo, hero image) → a new restaurant site goes live at
+   `https://{slug}.renza.in` (custom domain optional later).
+2. The restaurant **Owner (Hotel Admin)** and **Manager** log in, add dishes, tables and staff.
+3. Each **table gets its own QR code**. Customer scans → opens the restaurant site already linked to that table
+   (`/t/{tableToken}`) → browses menu → adds to cart → places order. The system knows *Table 4 ordered this*.
+4. **Waiter** can also take orders on a phone/tablet for any table.
+5. **Chef** sees incoming dishes on a live Kitchen Display; **Waiter / Manager / Chef** see order updates in real time.
+6. **Manager** creates multiple waiters and monitors them (orders taken, served, response times).
+7. **Super Admin** CRUDs Admins and monitors every admin action (audit log).
+
+### Ordering modes (chosen per restaurant at creation, editable later)
+| Mode | Customer QR ordering | Waiter order taking |
+|---|---|---|
+| `CUSTOMER_ONLY` | ✅ | ❌ (waiters can still view/serve) |
+| `WAITER_ONLY` | ❌ (QR shows menu in view-only mode + "Call waiter") | ✅ |
+| `BOTH` | ✅ | ✅ |
+
+### Assumptions (change here if wrong)
+- **Sales Executive** manages leads (restaurants interested in Renza), can view restaurants they onboarded and
+  request a website; **cannot** create/delete websites (only Super Admin & Admin can).
+- **Owner (Hotel Admin Owner)** can do everything a Manager can inside their own restaurant, plus manage Managers
+  and restaurant settings.
+- Customers do **not** need an account; optional name/phone at checkout.
+- Payment at the counter in v1. Online payment (Razorpay) is a later phase.
+
+---
+
+## 2. Tech Stack (locked — do not swap without updating this file)
+
+| Layer | Choice |
+|---|---|
+| Frontend | **Next.js 15 (App Router) + TypeScript** |
+| Styling | **Tailwind CSS v4** (decided in Prompt 1; CSS-first config via `@theme` in `globals.css`) |
+| Animation | **GSAP** + `@gsap/react` (`useGSAP`), ScrollTrigger |
+| Notifications | **react-hot-toast** |
+| Forms / validation | react-hook-form + zod |
+| Data fetching | TanStack Query + axios |
+| Realtime client | socket.io-client |
+| Icons | lucide-react |
+| QR | `qrcode` (backend generates PNG/SVG), print sheet as PDF |
+| Backend | **Node.js 20+ / Express 5 + TypeScript** |
+| ORM | Prisma |
+| Database | **Neon Postgres** (pooled URL for app, direct URL for migrations) |
+| Auth | JWT access token (15 min) + refresh token (7 days) in **httpOnly cookies**, bcrypt |
+| Realtime | Socket.io + `@socket.io/redis-adapter` (needed once >1 backend instance) |
+| Cache / pub-sub | Redis (self-hosted on the VPS) |
+| Validation | zod (shared schemas) |
+| Security | helmet, cors (allow-list + tenant subdomains), express-rate-limit, hpp |
+| Logging | pino + pino-http |
+| File uploads | multer → `/uploads` on VPS served by Nginx (swap to S3/R2 later) |
+| Process manager | PM2 (cluster mode) |
+| Reverse proxy / LB | Nginx |
+| Hosting | Hostinger KVM VPS (see Part 10) |
+
+---
+
+## 3. Project Rules (AI and humans must follow)
+
+### General
+1. **TypeScript strict everywhere.** No `any` unless commented with a reason.
+2. Read `RENZA.md` before every task. If a task conflicts with it, stop and ask.
+3. **One prompt = one feature.** Don't touch unrelated files. Don't rewrite working code "for cleanliness".
+4. After each prompt: code compiles (`tsc --noEmit`), lint passes, app starts, and you list files changed.
+5. Never hardcode secrets. All config via `.env` (see Part 11). Commit `.env.example` only.
+6. Every restaurant-scoped DB query **must** filter by `restaurantId`. No exceptions (tenant isolation).
+7. Every mutating admin/staff action writes an `ActivityLog` row.
+8. Use the shared zod schemas for both request validation (backend) and forms (frontend).
+9. Money stored as **integer paise** (`priceInPaise`). Format only in UI.
+10. Dates stored in UTC, displayed in `Asia/Kolkata`.
+
+### Backend
+11. Folder per module: `modules/<name>/{<name>.routes.ts, .controller.ts, .service.ts, .schema.ts}`.
+    Controllers are thin; business logic lives in services.
+12. Unified response shape: `{ success: true, data }` or `{ success: false, error: { code, message, details? } }`.
+13. Central error handler with an `AppError` class; never `res.status(500).send(err)`.
+14. Guards in this order: `authenticate` → `requirePlatformRole` / `requireRestaurantRole` → `requirePermission`.
+15. Pagination for every list endpoint (`?page=&limit=`, max 100).
+16. Socket events are named `domain:action` (e.g. `order:created`). Every socket joins rooms only after auth.
+
+### Frontend
+17. Server Components by default; `"use client"` only where needed (forms, GSAP, sockets, cart).
+18. All buttons use the shared `<Button>` component (has the hover shine). No raw styled `<button>`.
+19. All notifications via the shared `toast` helpers (success / error / loading / promise).
+20. Platform UI = Renza theme (cyan + white). Tenant sites = **only** that restaurant's theme tokens (CSS variables).
+21. Fully responsive: test at 360px, 768px, 1024px, 1440px. Mobile-first classes.
+22. Respect `prefers-reduced-motion` — disable floating/scroll animations when set.
+23. Images through `next/image` with explicit sizes; hero images < 200 KB (WebP/AVIF).
+24. Accessibility: semantic HTML, focus rings, alt text, color contrast ≥ 4.5:1 (validate tenant themes too).
+
+### Git
+25. Conventional commits (`feat:`, `fix:`, `chore:`). One commit per prompt minimum.
+26. Branch per phase; merge to `main` only when the Definition of Done (Part 12) passes.
+
+---
+
+## 4. Architecture
+
+```
+                    ┌────────────────────────────────────────┐
+  Customer phone ──▶│  *.renza.in  (Nginx, wildcard SSL)     │
+  Staff devices  ──▶│  renza.in / app.renza.in               │
+                    └───────────────┬────────────────────────┘
+                                    │ load balancing (least_conn)
+              ┌─────────────────────┴───────────────────────┐
+              ▼                                             ▼
+   Next.js (PM2 cluster, N procs)                 Express API (PM2 cluster, N procs)
+   - Landing page                                  - REST /api/v1/*
+   - Platform dashboard                            - Socket.io /socket (sticky sessions)
+   - Restaurant dashboard (staff)                  - Redis adapter for multi-instance sockets
+   - Tenant sites via middleware rewrite                      │
+                                                              ▼
+                                           Neon Postgres (pooled) + Redis (local)
+```
+
+### Repo layout (monorepo, npm workspaces)
+```
+renza/
+├─ RENZA.md
+├─ package.json                # workspaces
+├─ packages/
+│  └─ shared/                  # zod schemas, enums, permission matrix, types
+├─ apps/
+│  ├─ api/                     # Express
+│  │  ├─ prisma/schema.prisma
+│  │  └─ src/
+│  │     ├─ config/  lib/  middlewares/  sockets/  utils/
+│  │     └─ modules/ auth  users  restaurants  staff  menu  tables  orders  activity  leads  uploads
+│  └─ web/                     # Next.js
+│     └─ src/
+│        ├─ app/
+│        │  ├─ (marketing)/            # landing page  renza.in
+│        │  ├─ (auth)/login
+│        │  ├─ (platform)/dashboard/…  # super admin / admin / sales
+│        │  ├─ (restaurant)/r/[restaurantId]/…   # owner / manager / waiter / chef
+│        │  └─ _sites/[slug]/…         # tenant public site (rewritten from subdomain)
+│        ├─ components/ ui/ landing/ dashboard/ tenant/
+│        ├─ lib/ api.ts  socket.ts  theme.ts  toast.ts
+│        └─ middleware.ts              # host → tenant rewrite
+└─ deploy/ nginx/  pm2/  scripts/
+```
+
+### Multi-tenancy (how "Add Website" creates a site)
+- A "website" = a `Restaurant` row + its `Theme` JSON. **No new deployment is created.**
+- `middleware.ts` reads the `Host` header:
+  - `renza.in` / `www` → marketing
+  - `app.renza.in` → dashboards
+  - `{slug}.renza.in` → rewrite to `/_sites/{slug}/…`
+  - (later) custom domain → lookup `Restaurant.customDomain`
+- Tenant layout fetches `GET /public/restaurants/:slug` (cached, revalidated on theme save) and injects
+  theme tokens as CSS variables on `<html>`.
+- Inactive / suspended restaurants show a "Temporarily unavailable" page.
+
+### QR codes ("dynamic QR")
+- Each `Table` has a random `qrToken` (nanoid 12). QR encodes `https://{slug}.renza.in/t/{qrToken}`.
+- QR image never changes even if the menu/theme/domain-routing changes → it is *dynamic* in content.
+- Manager can **regenerate** a token (old QR stops working) and **disable** a table.
+- Scanning creates/joins an open `TableSession`; all orders in that session are grouped into one bill.
+- Print sheet: PDF with restaurant logo + "Table 4" + QR, one per card.
+
+### Order lifecycle
+```
+PLACED → ACCEPTED → PREPARING → READY → SERVED → COMPLETED
+   └──────────────→ CANCELLED (by manager/owner, with reason)
+```
+- Item-level status for the kitchen (`OrderItem.status`: PENDING / PREPARING / READY).
+- `Order.source` = `CUSTOMER_QR` | `WAITER`, `Order.waiterId` when taken by a waiter.
+
+### Realtime rooms
+| Room | Who joins | Events |
+|---|---|---|
+| `restaurant:{id}:staff` | owner, manager, waiter | `order:created`, `order:updated`, `table:called` |
+| `restaurant:{id}:kitchen` | chef, manager | `order:created`, `orderItem:updated` |
+| `session:{sessionId}` | customer device | `order:updated` (status tracking) |
+| `platform:admins` | super admin | `activity:new` |
+
+---
+
+## 5. Roles & Permission Matrix
+
+**Platform roles** (`User.platformRole`): `SUPER_ADMIN`, `ADMIN`, `SALES_EXECUTIVE`
+**Restaurant roles** (`RestaurantMember.role`): `OWNER`, `MANAGER`, `WAITER`, `CHEF`
+
+| Action | Super Admin | Admin | Sales Exec | Owner | Manager | Waiter | Chef |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| CRUD Admins / Sales Execs | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| View admin activity log | ✅ | own | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Manage leads | ✅ | ✅ | ✅ (own) | ❌ | ❌ | ❌ | ❌ |
+| Create / delete restaurant website | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Edit theme / ordering mode | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| Suspend restaurant | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| CRUD Owner / Manager | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| CRUD Waiters / Chefs | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| CRUD menu categories & dishes | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Toggle dish availability (sold out) | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ |
+| CRUD tables / regenerate QR | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Take order for a table | ❌ | ❌ | ❌ | ✅ | ✅ | ✅* | ❌ |
+| View live orders | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ (kitchen view) |
+| Update item status (preparing/ready) | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ |
+| Mark served | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ |
+| Cancel order | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Waiter performance reports | ✅ | ✅ | ❌ | ✅ | ✅ | own | ❌ |
+
+\* only if restaurant `orderingMode` is `WAITER_ONLY` or `BOTH`.
+
+The matrix lives in code at `packages/shared/src/permissions.ts` as `PERMISSIONS: Record<Permission, Role[]>`
+and is used by both backend guards and frontend UI (hide buttons the user can't use).
+
+---
+
+## 6. Data Model (Prisma — starting point)
+
+```prisma
+generator client { provider = "prisma-client-js" }
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")        // Neon pooled (-pooler) URL
+  directUrl = env("DIRECT_DATABASE_URL") // Neon direct URL for migrations
+}
+
+enum PlatformRole   { SUPER_ADMIN ADMIN SALES_EXECUTIVE }
+enum RestaurantRole { OWNER MANAGER WAITER CHEF }
+enum OrderingMode   { CUSTOMER_ONLY WAITER_ONLY BOTH }
+enum RestaurantStatus { DRAFT ACTIVE SUSPENDED }
+enum OrderStatus    { PLACED ACCEPTED PREPARING READY SERVED COMPLETED CANCELLED }
+enum OrderItemStatus { PENDING PREPARING READY }
+enum OrderSource    { CUSTOMER_QR WAITER }
+enum LeadStatus     { NEW CONTACTED DEMO WON LOST }
+
+model User {
+  id            String        @id @default(cuid())
+  name          String
+  email         String        @unique
+  phone         String?
+  passwordHash  String
+  platformRole  PlatformRole?            // null = restaurant-only user
+  isActive      Boolean       @default(true)
+  lastLoginAt   DateTime?
+  createdById   String?
+  memberships   RestaurantMember[]
+  activities    ActivityLog[]
+  refreshTokens RefreshToken[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+}
+
+model Restaurant {
+  id            String           @id @default(cuid())
+  name          String
+  slug          String           @unique
+  customDomain  String?          @unique
+  status        RestaurantStatus @default(DRAFT)
+  orderingMode  OrderingMode     @default(BOTH)
+  address       String?
+  phone         String?
+  logoUrl       String?
+  currency      String           @default("INR")
+  taxPercent    Int              @default(5)
+  theme         Json             // see Theme shape in Part 8
+  createdById   String
+  leadId        String?          @unique
+  members       RestaurantMember[]
+  categories    MenuCategory[]
+  dishes        Dish[]
+  tables        Table[]
+  orders        Order[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+}
+
+model RestaurantMember {
+  id           String         @id @default(cuid())
+  userId       String
+  restaurantId String
+  role         RestaurantRole
+  isActive     Boolean        @default(true)
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt    DateTime       @default(now())
+  @@unique([userId, restaurantId])
+  @@index([restaurantId, role])
+}
+
+model MenuCategory {
+  id           String     @id @default(cuid())
+  restaurantId String
+  name         String
+  sortOrder    Int        @default(0)
+  isActive     Boolean    @default(true)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  dishes       Dish[]
+  @@index([restaurantId])
+}
+
+model Dish {
+  id            String     @id @default(cuid())
+  restaurantId  String
+  categoryId    String
+  name          String
+  description   String?
+  priceInPaise  Int
+  imageUrl      String?
+  isVeg         Boolean    @default(true)
+  spiceLevel    Int        @default(0)   // 0-3
+  isAvailable   Boolean    @default(true)
+  isFeatured    Boolean    @default(false)
+  prepTimeMins  Int?
+  sortOrder     Int        @default(0)
+  deletedAt     DateTime?                 // soft delete keeps old orders valid
+  restaurant    Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  category      MenuCategory @relation(fields: [categoryId], references: [id])
+  @@index([restaurantId, categoryId])
+}
+
+model Table {
+  id           String     @id @default(cuid())
+  restaurantId String
+  label        String                    // "T1", "Rooftop 3"
+  seats        Int        @default(4)
+  qrToken      String     @unique
+  isActive     Boolean    @default(true)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  sessions     TableSession[]
+  @@unique([restaurantId, label])
+}
+
+model TableSession {
+  id        String    @id @default(cuid())
+  tableId   String
+  openedAt  DateTime  @default(now())
+  closedAt  DateTime?
+  table     Table     @relation(fields: [tableId], references: [id])
+  orders    Order[]
+  @@index([tableId, closedAt])
+}
+
+model Order {
+  id            String       @id @default(cuid())
+  restaurantId  String
+  sessionId     String
+  orderNumber   Int                        // per-restaurant daily counter
+  status        OrderStatus  @default(PLACED)
+  source        OrderSource
+  waiterId      String?
+  customerName  String?
+  customerPhone String?
+  note          String?
+  subtotalPaise Int
+  taxPaise      Int
+  totalPaise    Int
+  cancelReason  String?
+  restaurant    Restaurant   @relation(fields: [restaurantId], references: [id])
+  session       TableSession @relation(fields: [sessionId], references: [id])
+  items         OrderItem[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  @@index([restaurantId, status, createdAt])
+  @@index([waiterId])
+}
+
+model OrderItem {
+  id           String          @id @default(cuid())
+  orderId      String
+  dishId       String
+  nameSnapshot String                       // price/name frozen at order time
+  pricePaise   Int
+  quantity     Int
+  note         String?
+  status       OrderItemStatus @default(PENDING)
+  order        Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model ActivityLog {
+  id           String   @id @default(cuid())
+  actorId      String
+  actor        User     @relation(fields: [actorId], references: [id])
+  restaurantId String?
+  action       String                       // "restaurant.create", "dish.update"
+  entityType   String
+  entityId     String?
+  meta         Json?
+  ip           String?
+  createdAt    DateTime @default(now())
+  @@index([actorId, createdAt])
+  @@index([restaurantId, createdAt])
+}
+
+model Lead {
+  id             String     @id @default(cuid())
+  restaurantName String
+  contactName    String
+  phone          String
+  email          String?
+  city           String?
+  status         LeadStatus @default(NEW)
+  notes          String?
+  assignedToId   String                     // sales executive
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+}
+```
+
+---
+
+## 7. API Map (`/api/v1`)
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password` |
+| Platform users | `GET/POST /platform/users`, `GET/PATCH/DELETE /platform/users/:id` (Super Admin) |
+| Activity | `GET /platform/activity?actorId=&from=&to=&action=` |
+| Leads | `GET/POST /leads`, `PATCH /leads/:id`, `POST /leads/:id/convert` |
+| Restaurants | `GET/POST /restaurants`, `GET/PATCH/DELETE /restaurants/:id`, `PATCH /restaurants/:id/theme`, `PATCH /restaurants/:id/status`, `GET /restaurants/check-slug?slug=` |
+| Staff | `GET/POST /restaurants/:rid/staff`, `PATCH/DELETE /restaurants/:rid/staff/:memberId`, `GET /restaurants/:rid/staff/:memberId/stats` |
+| Menu | `GET/POST /restaurants/:rid/categories`, `PATCH/DELETE …/:id`, `PATCH …/reorder`; same for `/dishes`, plus `PATCH /dishes/:id/availability` |
+| Tables | `GET/POST /restaurants/:rid/tables`, `PATCH/DELETE …/:id`, `POST …/:id/regenerate-qr`, `GET …/:id/qr.png`, `GET /restaurants/:rid/tables/qr-sheet.pdf` |
+| Orders (staff) | `GET /restaurants/:rid/orders?status=&from=`, `POST /restaurants/:rid/orders` (waiter), `PATCH …/orders/:id/status`, `PATCH …/order-items/:id/status`, `POST …/tables/:id/close-session` |
+| Public (no auth) | `GET /public/restaurants/:slug`, `GET /public/restaurants/:slug/menu`, `GET /public/tables/:qrToken`, `POST /public/tables/:qrToken/orders`, `GET /public/sessions/:id/orders`, `POST /public/tables/:qrToken/call-waiter` |
+| Uploads | `POST /uploads/image` (staff, max 2 MB, jpg/png/webp → converted to webp) |
+| Analytics | `GET /restaurants/:rid/analytics/summary?range=today|7d|30d` |
+
+Public order endpoint rules: rate limit per IP + per qrToken, reject if table inactive, restaurant not ACTIVE,
+or `orderingMode = WAITER_ONLY`. Prices are always recalculated server-side.
+
+---
+
+## 8. UI / Design System
+
+### Renza platform theme (landing + dashboards)
+| Token | Value |
+|---|---|
+| `--brand-50` | `#ECFEFF` |
+| `--brand-100` | `#CFFAFE` |
+| `--brand-300` | `#67E8F9` |
+| `--brand-500` (primary) | `#06B6D4` |
+| `--brand-600` | `#0891B2` |
+| `--brand-700` | `#0E7490` |
+| background | `#FFFFFF` |
+| surface | `#F8FAFC` |
+| text | `#0F172A` (slate-900), muted `#64748B` |
+| radius | `rounded-xl` cards, `rounded-full` pills |
+| font | Plus Jakarta Sans (headings) + Inter (body) via `next/font` |
+
+### Shine button (required on every button)
+```css
+.btn-shine { position: relative; overflow: hidden; isolation: isolate; }
+.btn-shine::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(120deg, transparent 20%, rgba(255,255,255,.55) 50%, transparent 80%);
+  transform: translateX(-120%); transition: transform .7s ease;
+}
+.btn-shine:hover::after, .btn-shine:focus-visible::after { transform: translateX(120%); }
+@media (prefers-reduced-motion: reduce) { .btn-shine::after { transition: none; } }
+```
+`<Button variant="primary|secondary|outline|ghost|danger" size="sm|md|lg" loading>` wraps this.
+
+### Landing page (renza.in) — minimum 6 sections + navbar + footer
+1. **Navbar** — logo, links (Features, How it works, Pricing, FAQ), "Login" + "Get a Demo" (shine). Sticky,
+   blurred white background on scroll, mobile hamburger drawer with GSAP slide.
+2. **Hero** — headline + subtext + 2 CTAs; **floating food/restaurant images** (plates, coffee cup, phone with QR,
+   chef hat, bowl) drifting with GSAP (`yoyo` float + slight rotate, mouse parallax on desktop); soft cyan blobs.
+3. **Features** — 6 cards: Website builder, QR table ordering, Waiter app, Kitchen display, Live analytics,
+   Multi-role access. Stagger reveal with ScrollTrigger.
+4. **How it works** — 4 steps: Create website → Add menu → Print QR → Receive orders. Animated connecting line.
+5. **Ordering modes** — interactive toggle (Customer / Waiter / Both) with phone mockup switching.
+6. **Roles & dashboards** — tabs: Owner, Manager, Waiter, Chef with screenshot/mockup per tab.
+7. **Theme customization showcase** — color swatches that recolor a sample restaurant card live.
+8. **Pricing** — 3 plan cards (Starter / Growth / Pro) — placeholder prices clearly editable in one config file.
+9. **FAQ** — accordion.
+10. **CTA band** — cyan gradient, "Launch your restaurant's site today".
+11. **Footer** — logo, links, contact, socials, © Renza.
+
+> Use only real testimonials and real stats. If you don't have them yet, leave those sections out rather than
+> inventing customer quotes or numbers.
+
+### Tenant theme shape (`Restaurant.theme` JSON)
+```ts
+type TenantTheme = {
+  colors: { primary: string; secondary: string; accent: string; background: string;
+            surface: string; text: string; mutedText: string };
+  button: { radius: "none"|"sm"|"md"|"lg"|"full"; style: "solid"|"outline"|"soft"; shine: boolean };
+  font: { heading: "Poppins"|"Playfair Display"|"Inter"|"Lora"|"Montserrat"; body: "Inter"|"Open Sans"|"Lato" };
+  layout: { menuStyle: "grid"|"list"|"cards"; heroStyle: "image"|"split"|"minimal"; showVegFilter: boolean };
+  hero: { title: string; subtitle: string; imageUrl?: string };
+  logoUrl?: string;
+};
+```
+Theme presets in the wizard: *Cyan Fresh, Spice Red, Café Brown, Midnight Gold, Leaf Green, Minimal Mono*.
+Contrast check runs on save; warn if text/background < 4.5:1.
+
+---
+
+## 9. Step-by-Step Build Prompts
+
+Run these **in order, one per session/message**. After each one: run the app, test, commit, then go to the next.
+Paste the prompt exactly; every prompt assumes `RENZA.md` is in the repo root.
+
+---
+
+### Phase A — Foundation
+
+**Prompt 1 — Monorepo setup**
+```
+Read RENZA.md fully. Set up the monorepo exactly as in "Repo layout":
+npm workspaces with packages/shared, apps/api, apps/web.
+- Root: package.json (workspaces), .gitignore, .editorconfig, .prettierrc, eslint config, tsconfig.base.json (strict).
+- packages/shared: TypeScript lib exporting enums (PlatformRole, RestaurantRole, OrderingMode, OrderStatus, …)
+  and an empty permissions.ts. Build with tsup.
+- apps/api: empty Express 5 + TS skeleton that starts on PORT from .env and returns {success:true,data:"ok"} on GET /api/v1/health.
+- apps/web: Next.js 15 App Router + TS + Tailwind + src/ dir, default page only.
+- Root scripts: dev (runs api+web concurrently), build, lint, typecheck.
+- Add .env.example files per Part 11.
+Do not build any features yet. At the end list every file created and the commands to run.
+```
+
+**Prompt 2 — Backend core**
+```
+Read RENZA.md (Rules 11-16). In apps/api build the core infrastructure only:
+- src/config/env.ts: zod-validated env loader (fail fast on missing vars).
+- src/lib/logger.ts (pino), src/lib/prisma.ts (singleton PrismaClient).
+- Middlewares: helmet, cors (allow-list from env + regex for *.ROOT_DOMAIN), cookie-parser, express.json limit 1mb,
+  hpp, pino-http, global rate limit, requestId.
+- utils/AppError.ts, utils/asyncHandler.ts, utils/response.ts (ok(), fail()), middlewares/validate.ts (zod body/query/params),
+  middlewares/errorHandler.ts and notFound.ts following the unified response shape.
+- src/app.ts (express app) and src/server.ts (http server, graceful shutdown on SIGTERM/SIGINT).
+- Route mounting at /api/v1 with a modules/ folder pattern; keep /health.
+Write a short README in apps/api explaining the structure.
+```
+
+**Prompt 3 — Database schema on Neon**
+```
+Read RENZA.md Part 6. In apps/api:
+- Install prisma + @prisma/client. Create prisma/schema.prisma exactly from Part 6 (you may add indexes, not remove fields).
+- Configure DATABASE_URL (Neon pooled, with ?sslmode=require&pgbouncer=true&connection_limit=5) and DIRECT_DATABASE_URL.
+- Create the first migration.
+- prisma/seed.ts: create one SUPER_ADMIN from env (SEED_SUPERADMIN_EMAIL / PASSWORD, bcrypt cost 12) and
+  one demo restaurant "Demo Bistro" (slug demo) with default Cyan Fresh theme, 3 categories, 8 dishes, 5 tables
+  with nanoid(12) qrTokens, and one user per restaurant role (OWNER, MANAGER, WAITER, CHEF).
+- Add npm scripts: db:migrate, db:deploy, db:seed, db:studio.
+Explain how to get both Neon connection strings from the Neon console.
+```
+
+---
+
+### Phase B — Backend features
+
+**Prompt 4 — Auth & RBAC**
+```
+Read RENZA.md Parts 3 and 5. Build modules/auth and the guard middlewares:
+- POST /auth/login (email+password) → sets httpOnly, Secure, SameSite=Lax cookies: access (15m) and refresh (7d),
+  cookie domain = .ROOT_DOMAIN so all subdomains share it. Store hashed refresh tokens in RefreshToken; rotate on refresh;
+  revoke on logout; detect reuse (revoke all user tokens).
+- GET /auth/me returns user + platformRole + memberships [{restaurantId, restaurantName, slug, role}].
+- POST /auth/change-password.
+- Login rate limit: 5/min per IP+email. Update lastLoginAt.
+- middlewares: authenticate, requirePlatformRole(...roles), requireRestaurantRole(...roles) (reads :rid param,
+  SUPER_ADMIN and ADMIN always pass), requirePermission(permission).
+- packages/shared/permissions.ts: implement the full matrix from Part 5 as typed constants + can(role, permission) helper.
+- lib/activity.ts: logActivity(req, {action, entityType, entityId, restaurantId, meta}) helper.
+Add tests with vitest + supertest for login, refresh rotation, and one guard.
+```
+
+**Prompt 5 — Platform users & activity monitoring**
+```
+Read RENZA.md. Build modules/users (platform users) and modules/activity:
+- Super Admin only: CRUD for ADMIN and SALES_EXECUTIVE users (create with temp password, activate/deactivate,
+  reset password, soft delete). Super Admin cannot delete themselves; there must always be ≥1 active SUPER_ADMIN.
+- GET /platform/activity with filters (actorId, action, restaurantId, date range) + pagination. Admin sees only own.
+- Every user mutation calls logActivity. Emit socket-ready event hook (just a function stub for now: emitPlatformActivity).
+- Add modules/leads per the API map: sales exec sees/edits only leads assignedTo them; admins see all;
+  POST /leads/:id/convert returns pre-filled data for the restaurant wizard (does not create the restaurant).
+```
+
+**Prompt 6 — Restaurants (websites)**
+```
+Read RENZA.md Parts 4 (Multi-tenancy) and 8 (Tenant theme). Build modules/restaurants:
+- POST /restaurants (SUPER_ADMIN, ADMIN): name, slug, orderingMode, contact info, theme (zod-validated TenantTheme),
+  owner {name,email,phone} → in one transaction create Restaurant, the OWNER user (or link existing by email) and membership.
+  Return the owner's temporary password once.
+- Slug rules: lowercase, a-z0-9-, 3-40 chars, reserved list (www, app, api, admin, mail, static, cdn, renza). GET /restaurants/check-slug.
+- GET list (search, status filter, pagination), GET one, PATCH info, PATCH /theme (OWNER allowed), PATCH /status
+  (DRAFT/ACTIVE/SUSPENDED), DELETE (soft: set SUSPENDED + deletedAt; hard delete only for Super Admin with confirm flag).
+- Theme presets defined in packages/shared/themePresets.ts (6 presets from Part 8) and a contrastRatio() util.
+- Public: GET /public/restaurants/:slug returns only public fields + theme (404 if not ACTIVE). Add Cache-Control headers.
+- Log activity on every mutation.
+```
+
+**Prompt 7 — Staff management**
+```
+Read RENZA.md Part 5. Build modules/staff under /restaurants/:rid/staff:
+- List members with role filter. Create member (name, email, phone, role, temp password).
+  OWNER can create MANAGER/WAITER/CHEF; MANAGER can create WAITER/CHEF only. Nobody below OWNER can edit an OWNER.
+- PATCH (role change respecting the same rules, activate/deactivate), DELETE (deactivate membership).
+- GET /:memberId/stats?range=today|7d|30d for waiters: orders taken, orders served, avg time PLACED→SERVED,
+  total value taken. Use efficient Prisma aggregate/groupBy queries.
+- Log activity on all mutations.
+```
+
+**Prompt 8 — Menu (categories & dishes) + uploads**
+```
+Read RENZA.md. Build modules/menu and modules/uploads:
+- Categories CRUD + reorder (array of ids). Dishes CRUD with fields from schema; soft delete; reorder within category;
+  PATCH /dishes/:id/availability (CHEF also allowed).
+- Permissions per matrix (OWNER, MANAGER, ADMIN, SUPER_ADMIN for CRUD).
+- Every query scoped by restaurantId — add a test proving a manager of restaurant A cannot touch restaurant B's dish.
+- Public GET /public/restaurants/:slug/menu: active categories with available + unavailable(sold out flag) dishes, sorted.
+- POST /uploads/image: multer memory storage, max 2MB, mime check, convert to webp with sharp (max 1200px), save to
+  UPLOAD_DIR/{restaurantId}/{nanoid}.webp, return public URL (UPLOAD_PUBLIC_URL).
+```
+
+**Prompt 9 — Tables & QR codes**
+```
+Read RENZA.md "QR codes". Build modules/tables:
+- CRUD tables (label unique per restaurant, seats, isActive). Bulk create: {prefix:"T", from:1, to:20}.
+- qrToken = nanoid(12). POST /:id/regenerate-qr (invalidates old QR, logs activity).
+- GET /:id/qr.png and qr.svg using the `qrcode` package; URL = https://{slug}.{ROOT_DOMAIN}/t/{qrToken}
+  (use TENANT_URL_TEMPLATE env so localhost dev works, e.g. http://{slug}.localhost:3000).
+- GET /tables/qr-sheet.pdf: A4 PDF (pdfkit), 6 cards per page, each with restaurant name, logo if any, table label, QR, "Scan to order".
+- Public GET /public/tables/:qrToken → {restaurant public info, table {id,label}, orderingMode, openSessionId}.
+  Opens a TableSession if none open.
+```
+
+**Prompt 10 — Orders**
+```
+Read RENZA.md "Order lifecycle" and API map. Build modules/orders:
+- Public POST /public/tables/:qrToken/orders: items [{dishId, quantity, note}], customerName?, customerPhone?, note?.
+  Reject if orderingMode = WAITER_ONLY, table inactive, restaurant not ACTIVE, any dish unavailable/deleted.
+  Recalculate prices server-side, snapshot name/price, compute tax from restaurant.taxPercent, assign daily orderNumber
+  (transaction-safe, per restaurant per IST day). Rate limit 10/min per IP and per qrToken.
+- Staff POST /restaurants/:rid/orders (waiter mode) with tableId: allowed only if mode is WAITER_ONLY or BOTH; source=WAITER, waiterId=current user.
+- PATCH order status with a transition map (invalid transitions → 409). CHEF: ACCEPTED→PREPARING→READY.
+  WAITER: READY→SERVED. MANAGER/OWNER: any valid transition + CANCELLED with reason.
+- PATCH order-item status (chef). When all items READY → order auto READY.
+- POST close-session: closes TableSession, marks its SERVED orders COMPLETED, returns bill summary.
+- GET lists with filters (status, source, waiterId, date) + "active" shortcut (not COMPLETED/CANCELLED).
+- Public GET /public/sessions/:id/orders for the customer's order tracking.
+- POST /public/tables/:qrToken/call-waiter (rate limited 1/min per table).
+Leave realtime emits as calls to an events.ts module with empty functions — wired up in the next prompt.
+```
+
+**Prompt 11 — Realtime with Socket.io**
+```
+Read RENZA.md "Realtime rooms" and the architecture diagram. Implement src/sockets:
+- Socket.io server on the same HTTP server, path /socket, CORS same as REST.
+- Auth: staff sockets authenticate from the access-token cookie (handshake); then client emits "join:restaurant" {restaurantId}
+  and server checks membership → joins restaurant:{id}:staff and/or :kitchen depending on role.
+- Customer sockets: emit "join:session" {sessionId, qrToken} → validated → joins session:{id}.
+- Super admin joins platform:admins.
+- Fill events.ts: order:created, order:updated, orderItem:updated, table:called, activity:new, dish:availability.
+- Add @socket.io/redis-adapter using REDIS_URL (skip adapter if REDIS_URL empty, for local dev).
+- Document in apps/api/README how sticky sessions must be configured in Nginx.
+```
+
+---
+
+### Phase C — Frontend
+
+**Prompt 12 — Frontend foundation & design system**
+```
+Read RENZA.md Parts 3 (Frontend rules) and 8. In apps/web:
+- Tailwind theme with the Renza tokens (brand-50…700), fonts via next/font (Plus Jakarta Sans + Inter).
+- components/ui: Button (shine effect exactly as in Part 8, variants, sizes, loading spinner, asChild support),
+  Input, Textarea, Select, Switch, Badge, Card, Modal (accessible), Drawer, Tabs, Skeleton, EmptyState, ConfirmDialog,
+  DataTable (sortable, paginated), Avatar, ColorPicker.
+- lib/toast.ts wrapping react-hot-toast (success/error/loading/promise) + <Toaster> in root layout styled cyan/white.
+- lib/api.ts axios instance (withCredentials, baseURL from env, 401 → call /auth/refresh once then retry, else redirect to login).
+- TanStack Query provider. lib/socket.ts singleton client.
+- AuthProvider + useAuth() using /auth/me; usePermission(permission) using packages/shared permissions.
+- A /ui-kit dev page showing every component.
+```
+
+**Prompt 13 — Landing page**
+```
+Read RENZA.md Part 8 "Landing page". Build app/(marketing) for renza.in:
+- Navbar and Footer exactly as described; fully responsive with a GSAP mobile drawer.
+- All sections 2-10 from Part 8 as separate components in components/landing/.
+- Hero: white background, cyan gradient blobs, headline, two shine buttons, and 6-8 floating food/restaurant images
+  (use royalty-free images saved to /public/images/hero as WebP, or illustrative SVGs) animated with GSAP via useGSAP:
+  infinite yoyo float with different durations/delays, slight rotation, and mouse-parallax on desktop only.
+- ScrollTrigger reveals (fade-up stagger) for each section; animated line in How it works; live recolor demo in theme section.
+- Pricing values come from one config file (config/pricing.ts) with placeholder numbers.
+- No invented testimonials or customer statistics.
+- prefers-reduced-motion disables all GSAP animations. Lighthouse target ≥ 90 performance on mobile.
+- SEO: metadata, Open Graph image, sitemap.ts, robots.ts.
+```
+
+**Prompt 14 — Auth pages & dashboard shell**
+```
+Read RENZA.md. Build:
+- app/(auth)/login: clean cyan/white card, react-hook-form + zod, toast on error, redirect after login:
+  platform users → /dashboard; restaurant-only users with 1 membership → /r/{restaurantId}; multiple → a restaurant picker.
+- Change-password page; force password change on first login if a flag in /auth/me says so (add mustChangePassword to User and API if missing).
+- Dashboard shell: collapsible sidebar + topbar with user menu, role-based nav items driven by the permission matrix,
+  mobile bottom nav for staff roles. Breadcrumbs. Route guards in layouts (server-side check via /auth/me with cookies).
+- middleware.ts host routing from RENZA.md Part 4 (marketing, app, tenant subdomain rewrite to /_sites/[slug]) —
+  support *.localhost in dev.
+```
+
+**Prompt 15 — Super Admin / Admin / Sales screens**
+```
+Read RENZA.md Part 5. Build platform pages under /dashboard:
+- Overview: counts (restaurants by status, orders today across platform, active admins), recent activity.
+- Admins & Sales Execs (Super Admin only): DataTable, create/edit modal, activate/deactivate, reset password with copyable temp password.
+- Activity Log: filters (actor, action, restaurant, date range), live updates via socket activity:new, JSON meta viewer.
+- Restaurants list: search, status filter, cards/table toggle, quick actions (open site, open dashboard, suspend, edit theme).
+- Leads (Sales Exec + admins): kanban by LeadStatus with drag to change status, lead detail drawer, "Convert to website" button
+  (admins only) that opens the Add Website wizard pre-filled.
+Use toasts for every mutation result.
+```
+
+**Prompt 16 — "Add Website" wizard with live theme customizer**
+```
+Read RENZA.md Parts 4 and 8 (TenantTheme). Build /dashboard/restaurants/new (and reuse it for edit):
+Step 1 Basics: name, slug (auto from name, live availability check, shows final URL), address, phone, tax %.
+Step 2 Ordering mode: 3 selectable cards (Customer only / Waiter only / Both) with short explanation.
+Step 3 Branding: logo upload, hero title/subtitle/image upload.
+Step 4 Theme: preset picker + full customizer (all colors with ColorPicker, button radius/style/shine, fonts, menu layout,
+  hero style). RIGHT SIDE: live preview of the tenant site (hero + 2 categories + dish cards + cart button) rendered with
+  the same tenant components used in /_sites, updating instantly; desktop/mobile preview toggle; contrast warnings.
+Step 5 Owner account: name, email, phone → on submit show the owner's temp password + site URL + "Download QR sheet later" note.
+Save as DRAFT or Publish (ACTIVE). Progress bar, back/next, validation per step, toast on success/error.
+```
+
+**Prompt 17 — Restaurant dashboard: menu, tables, staff**
+```
+Read RENZA.md. Build /r/[restaurantId] pages (Owner/Manager; respect permissions):
+- Overview: today's orders, revenue, active tables, top dishes, live order feed.
+- Menu: categories sidebar with drag-reorder, dish grid with search/filter (veg, availability), create/edit dish drawer
+  with image upload, quick sold-out toggle, drag reorder.
+- Tables & QR: grid of tables, bulk create, regenerate QR (confirm dialog), download single PNG, download PDF sheet,
+  live occupancy indicator (open session), close session → bill summary modal (printable).
+- Staff: list by role, create/edit, deactivate, waiter performance cards (from /stats) with range selector.
+- Settings (Owner): restaurant info, ordering mode, theme editor (reuse wizard Step 4 component).
+```
+
+**Prompt 18 — Tenant public site (customer QR ordering)**
+```
+Read RENZA.md Parts 4 and 8. Build app/_sites/[slug]:
+- Layout: fetch public restaurant, inject theme tokens as CSS variables, load chosen Google fonts, themed Button (shine if enabled).
+- Home (/): hero per heroStyle, featured dishes, menu entry. If not reached via QR, show menu in browse mode with a
+  "Scan the QR on your table to order" notice.
+- /t/[qrToken]: resolves table, stores {qrToken, sessionId, tableLabel} in sessionStorage, shows "Table 4" chip.
+- Menu page: sticky category tabs with scroll-spy, veg filter, search, dish cards per menuStyle, sold-out state,
+  dish detail bottom-sheet with quantity + note.
+- Cart (Zustand, persisted per qrToken): bottom floating bar, cart drawer, edit quantities, place order → toast →
+  order tracking page that updates live via socket (session room) with a status stepper.
+- If orderingMode = WAITER_ONLY: hide cart, show "Call waiter" button (rate-limited endpoint) instead.
+- Mobile-first, fast: menu is server-rendered, images lazy-loaded, works on slow 3G.
+```
+
+**Prompt 19 — Waiter app, Kitchen Display & live order board**
+```
+Read RENZA.md "Order lifecycle" and "Realtime rooms". Build staff live screens under /r/[restaurantId]:
+- Waiter (/waiter): mobile-first. Table grid (free/occupied/needs attention), tap table → menu picker → cart → place order
+  (only if mode allows). "My orders" list; READY orders highlighted with sound + vibration + toast; mark SERVED.
+  Waiter-call alerts from customers.
+- Chef Kitchen Display (/kitchen): full-screen, dark-friendly but cyan accents, columns NEW / PREPARING / READY,
+  order cards with table, time elapsed (turns amber >10m, red >20m), item-level tap to toggle status, sold-out toggle.
+  New order sound alert (with a user-gesture "Enable sound" button), auto-reconnect indicator.
+- Manager live board (/orders): all active orders with filters, accept/cancel, reassign waiter, waiter activity panel.
+All screens subscribe to socket rooms and update TanStack Query caches; show a toast for every new order.
+```
+
+---
+
+### Phase D — Hardening & deployment
+
+**Prompt 20 — Testing, security & performance pass**
+```
+Read RENZA.md Rules and Part 12. Do a hardening pass:
+- Backend: vitest+supertest coverage for auth, tenant isolation (every module), order transitions, public order rejection rules.
+- Check every route has validate() + correct guards; add any missing; add per-route rate limits for public endpoints.
+- Add DB indexes for slow queries (explain analyze the order list and stats queries).
+- Frontend: Playwright e2e for: admin creates website → owner adds dish → customer scans QR URL and orders →
+  chef marks ready → waiter marks served.
+- Lighthouse on landing and tenant menu (mobile) ≥ 90; fix issues.
+- Produce a SECURITY.md summarizing protections and any known gaps.
+```
+
+**Prompt 21 — Deployment to Hostinger VPS with load balancing**
+```
+Read RENZA.md Parts 4 and 10. Create deploy/ with:
+- deploy/scripts/setup-server.sh for Ubuntu 24.04: create non-root user, ufw (22,80,443), fail2ban, Node 20 via nvm,
+  PM2, Nginx, Redis (bind 127.0.0.1, password), certbot with Cloudflare DNS plugin for the wildcard cert *.renza.in.
+- deploy/pm2/ecosystem.config.cjs: renza-api (cluster, instances: max) and renza-web (next start, cluster, instances: 2),
+  env from .env files, log rotation.
+- deploy/nginx/renza.conf:
+    upstream renza_api { ip_hash; server 127.0.0.1:4000; ... }  (ip_hash = sticky for Socket.io; for PM2 cluster
+    run each API instance on its own port 4000-400N via NODE_APP_INSTANCE so Nginx balances them)
+    upstream renza_web { least_conn; server 127.0.0.1:3000; server 127.0.0.1:3001; }
+    server blocks for renza.in, app.renza.in, *.renza.in (proxy to web), api.renza.in (proxy to api, websocket upgrade headers,
+    /socket path), /uploads served from disk with long cache, gzip/brotli, security headers, client_max_body_size 3m.
+- A second variant deploy/nginx/renza-multi-vps.conf for 2 app VPS + 1 load-balancer VPS using private IPs.
+- GitHub Actions workflow: on push to main → typecheck, test, build, ssh deploy (git pull, npm ci, prisma migrate deploy,
+  build, pm2 reload --update-env) with zero downtime.
+- Daily pg_dump of Neon to the VPS + upload of /uploads backups (cron). Health check endpoint monitored by UptimeRobot.
+Write DEPLOY.md with step-by-step commands, including DNS records (A for @, app, api, and wildcard *).
+```
+
+---
+
+## 10. Hosting, Load Balancing & Yearly Cost
+
+*Prices checked 6 Dec 2026 on hostinger.com/in and neon.com. Hostinger INR prices exclude 18% GST and are the
+promotional rates for a **24-month** term; a 12-month term is priced higher and renewals are higher. Always confirm at checkout.*
+
+### Why a VPS (not Hostinger shared/cloud Node.js hosting)
+- Renza needs **wildcard subdomains** (`*.renza.in`), **WebSockets** for live orders, **Redis**, PM2 cluster and Nginx
+  load balancing. Hostinger's managed Node.js hosting doesn't give that level of control; a KVM VPS does.
+- Hostinger has **no managed load-balancer product** — load balancing is done by you with **Nginx + PM2** on the VPS
+  (or Nginx on a separate VPS in front of several app VPS).
+
+### Hostinger KVM VPS (India pricing, ex-GST, 24-month promo)
+| Plan | vCPU | RAM | NVMe | Bandwidth | Promo ₹/mo | Renewal ₹/mo |
+|---|---|---|---|---|---|---|
+| KVM 1 | 1 | 4 GB | 50 GB | 4 TB | 599 | 999 |
+| KVM 2 | 2 | 8 GB | 100 GB | 8 TB | 779 | 1,199 |
+| KVM 4 | 4 | 16 GB | 200 GB | 16 TB | 1,099 | 2,399 |
+| KVM 8 | 8 | 32 GB | 400 GB | 32 TB | 2,199 | 4,399 |
+
+### Recommended setups (frontend + backend, 1 year)
+| Setup | What runs where | Load balancing | Year cost (promo ×12) | + 18% GST |
+|---|---|---|---|---|
+| **A. Starter** (launch, ~1–30 restaurants) | 1× KVM 2: Nginx + Next.js ×2 + API ×2 + Redis | Nginx across PM2 instances on one server | ₹9,348 | **≈ ₹11,031** |
+| **B. Growth — recommended** (~30–150 restaurants) | 1× KVM 4: same as A with more instances | Nginx + PM2 cluster (4 cores) | ₹13,188 | **≈ ₹15,562** |
+| **C. High availability** | 1× KVM 1 (Nginx LB) + 2× KVM 2 (web + API each), Redis on one app node | Real multi-server LB; one app VPS can die | ₹25,884 | **≈ ₹30,543** |
+
+Notes: Setup A/B is a single server → if it goes down, everything goes down. Setup C removes that for the app tier
+(the LB VPS is still a single point; add Cloudflare in front for DNS failover/caching later).
+Budget separately for a domain (`renza.in`).
+
+### Neon Postgres (usage-based, billed in USD)
+| Plan | Compute | Storage | Notes |
+|---|---|---|---|
+| Free | 100 CU-hours / project / month included, up to 2 CU | 1 GB / project | Dev & staging only; no SLA |
+| **Launch** | $0.106 per CU-hour, up to 16 CU | $0.35 / GB-month | No monthly minimum — **recommended** |
+| Scale | $0.222 per CU-hour | $0.35 / GB-month | Uptime SLA, compliance, private networking |
+
+Yearly estimates (730 h/month; 1 CU ≈ 4 GB RAM):
+| Scenario | Monthly | **Yearly** |
+|---|---|---|
+| Launch, 0.25 CU, ~16 h/day active (scale-to-zero at night), 5 GB | ≈ $14.6 | **≈ $175** |
+| Launch, 0.25 CU always on, 5 GB | ≈ $21 | **≈ $253** |
+| Launch, 1 CU always on (busy), 10 GB | ≈ $81 | **≈ $970** |
+| Scale, 1 CU always on, 10 GB (SLA) | ≈ $166 | **≈ $1,990** |
+
+Tip: keep **min compute 0.25 CU with scale-to-zero disabled during service hours** so the first order of the day
+isn't slowed by a cold start; use the pooled connection string from the app.
+
+### Year-1 budget (recommended = Setup B + Neon Launch always-on 0.25 CU)
+≈ ₹15,562 (Hostinger, incl. GST) + ≈ $253 (Neon) + domain.
+
+---
+
+## 11. Environment Variables
+
+**apps/api/.env**
+```
+NODE_ENV=development
+PORT=4000
+ROOT_DOMAIN=renza.in
+CORS_ORIGINS=http://localhost:3000,https://renza.in,https://app.renza.in
+TENANT_URL_TEMPLATE=http://{slug}.localhost:3000
+DATABASE_URL=postgresql://...-pooler.../renza?sslmode=require&pgbouncer=true&connection_limit=5
+DIRECT_DATABASE_URL=postgresql://.../renza?sslmode=require
+JWT_ACCESS_SECRET=
+JWT_REFRESH_SECRET=
+COOKIE_DOMAIN=.localhost
+REDIS_URL=
+UPLOAD_DIR=./uploads
+UPLOAD_PUBLIC_URL=http://localhost:4000/uploads
+SEED_SUPERADMIN_EMAIL=
+SEED_SUPERADMIN_PASSWORD=
+```
+**apps/web/.env**
+```
+NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
+NEXT_PUBLIC_SOCKET_URL=http://localhost:4000
+NEXT_PUBLIC_ROOT_DOMAIN=localhost:3000
+NEXT_PUBLIC_APP_HOST=app.localhost:3000
+```
+
+---
+
+## 12. Definition of Done (check after every phase)
+
+- [ ] `npm run typecheck && npm run lint && npm test` pass
+- [ ] No restaurant-scoped query without `restaurantId` (grep check)
+- [ ] Every mutation writes ActivityLog
+- [ ] Every button uses `<Button>` with shine; every result uses toast
+- [ ] Responsive at 360 / 768 / 1024 / 1440 px
+- [ ] Reduced-motion respected
+- [ ] Tenant site renders only with tenant theme tokens
+- [ ] Customer order → kitchen → waiter → served works live across 3 devices
+- [ ] `.env.example` updated, RENZA.md updated if any decision changed
