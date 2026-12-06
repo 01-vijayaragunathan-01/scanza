@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 12
+**Current prompt:** 13
 **Last updated:** 2026-12-07
 
 ---
@@ -24,7 +24,7 @@
 - [x] Prompt 11 — Realtime with Socket.io
 
 ## Phase C — Frontend
-- [ ] Prompt 12 — Frontend foundation & design system
+- [x] Prompt 12 — Frontend foundation & design system
 - [ ] Prompt 13 — Landing page
 - [ ] Prompt 14 — Auth pages & dashboard shell
 - [ ] Prompt 15 — Super Admin / Admin / Sales screens
@@ -343,6 +343,36 @@
   is logged in production).
 - Not verified: the Redis adapter path (no Redis locally) — it only runs when `REDIS_URL` is set; check it on the VPS
   in Prompt 21.
+
+### Prompt 12 — Frontend foundation & design system — 2026-12-07
+- No schema or API change. Web deps: axios, @tanstack/react-query, react-hot-toast, socket.io-client, lucide-react,
+  clsx, tailwind-merge.
+- Files changed (all in `apps/web`): `src/app/{globals.css (tokens, shine, dialog backdrop, keyframes), fonts.ts,
+  layout.tsx, providers.tsx, (dev)/ui-kit/{page.tsx, UiKit.tsx}}`; `src/components/ui/{Button, Slot, Spinner, Field,
+  Input, Textarea, Select, Switch, Badge, Card, Skeleton, EmptyState, Avatar, Modal, Drawer, useDialog, ConfirmDialog,
+  Tabs, DataTable, ColorPicker, ToastLayer, index}`; `src/lib/{cn, env, toast, api, query, socket, auth}`;
+  `.env.example` (NEXT_PUBLIC_SHOW_UI_KIT); README. Docs: RENZA.md Part 8 (implementation + contrast rule) and Part 11.
+- How to test: `npm run dev`, open http://localhost:3000/ui-kit. Try every button and toast; open the modal (focus goes
+  to the Name field; Esc closes and focus returns), both drawers and the danger confirm; sort and page the table; type
+  a hex in the colour picker and watch the contrast badge; "Join demo menu room" should print `joined
+  restaurant:…:menu`. Resize to 360 / 768 / 1024 / 1440 px. Signed out, the auth section shows "Signed out" (no
+  redirect); after logging in (Prompt 14's page, or the API) it shows your name and permissions.
+- Verified: typecheck + lint (whole monorepo) + prettier; `next build` (dev stopped, `.next` deleted after); in the
+  built-in browser at desktop and 360 px: tokens and fonts, all variants, toasts above an open modal, Esc + focus
+  return + scroll unlock, focus on the first field / on Cancel, full-width drawer on phones, no horizontal overflow,
+  table sort (`aria-sort`) and paging, `/auth/me` 401 → one refresh → signed out with no redirect, socket join over
+  WebSocket.
+- Decisions: primary buttons and links use **brand-700** (white on brand-500/600 fails 4.5:1); `@theme static` so
+  every token exists as a CSS variable; Modal/Drawer/Confirm on the native `<dialog>` (no UI library), toasts in a
+  top-layer popover re-raised when a dialog opens; `asChild` via a small in-house `Slot` (no Radix); Switch, Tabs
+  triggers, colour swatches and the Slot are form/tab controls, not action buttons, so they don't use `<Button>`;
+  ConfirmDialog focuses Cancel first (safer for deletes); `AuthProvider` is not in the root layout (tenant sites
+  must not call `/auth/me`) — dashboard layouts mount it in Prompt 14; `usePermission(p)` without a restaurantId
+  checks only the platform role; `/ui-kit` 404s in production unless `NEXT_PUBLIC_SHOW_UI_KIT=true`; dropped the
+  custom `X-Requested-With` header (the API's CORS doesn't allow it, and it isn't needed).
+- Not verified: the signed-in paths (401 → refresh → retry of the original request, `auth:expired` → reconnect →
+  re-join) in the browser; they need the login page from Prompt 14. The refresh path is covered on the API side by
+  the auth tests.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

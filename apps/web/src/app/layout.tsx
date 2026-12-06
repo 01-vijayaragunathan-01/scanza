@@ -1,31 +1,25 @@
-import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+import { Providers } from './providers';
+import { inter, jakarta } from './fonts';
 import './globals.css';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-});
-
 export const metadata: Metadata = {
-  title: 'Renza',
-  description: 'Restaurant websites and QR table ordering',
+  title: { default: 'Renza', template: '%s · Renza' },
+  description:
+    'Restaurant websites, QR table ordering and live kitchen screens — from one dashboard.',
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  themeColor: '#0e7490',
+  width: 'device-width',
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
-        {children}
+    <html lang="en" className={`${inter.variable} ${jakarta.variable}`}>
+      <body>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

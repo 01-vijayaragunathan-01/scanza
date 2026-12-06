@@ -501,6 +501,14 @@ or `orderingMode = WAITER_ONLY`. Prices are always recalculated server-side.
 | radius | `rounded-xl` cards, `rounded-full` pills |
 | font | Plus Jakarta Sans (headings) + Inter (body) via `next/font` |
 
+Implementation (Prompt 12): the tokens live in `apps/web/src/app/globals.css` (`@theme static`, Tailwind v4) as
+`brand-50…950`, `background`, `surface`, `ink`, `muted`, `line`, `success`, `warning`, `danger`, `font-sans` (Inter),
+`font-heading` (Plus Jakarta Sans). **Contrast rule:** white text on brand-500 (2.4:1) or brand-600 (3.7:1) fails
+WCAG AA, so filled buttons and text links use **brand-700** (5.4:1; hover brand-800); brand-500/600 are for accents,
+borders, icons, focus rings and large display text only. Shared components are in `apps/web/src/components/ui`
+(import from `@/components/ui`); modals/drawers/confirm use the native `<dialog>`; toasts render in a top-layer
+popover so they stay above open modals. Showcase: `/ui-kit` (dev only).
+
 ### Shine button (required on every button)
 ```css
 .btn-shine { position: relative; overflow: hidden; isolation: isolate; }
@@ -949,6 +957,7 @@ NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
 NEXT_PUBLIC_SOCKET_URL=http://localhost:4000
 NEXT_PUBLIC_ROOT_DOMAIN=localhost:3000
 NEXT_PUBLIC_APP_HOST=app.localhost:3000
+NEXT_PUBLIC_SHOW_UI_KIT=false          # true = serve /ui-kit in a production build (staging only)
 ```
 
 ---
