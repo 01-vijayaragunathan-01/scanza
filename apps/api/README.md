@@ -85,6 +85,17 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
 - `GET /public/restaurants/:slug` — no auth; public fields + theme; `Cache-Control: public, max-age=60, swr=300`.
   404 `NOT_FOUND` (unknown/deleted) or 404 `RESTAURANT_UNAVAILABLE` (DRAFT/SUSPENDED → "Temporarily unavailable" page).
 
+## Staff (Prompt 7)
+
+- `/restaurants/:rid/staff` — OWNER, MANAGER and platform admins (`staff.crewManage`); per-target rules in the service:
+  only admins add/promote an OWNER; an OWNER manages MANAGER/WAITER/CHEF and co-owners; a MANAGER only WAITER/CHEF.
+- `POST` creates the account with a temp password (once, `mustChangePassword`) or links an existing restaurant-only
+  account. Team, deleted or disabled emails and existing members are refused (409, existing `memberId` in details).
+- `PATCH /:memberId` name/phone/role/isActive. No self role change or self deactivation; at least one active OWNER must
+  remain; name/phone only for accounts that belong to this restaurant alone. `DELETE /:memberId` deactivates the membership.
+- `GET /:memberId/stats?range=today|7d|30d` (IST days): ordersTaken, ordersCancelled, takenValuePaise (by `waiterId`),
+  ordersServed and avgServeMinutes (by `servedById`/`servedAt`). Waiters may only read their own.
+
 ## Tests
 
 `npm test` (vitest + supertest) runs against the database in `.env.test` if present, else `.env`.
@@ -125,6 +136,7 @@ src/
 │  ├─ AppError.ts       new AppError(status, code, message, details?) + helpers
 │  ├─ asyncHandler.ts   wraps async handlers
 │  ├─ pagination.ts     pageArgs() / pageMeta()
+│  ├─ time.ts           startOfIstDay() / rangeStart() (IST day boundaries, Rule 10)
 │  └─ response.ts       ok(res, data, status?, meta?) / fail(res, status, code, message, details?)
 ├─ sockets/events.ts    realtime emit hooks (stubs until Prompt 11)
 └─ modules/<name>/      one folder per feature

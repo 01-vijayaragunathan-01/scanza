@@ -7,6 +7,7 @@ import {
   publicRestaurantsRoutes,
   restaurantsRoutes,
 } from './modules/restaurants/restaurants.routes';
+import { staffRoutes } from './modules/staff/staff.routes';
 import { usersRoutes } from './modules/users/users.routes';
 
 /**
@@ -20,5 +21,7 @@ apiRouter.use('/auth', authRoutes);
 apiRouter.use('/platform/users', usersRoutes);
 apiRouter.use('/platform/activity', activityRoutes);
 apiRouter.use('/leads', leadsRoutes);
+// Restaurant sub-resources first, so they don't fall through restaurantsRoutes.
+apiRouter.use('/restaurants/:rid/staff', staffRoutes);
 apiRouter.use('/restaurants', restaurantsRoutes);
 apiRouter.use('/public/restaurants', publicRestaurantsRoutes);

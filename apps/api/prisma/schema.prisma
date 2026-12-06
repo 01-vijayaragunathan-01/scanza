@@ -83,6 +83,7 @@ model User {
   restaurantsCreated Restaurant[]       @relation("RestaurantCreator") // + added
   assignedLeads      Lead[]             @relation("LeadAssignee") // + added
   ordersTaken        Order[]            @relation("OrderWaiter") // + added
+  ordersServed       Order[]            @relation("OrderServer") // + added (Prompt 7)
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
@@ -223,9 +224,12 @@ model Order {
   taxPaise      Int
   totalPaise    Int
   cancelReason  String?
+  servedAt      DateTime? // + added (Prompt 7): when it was marked SERVED
+  servedById    String? // + added (Prompt 7): staff member who marked it SERVED
   restaurant    Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   session       TableSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   waiter        User?        @relation("OrderWaiter", fields: [waiterId], references: [id], onDelete: SetNull) // + added
+  servedBy      User?        @relation("OrderServer", fields: [servedById], references: [id], onDelete: SetNull) // + added (Prompt 7)
   items         OrderItem[]
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
@@ -234,6 +238,8 @@ model Order {
   @@index([restaurantId, status, createdAt])
   @@index([waiterId])
   @@index([sessionId]) // + added
+  @@index([restaurantId, waiterId, createdAt]) // + added (Prompt 7): waiter stats
+  @@index([restaurantId, servedById, servedAt]) // + added (Prompt 7): waiter stats
 }
 
 model OrderItem {

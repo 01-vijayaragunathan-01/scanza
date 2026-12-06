@@ -247,7 +247,9 @@ and is used by both backend guards and frontend UI (hide buttons the user can't 
 > `TableSession.restaurantId`, `Order.orderDate` (IST day, `@db.Date`) + `@@unique([restaurantId, orderDate, orderNumber])`,
 > relations `Restaurant.createdBy`, `Restaurant.lead`, `Lead.assignedTo`, `Order.waiter` (SetNull), `OrderItem.dish`,
 > cascade deletes from Restaurant for hard delete, and extra indexes. `ActivityLog.restaurantId` stays a plain column so
-> logs survive a hard delete.
+> logs survive a hard delete. Prompt 7 (approved 2026-12-06): `Order.servedAt DateTime?` + `Order.servedById String?`
+> (relation `servedBy`, SetNull) — set when an order is marked SERVED; they power the waiter stats "orders served" and
+> "avg PLACED→SERVED".
 
 ```prisma
 generator client { provider = "prisma-client-js" }

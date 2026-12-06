@@ -9,3 +9,4 @@ export * from './schemas/users';
 export * from './schemas/activity';
 export * from './schemas/leads';
 export * from './schemas/restaurants';
+export * from './schemas/staff';

@@ -139,3 +139,43 @@ export type PublicRestaurantDto = {
   taxPercent: number;
   theme: TenantTheme;
 };
+
+/** A restaurant membership + its user. `id` is the membership id (memberId in URLs). */
+export type StaffMemberDto = {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: RestaurantRole;
+  isActive: boolean;
+  mustChangePassword: boolean;
+  lastLoginAt: string | null;
+  joinedAt: string;
+};
+
+export type CreateStaffResult = {
+  member: StaffMemberDto;
+  isNewUser: boolean;
+  /** Only for a new account — shown once. */
+  tempPassword: string | null;
+};
+
+/** GET /restaurants/:rid/staff/:memberId/stats */
+export type StaffStatsDto = {
+  memberId: string;
+  userId: string;
+  range: 'today' | '7d' | '30d';
+  /** Range start (start of the IST day) and now, ISO. */
+  from: string;
+  to: string;
+  /** Orders this person took (waiter orders), excluding cancelled. */
+  ordersTaken: number;
+  ordersCancelled: number;
+  /** Total of the non-cancelled orders they took, in paise. */
+  takenValuePaise: number;
+  /** Orders this person marked SERVED in the range. */
+  ordersServed: number;
+  /** Average minutes from PLACED to SERVED for those orders; null when none. */
+  avgServeMinutes: number | null;
+};

@@ -2,7 +2,7 @@
  * Permission matrix — RENZA.md Part 5. Single source of truth for backend guards
  * (requirePermission) and frontend UI (usePermission / hiding buttons).
  */
-import type { Role } from './enums';
+import type { PlatformRole, RestaurantRole, Role } from './enums';
 
 export const Permission = {
   /** CRUD Admins / Sales Execs */
@@ -96,4 +96,42 @@ export function canAny(
 /** True when the role's access to this permission is limited to its own records. */
 export function isOwnScoped(role: Role | null | undefined, permission: Permission): boolean {
   return role ? (OWN_SCOPED[permission]?.includes(role) ?? false) : false;
+}
+
+// ---------- staff management (RENZA.md Prompt 7) ----------
+
+const RESTAURANT_ROLES: readonly RestaurantRole[] = ['OWNER', 'MANAGER', 'WAITER', 'CHEF'];
+const isPlatformAdminRole = (r: PlatformRole | null | undefined) =>
+  r === 'SUPER_ADMIN' || r === 'ADMIN';
+
+/**
+ * Can this actor create / edit / deactivate a member whose role is `targetRole`?
+ * OWNER/MANAGER members need staff.managersManage; WAITER/CHEF need staff.crewManage.
+ * (So a MANAGER can't touch owners or other managers — "nobody below OWNER can edit an OWNER".)
+ */
+export function canManageStaffRole(
+  platformRole: PlatformRole | null | undefined,
+  restaurantRole: RestaurantRole | null | undefined,
+  targetRole: RestaurantRole,
+): boolean {
+  const permission =
+    targetRole === 'OWNER' || targetRole === 'MANAGER'
+      ? Permission.STAFF_MANAGERS_MANAGE
+      : Permission.STAFF_CREW_MANAGE;
+  return canAny([platformRole, restaurantRole], permission);
+}
+
+/**
+ * Roles this actor may give someone (create or role change). Only the Renza team can make an OWNER;
+ * an OWNER can add MANAGER/WAITER/CHEF, a MANAGER only WAITER/CHEF.
+ */
+export function assignableRestaurantRoles(
+  platformRole: PlatformRole | null | undefined,
+  restaurantRole: RestaurantRole | null | undefined,
+): RestaurantRole[] {
+  return RESTAURANT_ROLES.filter(
+    (r) =>
+      canManageStaffRole(platformRole, restaurantRole, r) &&
+      (r !== 'OWNER' || isPlatformAdminRole(platformRole)),
+  );
 }

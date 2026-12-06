@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 7
+**Current prompt:** 8
 **Last updated:** 2026-12-06
 
 ---
@@ -17,7 +17,7 @@
 - [x] Prompt 4 — Auth & RBAC
 - [x] Prompt 5 — Platform users & activity monitoring
 - [x] Prompt 6 — Restaurants (websites)
-- [ ] Prompt 7 — Staff management
+- [x] Prompt 7 — Staff management
 - [ ] Prompt 8 — Menu (categories & dishes) + uploads
 - [ ] Prompt 9 — Tables & QR codes
 - [ ] Prompt 10 — Orders
@@ -190,6 +190,38 @@
 - Follow-ups: Part 4 says the tenant layout is "revalidated on theme save" — the frontend (Prompt 18) should use a short
   revalidate or a revalidation hook; the API side only sends Cache-Control (60 s). `customDomain` isn't editable yet
   (Part 4 "later").
+
+### Prompt 7 — Staff management — 2026-12-06
+- Schema (approved): `Order.servedAt`, `Order.servedById` (+ relation `servedBy`, SetNull) and indexes
+  `[restaurantId, waiterId, createdAt]`, `[restaurantId, servedById, servedAt]`; migration `order_served_fields`.
+- Files changed: `packages/shared/src/{permissions.ts (canManageStaffRole, assignableRestaurantRoles),
+  schemas/staff.ts, types.ts (StaffMemberDto, CreateStaffResult, StaffStatsDto), index.ts}`;
+  `apps/api/src/modules/staff/{staff.routes,staff.controller,staff.service,staff.schema}.ts`, `src/utils/time.ts`
+  (IST day start / ranges), `src/routes.ts` (mounted before `/restaurants`), `prisma/schema.prisma` + migration,
+  `test/staff.test.ts`. Docs: apps/api/README (Staff), RENZA.md Part 6 note.
+- Endpoints: `GET/POST /restaurants/:rid/staff`, `PATCH/DELETE /restaurants/:rid/staff/:memberId`,
+  `GET /restaurants/:rid/staff/:memberId/stats?range=today|7d|30d`.
+- How to test: `npm test` (76 tests, ~1.5 min). Manually: log in as `owner@demo.renza.in` →
+  `GET /api/v1/restaurants/<rid>/staff` (rid from `/auth/me` memberships) → 4 members; `POST` the same URL with
+  `{name, email, role:"WAITER"}` → note `tempPassword`; log in as `waiter@demo.renza.in` → staff list is 403,
+  own `/staff/<waiterMemberId>/stats?range=7d` is 200, someone else's stats is 403.
+- Verified: typecheck + lint; 17 new tests (role rules, owner adds manager with temp password + activity log, manager
+  adds waiter but not manager/owner, only admins add owners, waiter/chef refused, link existing account + no rename when
+  they work elsewhere + duplicate 409 with memberId, team email 409, list role filter + search, tenant isolation 403/404,
+  manager can't edit owner/manager or promote to manager, manager edits waiter, no self role change/removal, last active
+  owner protected, deactivated member loses access + logged, stats today/30d values, waiter own-only, manager reads
+  others, chef 403, bad range 400); full suite 76/76; live check on the dev API with the demo accounts.
+- Decisions: only Super Admin/Admin can add or promote to OWNER (Prompt 7 lists MANAGER/WAITER/CHEF for owners); an
+  OWNER can edit/deactivate a co-owner; a restaurant always keeps at least one active OWNER (409); nobody changes their
+  own role or removes themselves (400); name/phone of a member can only be edited here when the account belongs to this
+  restaurant alone (else 409, they edit it themselves); an existing restaurant-only account with the email is linked
+  (no new password); DELETE deactivates the membership (account + history kept). Guards run before body validation
+  (authenticate → role → permission → validate). Stats: ranges start at IST midnight (today; 7d = today + 6 days;
+  30d = today + 29 days); "taken" = orders with `waiterId` (cancelled counted separately, value excludes cancelled);
+  "served" + average use `servedById/servedAt` — Prisma `aggregate`/`count` plus one SQL query for the average (Prisma
+  can't average a date difference). Prompt 10 must set `servedAt/servedById` when an order moves to SERVED.
+- Notes: dev logs sometimes show "Error in PostgreSQL connection: Closed" — Neon's pooler closing idle connections;
+  Prisma reconnects on the next query, harmless.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
