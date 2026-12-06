@@ -900,6 +900,10 @@ isn't slowed by a cold start; use the pooled connection string from the app.
 ```
 NODE_ENV=development
 PORT=4000
+LOG_LEVEL=info
+TRUST_PROXY=loopback
+RATE_LIMIT_WINDOW_MS=60000
+RATE_LIMIT_MAX=300
 ROOT_DOMAIN=renza.in
 CORS_ORIGINS=http://localhost:3000,https://renza.in,https://app.renza.in
 TENANT_URL_TEMPLATE=http://{slug}.localhost:3000

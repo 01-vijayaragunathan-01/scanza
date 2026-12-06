@@ -1,0 +1,64 @@
+# @renza/api
+
+Express 5 + TypeScript REST API for Renza. Spec: `RENZA.md` in the repo root (Rules 11–16).
+
+## Run
+
+```bash
+cp .env.example .env      # then fill values
+npm run dev               # tsx watch, http://localhost:4000/api/v1
+npm run build && npm start
+npm run typecheck && npm run lint
+```
+
+## Structure
+
+```
+src/
+├─ server.ts            HTTP server, listen, graceful shutdown (SIGTERM/SIGINT, 10s force-exit)
+├─ app.ts               createApp(): middleware pipeline + /api/v1 router + 404 + error handler
+├─ routes.ts            mounts every module router under /api/v1
+├─ config/env.ts        zod-validated env; exits on invalid config
+├─ lib/
+│  ├─ logger.ts         pino (pretty in dev, JSON in prod), redacts cookies/passwords/tokens
+│  ├─ prisma.ts         PrismaClient singleton (schema arrives in Prompt 3)
+│  └─ shutdown.ts       onShutdown(name, fn): resources register their own cleanup
+├─ middlewares/
+│  ├─ requestId.ts      X-Request-Id (reuses a safe incoming one), res.locals.requestId
+│  ├─ httpLogger.ts     pino-http, level by status code
+│  ├─ cors.ts           CORS_ORIGINS allow-list + https://*.ROOT_DOMAIN (+ *.localhost in dev)
+│  ├─ rateLimit.ts      createRateLimiter() + global per-IP limit (health exempt)
+│  ├─ materializeQuery  makes Express 5's getter req.query writable (needed by hpp/validate)
+│  ├─ validate.ts       validate({ body, query, params }) with zod; replaces with parsed values
+│  ├─ notFound.ts       404 → AppError
+│  └─ errorHandler.ts   AppError / ZodError / bad JSON / payload too large / Prisma P2002,P2025 / 500
+├─ utils/
+│  ├─ AppError.ts       new AppError(status, code, message, details?) + helpers
+│  ├─ asyncHandler.ts   wraps async handlers
+│  └─ response.ts       ok(res, data, status?, meta?) / fail(res, status, code, message, details?)
+├─ sockets/             Socket.io (Prompt 11)
+└─ modules/<name>/      one folder per feature
+   ├─ <name>.routes.ts      Router: guards → validate() → controller
+   ├─ <name>.controller.ts  thin: read req, call service, ok(res, …)
+   ├─ <name>.service.ts     business logic + Prisma (always filter by restaurantId)
+   └─ <name>.schema.ts      zod schemas (shared ones live in packages/shared)
+```
+
+Pipeline order: requestId → pino-http → helmet → cors → global rate limit → json (1 MB) →
+cookie-parser → materializeQuery → hpp → `/api/v1` routes → notFound → errorHandler.
+
+## Response shape
+
+```json
+{ "success": true, "data": … }
+{ "success": false, "error": { "code": "VALIDATION_ERROR", "message": "…", "details": [], "requestId": "…" } }
+```
+
+Throw `AppError` (or let zod/Prisma errors bubble); never send raw errors. 500s hide the message in production.
+
+## Adding a module
+
+1. Create `src/modules/<name>/` with the four files above.
+2. Export `<name>Routes` from `<name>.routes.ts`.
+3. Mount it in `src/routes.ts`: `apiRouter.use('/<path>', <name>Routes)`.
+4. Every mutation calls `logActivity()` (Prompt 4).

@@ -3,14 +3,14 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 2
+**Current prompt:** 3
 **Last updated:** 2026-12-06
 
 ---
 
 ## Phase A — Foundation
 - [x] Prompt 1 — Monorepo setup
-- [ ] Prompt 2 — Backend core
+- [x] Prompt 2 — Backend core
 - [ ] Prompt 3 — Database schema on Neon  *(you: create Neon project + paste both connection strings into apps/api/.env first)*
 
 ## Phase B — Backend features
@@ -63,6 +63,34 @@
   (build tooling via tsup/tsx) and postcss (via Next) — not yet assessed; review in Prompt 20. Work is on branch
   `phase-a-foundation`; `main` has only the spec docs.
 
+### Prompt 1 fix — folder skeleton & placeholder page — 2026-12-06
+- Added every folder from RENZA.md "Repo layout" (api: config, lib, middlewares, sockets, utils, modules/*;
+  web: (marketing), (auth)/login, (platform)/dashboard, (restaurant)/r/[restaurantId], components/{ui,landing,dashboard,tenant},
+  lib; deploy/{nginx,pm2,scripts}) with `.gitkeep`. Replaced the Next.js starter page with a small Renza placeholder at
+  `app/(marketing)/page.tsx` and removed starter SVGs. `_sites` not created yet (see Open Question 8).
+
+### Prompt 2 — Backend core — 2026-12-06
+- Files changed (apps/api): `src/config/env.ts`, `src/lib/{logger,prisma,shutdown}.ts`,
+  `src/middlewares/{requestId,httpLogger,cors,rateLimit,materializeQuery,validate,notFound,errorHandler}.ts`,
+  `src/utils/{AppError,asyncHandler,response}.ts`, `src/app.ts`, `src/server.ts`, `src/routes.ts`,
+  `src/modules/health/{health.routes,health.controller}.ts`, `README.md`, `.env.example`, `package.json`.
+  RENZA.md Part 11: added LOG_LEVEL, TRUST_PROXY, RATE_LIMIT_WINDOW_MS, RATE_LIMIT_MAX.
+- Deps: helmet, cors, cookie-parser, hpp, pino, pino-http, express-rate-limit, zod 4, @prisma/client 6;
+  dev: pino-pretty, prisma 6, @types/*.
+- How to test: `npm run dev`, then
+  `curl http://localhost:4000/api/v1/health` → `{"success":true,"data":"ok"}`;
+  `curl http://localhost:4000/api/v1/nope` → 404 `NOT_FOUND` with `requestId`;
+  `curl -X POST -H "Content-Type: application/json" -d "{bad" http://localhost:4000/api/v1/health` → 400 `INVALID_JSON`;
+  `curl -I -H "Origin: https://demo.renza.in" http://localhost:4000/api/v1/health` → has `Access-Control-Allow-Origin`.
+  Verified: all of the above, helmet headers, X-Request-Id echo, CORS rejecting `https://evil.com`, 429 `RATE_LIMITED`
+  after the limit with health exempt, hpp with duplicate params, production build (`npm run build`).
+- Notes / follow-ups: DB/JWT/Redis/upload/seed env vars are optional for now so the API boots without Neon; each becomes
+  required in the prompt that first uses it. `lib/prisma.ts` is not imported by the boot path yet (the ungenerated Prisma
+  client throws on construction) — it registers its disconnect via `onShutdown` once modules import it (Prompt 3+).
+  Express 5 `req.query` is a getter, so `materializeQuery` makes it writable before hpp/validate.
+  Graceful shutdown on SIGTERM could not be signal-tested on Windows; the shutdown path ran on a startup error.
+  Prisma pinned to **v6**: v7 removed `url`/`directUrl` from the schema datasource that Part 6 uses.
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 
@@ -88,3 +116,7 @@
 5. **Admin in restaurant flows**: Part 5 says Super Admin/Admin cannot take orders or update item status, but `requireRestaurantRole` lets them pass. *Assumption: they pass the role guard but `requirePermission` still blocks those actions.*
 6. **Sales Exec "view restaurants they onboarded"** (Part 1) has no row in the permission matrix and no `onboardedBy` link except via `Lead.assignedToId → Restaurant.leadId`. *Assumption: derived through the converted lead.*
 7. **Uploads location vs PM2 cluster / multi-VPS (Setup C)**: `/uploads` on local disk won't be shared between two app VPS. *Fine for Setup A/B; Setup C needs S3/R2 or a shared volume — decide before Prompt 21.*
+8. **`_sites` folder name**: in the Next.js App Router, folders starting with `_` are *private* and never become routes,
+   so `middleware.ts` cannot rewrite to `/_sites/{slug}`. *Proposed: name it `app/sites/[slug]` (still only reachable
+   through the subdomain rewrite; middleware blocks direct `/sites/*` hits). Decide before Prompt 14.*
+9. **Prisma version**: *pinned to Prisma 6* — Prisma 7 drops `url`/`directUrl` in `datasource` (Part 6 uses both).

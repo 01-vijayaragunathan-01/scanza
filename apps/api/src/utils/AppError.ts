@@ -1,0 +1,41 @@
+/** Machine-readable error codes returned in `error.code`. Extend as modules need. */
+export type ErrorCode =
+  | 'BAD_REQUEST'
+  | 'VALIDATION_ERROR'
+  | 'INVALID_JSON'
+  | 'UNAUTHORIZED'
+  | 'FORBIDDEN'
+  | 'NOT_FOUND'
+  | 'CONFLICT'
+  | 'PAYLOAD_TOO_LARGE'
+  | 'RATE_LIMITED'
+  | 'INTERNAL_ERROR';
+
+/** Operational error: thrown anywhere, turned into the unified error response by errorHandler. */
+export class AppError extends Error {
+  constructor(
+    public readonly statusCode: number,
+    public readonly code: ErrorCode,
+    message: string,
+    public readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = 'AppError';
+  }
+
+  static badRequest(message = 'Bad request', details?: unknown) {
+    return new AppError(400, 'BAD_REQUEST', message, details);
+  }
+  static unauthorized(message = 'Authentication required') {
+    return new AppError(401, 'UNAUTHORIZED', message);
+  }
+  static forbidden(message = 'You do not have permission to do this') {
+    return new AppError(403, 'FORBIDDEN', message);
+  }
+  static notFound(message = 'Resource not found') {
+    return new AppError(404, 'NOT_FOUND', message);
+  }
+  static conflict(message = 'Conflict', details?: unknown) {
+    return new AppError(409, 'CONFLICT', message, details);
+  }
+}

@@ -1,15 +1,48 @@
-import express from 'express';
+import http from 'node:http';
+import { createApp } from './app';
+import { env } from './config/env';
+import { logger } from './lib/logger';
+import { runShutdownHooks } from './lib/shutdown';
 
-// Minimal skeleton (Prompt 1). Env validation, middlewares, error handling and
-// graceful shutdown are added in Prompt 2 (Backend core).
-const app = express();
+const SHUTDOWN_TIMEOUT_MS = 10_000;
 
-app.get('/api/v1/health', (_req, res) => {
-  res.json({ success: true, data: 'ok' });
+const app = createApp();
+const server = http.createServer(app);
+
+server.listen(env.PORT, () => {
+  logger.info(`API listening on http://localhost:${env.PORT}/api/v1 (${env.NODE_ENV})`);
 });
 
-const port = Number(process.env.PORT ?? 4000);
+let shuttingDown = false;
 
-app.listen(port, () => {
-  console.log(`[renza-api] listening on http://localhost:${port}`);
+async function shutdown(reason: string, exitCode = 0): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info(`${reason} received, shutting down gracefully`);
+
+  const force = setTimeout(() => {
+    logger.error('Shutdown timed out, forcing exit');
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS);
+  force.unref();
+
+  // Stop accepting new connections; let in-flight requests finish.
+  const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+  server.closeIdleConnections();
+  await closed;
+
+  await runShutdownHooks((msg, err) => (err ? logger.error({ err }, msg) : logger.info(msg)));
+  logger.info('Shutdown complete');
+  process.exit(exitCode);
+}
+
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('unhandledRejection', (err) => {
+  logger.fatal({ err }, 'Unhandled promise rejection');
+  void shutdown('unhandledRejection', 1);
+});
+process.on('uncaughtException', (err) => {
+  logger.fatal({ err }, 'Uncaught exception');
+  void shutdown('uncaughtException', 1);
 });
