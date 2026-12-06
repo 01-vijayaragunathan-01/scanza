@@ -16,10 +16,11 @@ npm run typecheck && npm run lint
 ### Getting the two Neon connection strings
 1. Neon console → your project → **Connect** (top right). Pick branch `main`, your database and its owner role.
 2. **Connection pooling ON** → copy. Host contains `-pooler`. Put it in `DATABASE_URL` and append
-   `&pgbouncer=true&connection_limit=5` (the app goes through Neon's PgBouncer).
+   `&connection_limit=5`. **Don't add `pgbouncer=true`**: Neon's PgBouncer supports prepared statements, and the
+   flag disables Prisma's statement cache (measured: 480 ms vs 109 ms per query from India to Singapore).
 3. **Connection pooling OFF** → copy. Host has no `-pooler`. Put it in `DIRECT_DATABASE_URL`
    (Prisma Migrate needs a direct session connection).
-4. Pick a region close to users (Singapore / Mumbai for India). Far regions make every query slower.
+4. Pick a region close to users. Renza uses **AWS ap-southeast-1 (Singapore)**.
 
 ### Commands (run from repo root with `-w @renza/api`, or inside apps/api)
 | Script | What it does |

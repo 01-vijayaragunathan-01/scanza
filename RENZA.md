@@ -580,7 +580,7 @@ Write a short README in apps/api explaining the structure.
 ```
 Read RENZA.md Part 6. In apps/api:
 - Install prisma + @prisma/client. Create prisma/schema.prisma exactly from Part 6 (you may add indexes, not remove fields).
-- Configure DATABASE_URL (Neon pooled, with ?sslmode=require&pgbouncer=true&connection_limit=5) and DIRECT_DATABASE_URL.
+- Configure DATABASE_URL (Neon pooled, with ?sslmode=require&connection_limit=5 — no pgbouncer=true, see Part 10) and DIRECT_DATABASE_URL.
 - Create the first migration.
 - prisma/seed.ts: create one SUPER_ADMIN from env (SEED_SUPERADMIN_EMAIL / PASSWORD, bcrypt cost 12) and
   one demo restaurant "Demo Bistro" (slug demo) with default Cyan Fresh theme, 3 categories, 8 dishes, 5 tables
@@ -895,6 +895,9 @@ Yearly estimates (730 h/month; 1 CU ≈ 4 GB RAM):
 
 Tip: keep **min compute 0.25 CU with scale-to-zero disabled during service hours** so the first order of the day
 isn't slowed by a cold start; use the pooled connection string from the app.
+Do **not** add `pgbouncer=true` to it: Neon's PgBouncer supports prepared statements, and the flag makes Prisma
+re-prepare every query (measured 2026-12-06: 480 ms vs 109 ms per query from India).
+**Region:** the Renza Neon project is in **AWS ap-southeast-1 (Singapore)** (moved from us-east-1 on 2026-12-06).
 
 ### Year-1 budget (recommended = Setup B + Neon Launch always-on 0.25 CU)
 ≈ ₹15,562 (Hostinger, incl. GST) + ≈ $253 (Neon) + domain.
@@ -914,7 +917,7 @@ RATE_LIMIT_MAX=300
 ROOT_DOMAIN=renza.in
 CORS_ORIGINS=http://localhost:3000,https://renza.in,https://app.renza.in
 TENANT_URL_TEMPLATE=http://{slug}.localhost:3000
-DATABASE_URL=postgresql://...-pooler.../renza?sslmode=require&pgbouncer=true&connection_limit=5
+DATABASE_URL=postgresql://...-pooler.../renza?sslmode=require&connection_limit=5   # no pgbouncer=true (see Part 10 tip)
 DIRECT_DATABASE_URL=postgresql://.../renza?sslmode=require
 JWT_ACCESS_SECRET=
 JWT_REFRESH_SECRET=

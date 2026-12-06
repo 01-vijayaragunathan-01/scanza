@@ -36,7 +36,7 @@ const envSchema = z.object({
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
 
-  /** Neon pooled URL (host has -pooler; add pgbouncer=true&connection_limit=5). */
+  /** Neon pooled URL (host has -pooler; add connection_limit=5, NOT pgbouncer=true — see README). */
   DATABASE_URL: z.string().startsWith('postgres'),
   /** Neon direct URL, used by Prisma Migrate. */
   DIRECT_DATABASE_URL: z.string().startsWith('postgres'),

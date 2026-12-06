@@ -155,19 +155,26 @@
   too tight for the us-east-1 DB (~1 s per round trip from India). `lib/prisma.ts` now sets transaction defaults
   (maxWait 10 s, timeout 15 s) and the error handler maps a transaction timeout (P2028) to 503 SERVICE_UNAVAILABLE.
   Another reason to move the Neon project to Singapore before launch.
-  **Test status at commit: 42/43.** The rerun after the fix failed one test with that 503 (a 2-query lead update took
-  27 s on the us-east-1 link). Not a code bug — re-verify the full suite after the database moves to an Asian region
-  (in progress).
+  **Test status at commit: 42/43** (one 503 on the us-east-1 link). Re-verified after the move below: 43/43.
+
+### Database move to Singapore + connection fix — 2026-12-06
+- Moved Neon to AWS ap-southeast-1 (Singapore): `prisma migrate deploy` + `db:seed` on the new project (same logins).
+- Found that `pgbouncer=true` in `DATABASE_URL` made every Prisma query ~4x slower (it turns off prepared-statement
+  caching; Neon's pooler supports prepared statements). Measured from India: pooled + flag 480 ms, pooled without flag
+  109 ms, direct 93 ms; raw network round trip to Singapore ~125 ms. Removed the flag from `.env`, `.env.example`,
+  apps/api/README, `env.ts` comment and RENZA.md (Prompt 3 text, Part 10 tip, Part 11).
+- Verified: full suite **43/43 twice** (65 s and 55 s, previously 6.5–8 min with failures); dev server restarted on the
+  new DB; Super Admin login + users/activity/leads endpoints respond.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 
 ### Needed from you (accounts / keys) — not blocking until the prompt shown
-- [x] **Neon**: project created, both connection strings in `apps/api/.env` (database `neondb`, region **us-east-1**).
+- [x] **Neon**: project `renza` in **AWS ap-southeast-1 (Singapore)**, both connection strings in `apps/api/.env`
+  (database `neondb`). Moved from us-east-1 on 2026-12-06.
 - [x] **Seed super admin** email + password set.
-- [ ] **Neon region**: the project is in us-east-1 (USA). From India each query round trip is slow (the seed transaction
-  needed a longer timeout). *Recommend creating the production Neon project in Singapore (or Mumbai if offered) before
-  launch and re-running `db:deploy` + `db:seed` there.* Fine for development.
+- [x] **Neon region**: moved to Singapore. **You:** delete the old US project (`my-first-project`) in the Neon console
+  when convenient — nothing uses it any more.
 - [ ] **Domain `renza.in`**: confirm you own it and which DNS provider. Wildcard SSL via certbot needs **Cloudflare** DNS + an API token *(before Prompt 21)*.
 - [ ] **Hostinger VPS** plan choice (Setup A / B / C from Part 10) + SSH access *(before Prompt 21)*.
 - [ ] **GitHub repo** URL for the Actions deploy workflow + deploy SSH key as a repo secret *(before Prompt 21)*.
