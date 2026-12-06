@@ -72,9 +72,9 @@ from one place.
 | Icons | lucide-react |
 | QR | `qrcode` (backend generates PNG/SVG), print sheet as PDF |
 | Backend | **Node.js 20+ / Express 5 + TypeScript** |
-| ORM | Prisma |
+| ORM | **Prisma 6** (v7 drops `url`/`directUrl` in the datasource used below) |
 | Database | **Neon Postgres** (pooled URL for app, direct URL for migrations) |
-| Auth | JWT access token (15 min) + refresh token (7 days) in **httpOnly cookies**, bcrypt |
+| Auth | JWT access token (15 min) + refresh token (7 days) in **httpOnly cookies**, bcrypt (via `bcryptjs`, pure JS — no native build) |
 | Realtime | Socket.io + `@socket.io/redis-adapter` (needed once >1 backend instance) |
 | Cache / pub-sub | Redis (self-hosted on the VPS) |
 | Validation | zod (shared schemas) |
@@ -241,6 +241,13 @@ and is used by both backend guards and frontend UI (hide buttons the user can't 
 ---
 
 ## 6. Data Model (Prisma — starting point)
+
+> **The live schema is `apps/api/prisma/schema.prisma`.** Additions approved 2026-12-06 (marked `// + added` there):
+> `User.mustChangePassword` (default false; set true for temp passwords), `User.deletedAt`, `Restaurant.deletedAt`,
+> `TableSession.restaurantId`, `Order.orderDate` (IST day, `@db.Date`) + `@@unique([restaurantId, orderDate, orderNumber])`,
+> relations `Restaurant.createdBy`, `Restaurant.lead`, `Lead.assignedTo`, `Order.waiter` (SetNull), `OrderItem.dish`,
+> cascade deletes from Restaurant for hard delete, and extra indexes. `ActivityLog.restaurantId` stays a plain column so
+> logs survive a hard delete.
 
 ```prisma
 generator client { provider = "prisma-client-js" }
@@ -917,6 +924,7 @@ UPLOAD_DIR=./uploads
 UPLOAD_PUBLIC_URL=http://localhost:4000/uploads
 SEED_SUPERADMIN_EMAIL=
 SEED_SUPERADMIN_PASSWORD=
+SEED_DEMO_STAFF_PASSWORD=
 ```
 **apps/web/.env**
 ```

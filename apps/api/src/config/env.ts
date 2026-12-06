@@ -3,8 +3,8 @@ import { z } from 'zod';
 /**
  * Validated environment (RENZA.md Part 11). Fails fast at startup on missing/invalid vars.
  *
- * DB, JWT, Redis, upload and seed vars are optional for now so the API boots before Neon is set up;
- * the prompt that first needs each one (3: database, 4: auth, 8: uploads, 11: Redis) makes it required.
+ * JWT, Redis and upload vars are optional until the prompt that first needs them
+ * (4: auth, 8: uploads, 11: Redis) makes them required. Seed vars are read only by prisma/seed.ts.
  */
 const csv = z
   .string()
@@ -36,16 +36,16 @@ const envSchema = z.object({
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
 
-  DATABASE_URL: optionalString,
-  DIRECT_DATABASE_URL: optionalString,
+  /** Neon pooled URL (host has -pooler; add pgbouncer=true&connection_limit=5). */
+  DATABASE_URL: z.string().startsWith('postgres'),
+  /** Neon direct URL, used by Prisma Migrate. */
+  DIRECT_DATABASE_URL: z.string().startsWith('postgres'),
   JWT_ACCESS_SECRET: optionalString,
   JWT_REFRESH_SECRET: optionalString,
   COOKIE_DOMAIN: optionalString,
   REDIS_URL: optionalString,
   UPLOAD_DIR: z.string().default('./uploads'),
   UPLOAD_PUBLIC_URL: optionalString,
-  SEED_SUPERADMIN_EMAIL: optionalString,
-  SEED_SUPERADMIN_PASSWORD: optionalString,
 });
 
 export type Env = z.infer<typeof envSchema>;

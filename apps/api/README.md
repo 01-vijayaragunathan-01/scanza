@@ -11,6 +11,28 @@ npm run build && npm start
 npm run typecheck && npm run lint
 ```
 
+## Database (Neon + Prisma 6)
+
+### Getting the two Neon connection strings
+1. Neon console → your project → **Connect** (top right). Pick branch `main`, your database and its owner role.
+2. **Connection pooling ON** → copy. Host contains `-pooler`. Put it in `DATABASE_URL` and append
+   `&pgbouncer=true&connection_limit=5` (the app goes through Neon's PgBouncer).
+3. **Connection pooling OFF** → copy. Host has no `-pooler`. Put it in `DIRECT_DATABASE_URL`
+   (Prisma Migrate needs a direct session connection).
+4. Pick a region close to users (Singapore / Mumbai for India). Far regions make every query slower.
+
+### Commands (run from repo root with `-w @renza/api`, or inside apps/api)
+| Script | What it does |
+|---|---|
+| `npm run db:migrate` | `prisma migrate dev` — create + apply a migration in development |
+| `npm run db:deploy` | `prisma migrate deploy` — apply pending migrations (production / CI) |
+| `npm run db:seed` | seed super admin + Demo Bistro (idempotent) |
+| `npm run db:studio` | open Prisma Studio |
+| `npm run db:generate` | regenerate the client (also runs on `npm install`) |
+
+Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_STAFF_PASSWORD`
+(demo users: `owner|manager|waiter|chef@demo.renza.in`).
+
 ## Structure
 
 ```

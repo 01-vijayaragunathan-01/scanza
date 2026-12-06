@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 3
+**Current prompt:** 4
 **Last updated:** 2026-12-06
 
 ---
@@ -11,7 +11,7 @@
 ## Phase A — Foundation
 - [x] Prompt 1 — Monorepo setup
 - [x] Prompt 2 — Backend core
-- [ ] Prompt 3 — Database schema on Neon  *(you: create Neon project + paste both connection strings into apps/api/.env first)*
+- [x] Prompt 3 — Database schema on Neon
 
 ## Phase B — Backend features
 - [ ] Prompt 4 — Auth & RBAC
@@ -91,19 +91,37 @@
   Graceful shutdown on SIGTERM could not be signal-tested on Windows; the shutdown path ran on a startup error.
   Prisma pinned to **v6**: v7 removed `url`/`directUrl` from the schema datasource that Part 6 uses.
 
+### Prompt 3 — Database schema on Neon — 2026-12-06
+- Files changed (apps/api): `prisma/schema.prisma` (Part 6 + approved additions marked `// + added`),
+  `prisma/migrations/20261206160612_init/`, `prisma/seed.ts`, `package.json` (db:generate/migrate/deploy/seed/studio,
+  postinstall prisma generate; deps bcryptjs, nanoid), `tsconfig.json` (includes prisma/), `src/config/env.ts`
+  (DATABASE_URL + DIRECT_DATABASE_URL now required), `.env.example` (SEED_DEMO_STAFF_PASSWORD), `README.md` (Neon steps).
+  RENZA.md: Part 2 (Prisma 6, bcryptjs), Part 6 note listing additions, Part 11 (SEED_DEMO_STAFF_PASSWORD).
+- How to test: `npm run db:seed -w @renza/api` (re-runnable) → then `npm run db:studio -w @renza/api` and check
+  User (5), Restaurant "Demo Bistro" (slug demo, ACTIVE), MenuCategory (3), Dish (8), Table (5, 12-char qrToken),
+  RestaurantMember (4). Verified: migration applied to Neon, seed ran twice (second run skipped menu/tables), counts above,
+  bcrypt cost 12, typecheck + lint pass, dev API still healthy.
+- Notes / follow-ups: demo staff logins are `owner|manager|waiter|chef@demo.renza.in`, password = `SEED_DEMO_STAFF_PASSWORD`
+  in your `apps/api/.env` (generated randomly; git-ignored). Seed never overwrites an existing password. The pooled URL got
+  `&pgbouncer=true&connection_limit=5` appended. Cyan Fresh theme is inline in the seed until Prompt 6 adds themePresets.ts.
+  `mustChangePassword` defaults to false; services set it true when creating users with temp passwords (Prompts 5–7).
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 
 ### Needed from you (accounts / keys) — not blocking until the prompt shown
-- [ ] **Neon**: create project + database `renza`, paste pooled `DATABASE_URL` and direct `DIRECT_DATABASE_URL` into `apps/api/.env` *(before Prompt 3)*.
-- [ ] **Seed super admin** email + password for `SEED_SUPERADMIN_EMAIL/PASSWORD` in `apps/api/.env` *(before Prompt 3)*.
+- [x] **Neon**: project created, both connection strings in `apps/api/.env` (database `neondb`, region **us-east-1**).
+- [x] **Seed super admin** email + password set.
+- [ ] **Neon region**: the project is in us-east-1 (USA). From India each query round trip is slow (the seed transaction
+  needed a longer timeout). *Recommend creating the production Neon project in Singapore (or Mumbai if offered) before
+  launch and re-running `db:deploy` + `db:seed` there.* Fine for development.
 - [ ] **Domain `renza.in`**: confirm you own it and which DNS provider. Wildcard SSL via certbot needs **Cloudflare** DNS + an API token *(before Prompt 21)*.
 - [ ] **Hostinger VPS** plan choice (Setup A / B / C from Part 10) + SSH access *(before Prompt 21)*.
 - [ ] **GitHub repo** URL for the Actions deploy workflow + deploy SSH key as a repo secret *(before Prompt 21)*.
 - [ ] **Landing page content**: real pricing for Starter/Growth/Pro (placeholders until then), contact email/phone, social links *(Prompt 13 uses placeholders)*.
 
 ### Spec gaps / contradictions — please confirm (proposed answer in *italics*)
-1. **Schema fields referenced by prompts but missing in Part 6** (CLAUDE.md says don't change schema without asking). *Proposed additions in Prompt 3:*
+1. ✅ **Approved 2026-12-06 and applied in Prompt 3.** Schema fields referenced by prompts but missing in Part 6 (CLAUDE.md says don't change schema without asking). *Proposed additions in Prompt 3:*
    - `Restaurant.deletedAt DateTime?` (Prompt 6 soft delete).
    - `User.deletedAt DateTime?` (Prompt 5 soft delete) and `User.mustChangePassword Boolean @default(true)` (Prompt 14).
    - `Lead` ↔ `Restaurant` relation via `Restaurant.leadId`, and `Lead.assignedTo` relation to `User`.
