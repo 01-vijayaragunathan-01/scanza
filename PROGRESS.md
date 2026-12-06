@@ -3,13 +3,13 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 1
-**Last updated:** —
+**Current prompt:** 2
+**Last updated:** 2026-12-06
 
 ---
 
 ## Phase A — Foundation
-- [ ] Prompt 1 — Monorepo setup
+- [x] Prompt 1 — Monorepo setup
 - [ ] Prompt 2 — Backend core
 - [ ] Prompt 3 — Database schema on Neon  *(you: create Neon project + paste both connection strings into apps/api/.env first)*
 
@@ -47,6 +47,21 @@
 - How to test: ...
 - Notes / follow-ups: ...
 -->
+
+### Prompt 1 — Monorepo setup — 2026-12-06
+- Files changed: root `package.json` (npm workspaces + dev/build/lint/typecheck/format scripts), `.gitignore`, `.gitattributes`,
+  `.editorconfig`, `.prettierrc`, `.prettierignore`, `eslint.config.mjs` (flat config, typescript-eslint, used by shared + api),
+  `tsconfig.base.json` (strict + noUncheckedIndexedAccess); `packages/shared/` (tsup ESM+CJS+d.ts, `enums.ts` with all Part 6 enums,
+  empty `permissions.ts`); `apps/api/` (Express 5 + TS, `GET /api/v1/health`, tsx watch dev, tsup build, `.env.example`);
+  `apps/web/` (create-next-app@15: Next 15.5 App Router + TS + Tailwind v4 + ESLint + src/, default page, `.env.example`).
+  RENZA.md: Tailwind v4 decision recorded.
+- How to test: `npm install` → `npm run typecheck` → `npm run lint` → `npm run dev`, then open
+  http://localhost:4000/api/v1/health (expect `{"success":true,"data":"ok"}`) and http://localhost:3000 (Next default page).
+  `npm run build` also builds all three packages.
+- Notes / follow-ups: `npm run dev` builds shared once, then runs shared (tsup --watch), api and web via concurrently.
+  Local `.env` files were copied from `.env.example` (git-ignored). `npm audit` reports high-severity advisories in esbuild
+  (build tooling via tsup/tsx) and postcss (via Next) — not yet assessed; review in Prompt 20. Work is on branch
+  `phase-a-foundation`; `main` has only the spec docs.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
