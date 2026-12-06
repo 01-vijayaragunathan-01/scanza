@@ -13,6 +13,9 @@ export const prisma: PrismaClient =
   globalForPrisma.prisma ??
   new PrismaClient({
     log: isProd ? ['error'] : ['warn', 'error'],
+    // Prisma's 5 s default is too tight when the DB region is far away (each round trip ~1 s from India
+    // to us-east-1). Keep transactions short anyway; this only stops slow-but-valid ones from failing.
+    transactionOptions: { maxWait: 10_000, timeout: 15_000 },
   });
 
 if (!isProd) globalForPrisma.prisma = prisma;

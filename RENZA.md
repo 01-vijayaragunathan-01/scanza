@@ -456,9 +456,9 @@ model Lead {
 | Area | Endpoints |
 |---|---|
 | Auth | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password` |
-| Platform users | `GET/POST /platform/users`, `GET/PATCH/DELETE /platform/users/:id` (Super Admin) |
-| Activity | `GET /platform/activity?actorId=&from=&to=&action=` |
-| Leads | `GET/POST /leads`, `PATCH /leads/:id`, `POST /leads/:id/convert` |
+| Platform users | `GET/POST /platform/users`, `GET/PATCH/DELETE /platform/users/:id`, `POST /platform/users/:id/reset-password` (Super Admin) |
+| Activity | `GET /platform/activity?actorId=&from=&to=&action=&entityType=&restaurantId=` (`action` = prefix match) |
+| Leads | `GET/POST /leads`, `GET/PATCH /leads/:id`, `GET /leads/assignees` (active sales execs, for the assign picker), `POST /leads/:id/convert` (admins) |
 | Restaurants | `GET/POST /restaurants`, `GET/PATCH/DELETE /restaurants/:id`, `PATCH /restaurants/:id/theme`, `PATCH /restaurants/:id/status`, `GET /restaurants/check-slug?slug=` |
 | Staff | `GET/POST /restaurants/:rid/staff`, `PATCH/DELETE /restaurants/:rid/staff/:memberId`, `GET /restaurants/:rid/staff/:memberId/stats` |
 | Menu | `GET/POST /restaurants/:rid/categories`, `PATCH/DELETE …/:id`, `PATCH …/reorder`; same for `/dishes`, plus `PATCH /dishes/:id/availability` |

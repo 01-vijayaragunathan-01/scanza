@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
+import { emitPlatformActivity } from '../sockets/events';
 import { logger } from './logger';
 import { prisma } from './prisma';
 
@@ -17,8 +18,8 @@ export type ActivityInput = {
 type Db = Prisma.TransactionClient | typeof prisma;
 
 /**
- * Writes an ActivityLog row (RENZA.md Rule 7). Pass `db` = the transaction client to log
- * atomically with the change. Socket fan-out to platform:admins is added in Prompts 5/11.
+ * Writes an ActivityLog row (RENZA.md Rule 7) and emits activity:new for live admin views.
+ * Pass `db` = the transaction client to log atomically with the change.
  */
 export async function logActivity(req: Request, input: ActivityInput, db: Db = prisma) {
   const actorId = input.actorId ?? req.auth?.userId;
@@ -26,7 +27,7 @@ export async function logActivity(req: Request, input: ActivityInput, db: Db = p
     logger.warn({ action: input.action }, 'logActivity called without an actor; skipped');
     return null;
   }
-  return db.activityLog.create({
+  const row = await db.activityLog.create({
     data: {
       actorId,
       action: input.action,
@@ -37,4 +38,15 @@ export async function logActivity(req: Request, input: ActivityInput, db: Db = p
       ip: req.ip ?? null,
     },
   });
+  // Prompt 11 note: when called inside a transaction this fires before commit; acceptable for a feed.
+  emitPlatformActivity({
+    id: row.id,
+    action: row.action,
+    entityType: row.entityType,
+    entityId: row.entityId,
+    restaurantId: row.restaurantId,
+    actorId: row.actorId,
+    createdAt: row.createdAt.toISOString(),
+  });
+  return row;
 }

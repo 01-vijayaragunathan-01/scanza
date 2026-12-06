@@ -52,6 +52,21 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
 - Access tokens are stateless: a platform-role change or deactivation applies within 15 min (or at the next refresh).
 - `logActivity(req, { action, entityType, entityId, restaurantId, meta }, tx?)` in `lib/activity.ts`.
 
+## Platform users, activity, leads (Prompt 5)
+
+- Lists return `{ success, data: [...], meta: { page, limit, total, totalPages } }` (`?page=&limit=`, max 100).
+- `/platform/users` — Super Admin only. Creates ADMIN / SALES_EXECUTIVE users (SUPER_ADMINs come from the seed) with a
+  12-char temp password returned **once** and `mustChangePassword = true`. PATCH name/phone/role/isActive,
+  `POST /:id/reset-password`, DELETE = soft delete. Deactivate, role change, reset and delete sign the user out
+  (refresh tokens deleted). You can't deactivate/delete yourself or change your own role; demoting, deactivating or
+  deleting a SUPER_ADMIN requires another active one.
+- `/platform/activity` — SUPER_ADMIN sees all, ADMIN only their own (actorId is forced). Filters: actorId,
+  action (prefix), entityType, restaurantId, from, to.
+- `/leads` — sales execs only see/edit leads assigned to them (others' leads are 404); they can't reassign.
+  Admins see all and must assign to an active sales exec. `POST /leads/:id/convert` (admins) returns the Add Website
+  wizard pre-fill (name, suggested slug, owner contact) and creates nothing.
+- Every mutation writes ActivityLog and calls `emitPlatformActivity()` (`src/sockets/events.ts`, stub until Prompt 11).
+
 ## Tests
 
 `npm test` (vitest + supertest) runs against the database in `.env.test` if present, else `.env`.
@@ -71,7 +86,8 @@ src/
 ├─ lib/
 │  ├─ tokens.ts         sign/verify access JWT, generate/hash refresh tokens
 │  ├─ cookies.ts        set/clear/read auth cookies
-│  ├─ activity.ts       logActivity()
+│  ├─ activity.ts       logActivity() (+ emitPlatformActivity)
+│  ├─ password.ts       generateTempPassword()
 │  ├─ logger.ts         pino (pretty in dev, JSON in prod), redacts cookies/passwords/tokens
 │  ├─ prisma.ts         PrismaClient singleton (schema arrives in Prompt 3)
 │  └─ shutdown.ts       onShutdown(name, fn): resources register their own cleanup
@@ -89,8 +105,9 @@ src/
 ├─ utils/
 │  ├─ AppError.ts       new AppError(status, code, message, details?) + helpers
 │  ├─ asyncHandler.ts   wraps async handlers
+│  ├─ pagination.ts     pageArgs() / pageMeta()
 │  └─ response.ts       ok(res, data, status?, meta?) / fail(res, status, code, message, details?)
-├─ sockets/             Socket.io (Prompt 11)
+├─ sockets/events.ts    realtime emit hooks (stubs until Prompt 11)
 └─ modules/<name>/      one folder per feature
    ├─ <name>.routes.ts      Router: guards → validate() → controller
    ├─ <name>.controller.ts  thin: read req, call service, ok(res, …)

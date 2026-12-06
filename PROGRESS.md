@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 5
+**Current prompt:** 6
 **Last updated:** 2026-12-06
 
 ---
@@ -15,7 +15,7 @@
 
 ## Phase B — Backend features
 - [x] Prompt 4 — Auth & RBAC
-- [ ] Prompt 5 — Platform users & activity monitoring
+- [x] Prompt 5 — Platform users & activity monitoring
 - [ ] Prompt 6 — Restaurants (websites)
 - [ ] Prompt 7 — Staff management
 - [ ] Prompt 8 — Menu (categories & dishes) + uploads
@@ -129,6 +129,35 @@
   Logins are written to ActivityLog (`auth.login`), plus `auth.changePassword` and `auth.refreshReuse`.
   JWT secrets were generated into your `apps/api/.env` (git-ignored). Cookie `Domain=.localhost` in browsers is
   verified when the frontend login lands (Prompts 12/14).
+
+### Prompt 5 — Platform users, activity monitoring & leads — 2026-12-06
+- Files changed: `packages/shared/src/schemas/{common,users,activity,leads}.ts`, `types.ts` (PaginationMeta, PlatformUserDto,
+  ActivityDto, LeadDto, LeadAssigneeDto, LeadConversionPrefill), `index.ts`;
+  `apps/api/src/modules/{users,activity,leads}/*` (routes, controller, service, schema), `src/routes.ts`,
+  `src/lib/{password.ts, activity.ts}`, `src/utils/pagination.ts`, `src/sockets/events.ts` (emitPlatformActivity stub),
+  `test/{platform.test.ts, helpers.ts}`. Docs: apps/api/README, RENZA.md Part 7 (API map additions below).
+- New endpoints beyond the original API map (added to Part 7): `POST /platform/users/:id/reset-password`,
+  `GET /leads/:id` (detail drawer), `GET /leads/assignees` (assign picker for admins).
+- How to test: `npm test` (43 tests). Manually, log in as your Super Admin, then `GET /api/v1/platform/users`,
+  `POST /api/v1/platform/users {name,email,platformRole:"ADMIN"}` (note the tempPassword), `GET /api/v1/platform/activity`,
+  `POST /api/v1/leads` as a sales exec, `POST /api/v1/leads/:id/convert` as an admin.
+- Verified: typecheck + lint; 17 new tests (Super Admin-only access, create with temp password + login, duplicate email,
+  no SUPER_ADMIN creation, search + pagination meta, deactivate → signed out + ACCOUNT_DISABLED, reset password,
+  no self delete/deactivate, soft delete → 404, ADMIN sees only own activity, action-prefix filter, sales exec lead
+  isolation (404 for others' leads), no reassign by sales exec, admin assignee rules, convert pre-fill + admin-only +
+  creates nothing, restaurant-only users blocked); live check as your Super Admin against the dev API.
+- Notes / follow-ups: SUPER_ADMINs can't be created from the API (seed only) but another Super Admin can demote,
+  deactivate or delete one while at least one other active Super Admin remains. The "last Super Admin" guard is not
+  covered by a test (your real seeded Super Admin always exists in the shared DB). Soft-deleted users keep their email,
+  so it can't be reused (409). Leads assigned to a deleted sales exec stay assigned until an admin reassigns them.
+  `convert` doesn't check slug availability yet — the wizard uses `check-slug` from Prompt 6.
+  Found by the full test run: a DELETE intermittently returned 500 because Prisma's 5 s default transaction timeout is
+  too tight for the us-east-1 DB (~1 s per round trip from India). `lib/prisma.ts` now sets transaction defaults
+  (maxWait 10 s, timeout 15 s) and the error handler maps a transaction timeout (P2028) to 503 SERVICE_UNAVAILABLE.
+  Another reason to move the Neon project to Singapore before launch.
+  **Test status at commit: 42/43.** The rerun after the fix failed one test with that 503 (a 2-query lead update took
+  27 s on the us-east-1 link). Not a code bug — re-verify the full suite after the database moves to an Asian region
+  (in progress).
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

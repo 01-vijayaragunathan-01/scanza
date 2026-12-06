@@ -44,6 +44,7 @@ export async function cleanupTestData() {
   const ids = users.map((u) => u.id);
   if (ids.length === 0) return;
   await prisma.activityLog.deleteMany({ where: { actorId: { in: ids } } });
+  await prisma.lead.deleteMany({ where: { assignedToId: { in: ids } } });
   await prisma.restaurant.deleteMany({ where: { createdById: { in: ids } } });
   await prisma.user.deleteMany({ where: { id: { in: ids } } });
 }
@@ -62,3 +63,7 @@ export function getCookies(res: Response): Record<string, ParsedCookie> {
   }
   return out;
 }
+
+/** Email in the test domain, for users created through the API. */
+export const testEmail = (label: string) =>
+  `t-${label}-${nanoid(6).toLowerCase()}${TEST_EMAIL_DOMAIN}`;

@@ -50,6 +50,11 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
       fail(res, 404, 'NOT_FOUND', 'Record not found');
       return;
     }
+    if (code === 'P2028') {
+      logger.error({ err, requestId: res.locals.requestId }, 'Database transaction timed out');
+      fail(res, 503, 'SERVICE_UNAVAILABLE', 'The server is busy. Please try again.');
+      return;
+    }
   }
 
   logger.error(
