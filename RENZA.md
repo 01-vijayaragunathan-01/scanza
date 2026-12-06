@@ -249,7 +249,8 @@ and is used by both backend guards and frontend UI (hide buttons the user can't 
 > cascade deletes from Restaurant for hard delete, and extra indexes. `ActivityLog.restaurantId` stays a plain column so
 > logs survive a hard delete. Prompt 7 (approved 2026-12-06): `Order.servedAt DateTime?` + `Order.servedById String?`
 > (relation `servedBy`, SetNull) — set when an order is marked SERVED; they power the waiter stats "orders served" and
-> "avg PLACED→SERVED".
+> "avg PLACED→SERVED". Prompt 8 (approved 2026-12-06): `MenuCategory.deletedAt DateTime?` — categories are soft-deleted
+> like dishes (a category with live dishes can't be deleted).
 
 ```prisma
 generator client { provider = "prisma-client-js" }
@@ -467,7 +468,7 @@ model Lead {
 | Tables | `GET/POST /restaurants/:rid/tables`, `PATCH/DELETE …/:id`, `POST …/:id/regenerate-qr`, `GET …/:id/qr.png`, `GET /restaurants/:rid/tables/qr-sheet.pdf` |
 | Orders (staff) | `GET /restaurants/:rid/orders?status=&from=`, `POST /restaurants/:rid/orders` (waiter), `PATCH …/orders/:id/status`, `PATCH …/order-items/:id/status`, `POST …/tables/:id/close-session` |
 | Public (no auth) | `GET /public/restaurants/:slug`, `GET /public/restaurants/:slug/menu`, `GET /public/tables/:qrToken`, `POST /public/tables/:qrToken/orders`, `GET /public/sessions/:id/orders`, `POST /public/tables/:qrToken/call-waiter` |
-| Uploads | `POST /uploads/image` (staff, max 2 MB, jpg/png/webp → converted to webp) |
+| Uploads | `POST /uploads/image?restaurantId=` (multipart field `file`; OWNER, MANAGER, admins; max 2 MB, jpg/png/webp → webp, max 1200 px) |
 | Analytics | `GET /restaurants/:rid/analytics/summary?range=today|7d|30d` |
 
 Public order endpoint rules: rate limit per IP + per qrToken, reject if table inactive, restaurant not ACTIVE,

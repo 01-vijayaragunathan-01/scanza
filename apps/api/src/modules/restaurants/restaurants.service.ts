@@ -427,6 +427,19 @@ export async function deleteRestaurant(req: Request, id: string, query: DeleteRe
 
 // ---------- public ----------
 
+/** Id of a restaurant whose public site is live (same 404 rules as getPublicRestaurant). */
+export async function publicRestaurantId(slug: string): Promise<string> {
+  const r = await prisma.restaurant.findUnique({
+    where: { slug },
+    select: { id: true, status: true, deletedAt: true },
+  });
+  if (!r || r.deletedAt) throw AppError.notFound('Restaurant not found');
+  if (r.status !== 'ACTIVE') {
+    throw new AppError(404, 'RESTAURANT_UNAVAILABLE', 'This restaurant is temporarily unavailable');
+  }
+  return r.id;
+}
+
 /** Public info for the tenant site. 404 NOT_FOUND if unknown, 404 RESTAURANT_UNAVAILABLE if not ACTIVE. */
 export async function getPublicRestaurant(slug: string): Promise<PublicRestaurantDto> {
   const r = await prisma.restaurant.findUnique({

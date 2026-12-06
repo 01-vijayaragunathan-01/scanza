@@ -17,3 +17,10 @@ export type PlatformActivityEvent = {
 export function emitPlatformActivity(_event: PlatformActivityEvent): void {
   // intentionally empty
 }
+
+export type DishAvailabilityEvent = { restaurantId: string; dishId: string; isAvailable: boolean };
+
+/** dish:availability → restaurant rooms + tenant site. Stub until Prompt 11. */
+export function emitDishAvailability(_event: DishAvailabilityEvent): void {
+  // intentionally empty
+}

@@ -3,8 +3,7 @@ import { z } from 'zod';
 /**
  * Validated environment (RENZA.md Part 11). Fails fast at startup on missing/invalid vars.
  *
- * Redis and upload vars are optional until the prompt that first needs them
- * (8: uploads, 11: Redis) makes them required. Seed vars are read only by prisma/seed.ts.
+ * REDIS_URL stays optional until Prompt 11 needs it. Seed vars are read only by prisma/seed.ts.
  */
 const csv = z
   .string()
@@ -47,8 +46,10 @@ const envSchema = z.object({
   /** Cookie domain shared by all subdomains, e.g. .renza.in (prod) / .localhost (dev). Empty = host-only. */
   COOKIE_DOMAIN: optionalString,
   REDIS_URL: optionalString,
+  /** Folder for uploaded images (Nginx serves it in production; the API serves it outside production). */
   UPLOAD_DIR: z.string().default('./uploads'),
-  UPLOAD_PUBLIC_URL: optionalString,
+  /** Public base URL of UPLOAD_DIR, e.g. https://renza.in/uploads (no trailing slash needed). */
+  UPLOAD_PUBLIC_URL: z.url().transform((v) => v.replace(/\/+$/, '')),
 });
 
 export type Env = z.infer<typeof envSchema>;

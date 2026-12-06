@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 8
+**Current prompt:** 9
 **Last updated:** 2026-12-06
 
 ---
@@ -18,7 +18,7 @@
 - [x] Prompt 5 — Platform users & activity monitoring
 - [x] Prompt 6 — Restaurants (websites)
 - [x] Prompt 7 — Staff management
-- [ ] Prompt 8 — Menu (categories & dishes) + uploads
+- [x] Prompt 8 — Menu (categories & dishes) + uploads
 - [ ] Prompt 9 — Tables & QR codes
 - [ ] Prompt 10 — Orders
 - [ ] Prompt 11 — Realtime with Socket.io
@@ -222,6 +222,39 @@
   can't average a date difference). Prompt 10 must set `servedAt/servedById` when an order moves to SERVED.
 - Notes: dev logs sometimes show "Error in PostgreSQL connection: Closed" — Neon's pooler closing idle connections;
   Prisma reconnects on the next query, harmless.
+
+### Prompt 8 — Menu (categories & dishes) + uploads — 2026-12-06
+- Schema (approved): `MenuCategory.deletedAt` (soft delete); migration `menu_category_deleted_at`.
+- Deps: multer 2, sharp 0.35 (+ @types/multer).
+- Files changed: `packages/shared/src/{schemas/menu.ts, types.ts (MenuCategoryDto, DishDto, PublicMenuDto,
+  UploadedImageDto), index.ts}`; `apps/api/src/modules/menu/*`, `src/modules/uploads/*`, `src/lib/uploads.ts`,
+  `src/sockets/events.ts` (emitDishAvailability stub), `src/modules/restaurants/restaurants.service.ts`
+  (publicRestaurantId), `src/config/env.ts` (UPLOAD_PUBLIC_URL now required), `src/app.ts` (/uploads static outside
+  production), `src/routes.ts`, `test/{setup.ts (temp UPLOAD_DIR), menu.test.ts, uploads.test.ts}`, `.env.example`.
+  Docs: apps/api/README (Menu & uploads), RENZA.md Part 6 note and Part 7 uploads row.
+- Endpoints: `GET/POST /restaurants/:rid/categories`, `PATCH /categories/reorder`, `PATCH/DELETE /categories/:id`;
+  `GET/POST /restaurants/:rid/dishes`, `PATCH /dishes/reorder`, `PATCH/DELETE /dishes/:id`,
+  `PATCH /dishes/:id/availability`; `GET /public/restaurants/:slug/menu`; `POST /uploads/image?restaurantId=`.
+- How to test: `npm test` (92 tests, ~2 min). Manually: `GET /api/v1/public/restaurants/demo/menu` (no login) →
+  Starters/Mains/Beverages; log in as `owner@demo.renza.in` → `GET /api/v1/restaurants/<rid>/dishes`; log in as
+  `chef@demo.renza.in` → `PATCH …/dishes/<id>/availability {"isAvailable":false}` works, `PATCH …/dishes/<id>` is 403;
+  upload: `curl -b <cookies> -F "file=@photo.jpg" "http://localhost:4000/api/v1/uploads/image?restaurantId=<rid>"`
+  → open the returned `url`.
+- Verified: typecheck + lint; 16 new tests (category create + unique name + logged, waiter/chef read-only, stranger 403,
+  reorder full-list rules, category delete blocked by dishes then soft-deleted and name reusable, dish defaults +
+  append order, price/spice/category/image validation, update + move + logged old values, list filters + pagination,
+  chef sold-out yes / waiter no / chef edit no, dish reorder, **tenant isolation: manager of B gets 403 on A's URLs and
+  404 for A's ids on B's URLs, nothing changed**, public menu order/sold-out/hidden/deleted/empty + DRAFT 404) and
+  4 upload tests (resize to 1200×600 webp saved + served with CORP + logged, no enlarging, fake/gif/missing/over-2 MB,
+  401/403/403/path-traversal 400); full suite 92/92; live check on the dev API with the demo accounts (image removed after).
+- Decisions: reading the menu is open to every active member (waiters and chefs need it); uploads need `menu.manage`
+  (covers dish photos, logo and hero for OWNER/MANAGER/admins); upload `restaurantId` goes in the query so guards run
+  before the 2 MB body is read; dish `imageUrl` must be an upload of the same restaurant (no hotlinking); public menu
+  hides inactive and empty categories and keeps sold-out dishes; public menu cache is 30 s (live sold-out updates come
+  with Prompt 11).
+- Follow-ups: the Add Website wizard (Prompt 16) uploads a logo/hero before the restaurant exists — either create the
+  restaurant as DRAFT first and upload after, or add a platform-admin upload folder then. Old images are never deleted
+  when a dish's image changes (cleanup job later). Production Nginx must serve `/uploads` (Prompt 21).
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

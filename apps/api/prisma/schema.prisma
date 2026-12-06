@@ -152,6 +152,7 @@ model MenuCategory {
   name         String
   sortOrder    Int        @default(0)
   isActive     Boolean    @default(true)
+  deletedAt    DateTime? // + added (Prompt 8): soft delete; its dishes may still be on old orders
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   dishes       Dish[]
 

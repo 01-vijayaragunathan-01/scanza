@@ -96,6 +96,26 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
 - `GET /:memberId/stats?range=today|7d|30d` (IST days): ordersTaken, ordersCancelled, takenValuePaise (by `waiterId`),
   ordersServed and avgServeMinutes (by `servedById`/`servedAt`). Waiters may only read their own.
 
+## Menu & uploads (Prompt 8)
+
+- `/restaurants/:rid/categories` and `/restaurants/:rid/dishes`: any active member (and admins) can read; create, update,
+  delete and reorder need `menu.manage` (OWNER, MANAGER, admins); `PATCH /dishes/:id/availability` (sold out) also
+  allows CHEF. An id from another restaurant is a 404 (every query filters by `restaurantId`).
+- Category names are unique per restaurant (case-insensitive). `DELETE` soft-deletes; a category with live dishes → 409
+  `{ dishCount }`. Dishes are soft-deleted (old orders stay valid). New items go to the end; moving a dish to another
+  category puts it at the end there.
+- Reorder: `PATCH /categories/reorder { ids }` and `PATCH /dishes/reorder { categoryId, ids }` take the full list in
+  the new order (400 if any id is missing, unknown or repeated); one SQL `UPDATE … FROM unnest(…) WITH ORDINALITY`.
+- `GET /dishes` filters: `categoryId`, `isAvailable`, `isVeg`, `search`, pagination. `imageUrl` must be an image
+  uploaded for the same restaurant.
+- `GET /public/restaurants/:slug/menu` (no auth): active categories that have dishes, dishes sorted, sold-out dishes
+  included with `isAvailable: false`. `Cache-Control: public, max-age=30, swr=120`. Same 404 rules as the restaurant.
+- `POST /uploads/image?restaurantId=…` (multipart field `file`, OWNER/MANAGER/admins, 30/min): guards run before the
+  body is read; multer memory storage, 2 MB (413), JPG/PNG/WebP. sharp decodes it (the MIME type is only a hint),
+  applies EXIF rotation, resizes to fit 1200 px, strips metadata and saves `UPLOAD_DIR/{restaurantId}/{nanoid}.webp`.
+  Returns `{ url, width, height, bytes }`. Outside production the API serves `/uploads` itself
+  (`Cross-Origin-Resource-Policy: cross-origin`, 30-day immutable cache); Nginx does it in production.
+
 ## Tests
 
 `npm test` (vitest + supertest) runs against the database in `.env.test` if present, else `.env`.
@@ -118,6 +138,7 @@ src/
 │  ├─ activity.ts       logActivity() (+ emitPlatformActivity)
 │  ├─ password.ts       generateTempPassword()
 │  ├─ tenantUrl.ts      tenantSiteUrl(slug) from TENANT_URL_TEMPLATE
+│  ├─ uploads.ts        upload folder / public URL helpers, isRestaurantUploadUrl()
 │  ├─ logger.ts         pino (pretty in dev, JSON in prod), redacts cookies/passwords/tokens
 │  ├─ prisma.ts         PrismaClient singleton (schema arrives in Prompt 3)
 │  └─ shutdown.ts       onShutdown(name, fn): resources register their own cleanup

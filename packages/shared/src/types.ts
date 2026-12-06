@@ -179,3 +179,35 @@ export type StaffStatsDto = {
   /** Average minutes from PLACED to SERVED for those orders; null when none. */
   avgServeMinutes: number | null;
 };
+
+// ---------- menu (Prompt 8) ----------
+
+export type MenuCategoryDto = {
+  id: string;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+  dishCount: number;
+};
+
+export type DishDto = {
+  id: string;
+  categoryId: string;
+  name: string;
+  description: string | null;
+  priceInPaise: number;
+  imageUrl: string | null;
+  isVeg: boolean;
+  spiceLevel: number;
+  isAvailable: boolean;
+  isFeatured: boolean;
+  prepTimeMins: number | null;
+  sortOrder: number;
+};
+
+/** GET /public/restaurants/:slug/menu — sold-out dishes are included with isAvailable = false. */
+export type PublicMenuDishDto = Omit<DishDto, 'categoryId' | 'sortOrder'>;
+export type PublicMenuCategoryDto = { id: string; name: string; dishes: PublicMenuDishDto[] };
+export type PublicMenuDto = { categories: PublicMenuCategoryDto[] };
+
+export type UploadedImageDto = { url: string; width: number; height: number; bytes: number };

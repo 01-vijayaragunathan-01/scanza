@@ -1,5 +1,6 @@
 import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
+import { uploadRoot } from './lib/uploads';
 import helmet from 'helmet';
 import hpp from 'hpp';
 import { env } from './config/env';
@@ -28,6 +29,23 @@ export function createApp(): Express {
   app.use(requestId);
   app.use(httpLogger);
   app.use(helmet());
+  // Uploaded images: Nginx serves /uploads in production (RENZA.md Part 10); the API does it elsewhere.
+  // CORP cross-origin so the web app (another origin in dev) may show them.
+  if (env.NODE_ENV !== 'production') {
+    app.use(
+      '/uploads',
+      (_req, res, next) => {
+        res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+        next();
+      },
+      express.static(uploadRoot(), {
+        index: false,
+        dotfiles: 'deny',
+        immutable: true,
+        maxAge: '30d',
+      }),
+    );
+  }
   app.use(corsMiddleware);
   app.use(globalRateLimit);
   app.use(express.json({ limit: '1mb' }));
