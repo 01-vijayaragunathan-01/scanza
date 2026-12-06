@@ -3,8 +3,8 @@ import { z } from 'zod';
 /**
  * Validated environment (RENZA.md Part 11). Fails fast at startup on missing/invalid vars.
  *
- * JWT, Redis and upload vars are optional until the prompt that first needs them
- * (4: auth, 8: uploads, 11: Redis) makes them required. Seed vars are read only by prisma/seed.ts.
+ * Redis and upload vars are optional until the prompt that first needs them
+ * (8: uploads, 11: Redis) makes them required. Seed vars are read only by prisma/seed.ts.
  */
 const csv = z
   .string()
@@ -40,8 +40,11 @@ const envSchema = z.object({
   DATABASE_URL: z.string().startsWith('postgres'),
   /** Neon direct URL, used by Prisma Migrate. */
   DIRECT_DATABASE_URL: z.string().startsWith('postgres'),
-  JWT_ACCESS_SECRET: optionalString,
-  JWT_REFRESH_SECRET: optionalString,
+  /** HS256 secret for access JWTs. Generate: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))" */
+  JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  /** HMAC key used to hash refresh tokens before storing them. */
+  JWT_REFRESH_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  /** Cookie domain shared by all subdomains, e.g. .renza.in (prod) / .localhost (dev). Empty = host-only. */
   COOKIE_DOMAIN: optionalString,
   REDIS_URL: optionalString,
   UPLOAD_DIR: z.string().default('./uploads'),

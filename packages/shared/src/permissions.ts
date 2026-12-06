@@ -1,5 +1,96 @@
 /**
- * Permission matrix (RENZA.md Part 5).
- * Intentionally empty in Prompt 1 — implemented in Prompt 4 (Auth & RBAC).
+ * Permission matrix — RENZA.md Part 5. Single source of truth for backend guards
+ * (requirePermission) and frontend UI (usePermission / hiding buttons).
  */
-export {};
+import type { Role } from './enums';
+
+export const Permission = {
+  /** CRUD Admins / Sales Execs */
+  PLATFORM_USERS_MANAGE: 'platformUsers.manage',
+  /** View admin activity log (ADMIN: own actions only) */
+  ACTIVITY_VIEW: 'activity.view',
+  /** Manage leads (SALES_EXECUTIVE: own leads only) */
+  LEADS_MANAGE: 'leads.manage',
+  /** Create / delete restaurant website */
+  RESTAURANT_CREATE_DELETE: 'restaurant.createDelete',
+  /** Edit theme / ordering mode */
+  RESTAURANT_THEME_EDIT: 'restaurant.themeEdit',
+  /** Suspend restaurant */
+  RESTAURANT_SUSPEND: 'restaurant.suspend',
+  /** CRUD Owner / Manager */
+  STAFF_MANAGERS_MANAGE: 'staff.managersManage',
+  /** CRUD Waiters / Chefs */
+  STAFF_CREW_MANAGE: 'staff.crewManage',
+  /** CRUD menu categories & dishes */
+  MENU_MANAGE: 'menu.manage',
+  /** Toggle dish availability (sold out) */
+  DISH_AVAILABILITY: 'dish.availability',
+  /** CRUD tables / regenerate QR */
+  TABLES_MANAGE: 'tables.manage',
+  /** Take order for a table (only if orderingMode is WAITER_ONLY or BOTH — checked in the service) */
+  ORDER_TAKE: 'order.take',
+  /** View live orders (CHEF: kitchen view) */
+  ORDER_VIEW: 'order.view',
+  /** Update item status (preparing/ready) */
+  ORDER_ITEM_STATUS: 'orderItem.status',
+  /** Mark served */
+  ORDER_MARK_SERVED: 'order.markServed',
+  /** Cancel order */
+  ORDER_CANCEL: 'order.cancel',
+  /** Waiter performance reports (WAITER: own stats only) */
+  REPORTS_WAITER: 'reports.waiter',
+} as const;
+export type Permission = (typeof Permission)[keyof typeof Permission];
+
+const SA = 'SUPER_ADMIN';
+const AD = 'ADMIN';
+const SE = 'SALES_EXECUTIVE';
+const OW = 'OWNER';
+const MG = 'MANAGER';
+const WT = 'WAITER';
+const CH = 'CHEF';
+
+export const PERMISSIONS: Record<Permission, readonly Role[]> = {
+  [Permission.PLATFORM_USERS_MANAGE]: [SA],
+  [Permission.ACTIVITY_VIEW]: [SA, AD],
+  [Permission.LEADS_MANAGE]: [SA, AD, SE],
+  [Permission.RESTAURANT_CREATE_DELETE]: [SA, AD],
+  [Permission.RESTAURANT_THEME_EDIT]: [SA, AD, OW],
+  [Permission.RESTAURANT_SUSPEND]: [SA, AD],
+  [Permission.STAFF_MANAGERS_MANAGE]: [SA, AD, OW],
+  [Permission.STAFF_CREW_MANAGE]: [SA, AD, OW, MG],
+  [Permission.MENU_MANAGE]: [SA, AD, OW, MG],
+  [Permission.DISH_AVAILABILITY]: [SA, AD, OW, MG, CH],
+  [Permission.TABLES_MANAGE]: [SA, AD, OW, MG],
+  [Permission.ORDER_TAKE]: [OW, MG, WT],
+  [Permission.ORDER_VIEW]: [SA, AD, OW, MG, WT, CH],
+  [Permission.ORDER_ITEM_STATUS]: [OW, MG, CH],
+  [Permission.ORDER_MARK_SERVED]: [OW, MG, WT],
+  [Permission.ORDER_CANCEL]: [OW, MG],
+  [Permission.REPORTS_WAITER]: [SA, AD, OW, MG, WT],
+};
+
+/**
+ * Cells marked "own" in Part 5: the role has the permission but only over its own records.
+ * Services must apply the extra filter (e.g. activity.actorId = me) when isOwnScoped() is true.
+ */
+export const OWN_SCOPED: Partial<Record<Permission, readonly Role[]>> = {
+  [Permission.ACTIVITY_VIEW]: [AD],
+  [Permission.LEADS_MANAGE]: [SE],
+  [Permission.REPORTS_WAITER]: [WT],
+};
+
+/** Does this single role have the permission? */
+export function can(role: Role | null | undefined, permission: Permission): boolean {
+  return role ? PERMISSIONS[permission].includes(role) : false;
+}
+
+/** Does any of the user's roles (platform role and/or restaurant role) have the permission? */
+export function canAny(roles: readonly (Role | null | undefined)[], permission: Permission): boolean {
+  return roles.some((r) => can(r, permission));
+}
+
+/** True when the role's access to this permission is limited to its own records. */
+export function isOwnScoped(role: Role | null | undefined, permission: Permission): boolean {
+  return role ? (OWN_SCOPED[permission]?.includes(role) ?? false) : false;
+}

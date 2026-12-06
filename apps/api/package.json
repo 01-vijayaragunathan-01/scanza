@@ -9,13 +9,15 @@
     "build": "tsup",
     "start": "node --env-file=.env dist/server.js",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src prisma",
+    "lint": "eslint src prisma test",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx --env-file=.env prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -26,6 +28,7 @@
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
     "hpp": "^0.2.3",
+    "jsonwebtoken": "^9.0.3",
     "nanoid": "^5.1.16",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
@@ -36,7 +39,11 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/hpp": "^0.2.7",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/supertest": "^7.2.1",
     "pino-pretty": "^13.2.0",
-    "prisma": "^6.19.3"
+    "prisma": "^6.19.3",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,0 +1,19 @@
+import type { PlatformRole, RestaurantRole } from '@renza/shared';
+
+export type AuthContext = {
+  userId: string;
+  platformRole: PlatformRole | null;
+  /** Set by requireRestaurantRole for the :rid in the URL. */
+  restaurantId?: string;
+  /** The member's role in that restaurant (absent for platform admins passing through). */
+  restaurantRole?: RestaurantRole;
+};
+
+declare global {
+  namespace Express {
+    interface Request {
+      /** Set by authenticate(). */
+      auth?: AuthContext;
+    }
+  }
+}

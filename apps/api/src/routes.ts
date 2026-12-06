@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { authRoutes } from './modules/auth/auth.routes';
 import { healthRoutes } from './modules/health/health.routes';
 
 /**
@@ -8,3 +9,4 @@ import { healthRoutes } from './modules/health/health.routes';
 export const apiRouter: Router = Router();
 
 apiRouter.use('/health', healthRoutes);
+apiRouter.use('/auth', authRoutes);

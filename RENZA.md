@@ -74,7 +74,7 @@ from one place.
 | Backend | **Node.js 20+ / Express 5 + TypeScript** |
 | ORM | **Prisma 6** (v7 drops `url`/`directUrl` in the datasource used below) |
 | Database | **Neon Postgres** (pooled URL for app, direct URL for migrations) |
-| Auth | JWT access token (15 min) + refresh token (7 days) in **httpOnly cookies**, bcrypt (via `bcryptjs`, pure JS — no native build) |
+| Auth | JWT access token (15 min, `jsonwebtoken` HS256) + opaque rotating refresh token (7 days, stored as HMAC) in **httpOnly cookies** `renza_at` / `renza_rt`, bcrypt (via `bcryptjs`, pure JS — no native build) |
 | Realtime | Socket.io + `@socket.io/redis-adapter` (needed once >1 backend instance) |
 | Cache / pub-sub | Redis (self-hosted on the VPS) |
 | Validation | zod (shared schemas) |

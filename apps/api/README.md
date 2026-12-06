@@ -33,6 +33,31 @@ npm run typecheck && npm run lint
 Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_STAFF_PASSWORD`
 (demo users: `owner|manager|waiter|chef@demo.renza.in`).
 
+## Auth & RBAC (Prompt 4)
+
+- `POST /auth/login` → sets two httpOnly, SameSite=Lax cookies (Secure in production, `Domain=COOKIE_DOMAIN`):
+  `renza_at` access JWT (HS256, 15 min, path `/`) and `renza_rt` refresh token (opaque, 7 days, path `/api/v1/auth`).
+  Rate limit: 5/min per IP + email. Returns the same payload as `GET /auth/me`.
+- Refresh tokens are random 32-byte values; only `HMAC-SHA256(JWT_REFRESH_SECRET, token)` is stored.
+  `POST /auth/refresh` rotates: the old row gets `revokedAt`, a new row is issued.
+  Replaying a rotated token within 30 s = benign multi-tab race → `200 {rotated:false}`, no cookies.
+  Replaying it later = theft → **all** the user's refresh tokens are deleted, `auth.refreshReuse` logged, 401.
+  Logout, password change and disabled accounts **delete** rows (never hit the grace path).
+- `GET /auth/me` → user, `platformRole`, `mustChangePassword`, active `memberships[]`.
+- `POST /auth/change-password` → verifies current password, signs out all other sessions, issues new cookies.
+- Guards (Rule 14 order): `authenticate` → `requirePlatformRole(...)` / `requireRestaurantRole(...)` → `requirePermission(p)`.
+  `requireRestaurantRole` reads `:rid`, checks an active membership in the DB on every request (SUPER_ADMIN/ADMIN pass),
+  and sets `req.auth.restaurantId/restaurantRole`. The matrix lives in `packages/shared/src/permissions.ts`;
+  "own" cells (`OWN_SCOPED`, `isOwnScoped()`) must still be filtered in services.
+- Access tokens are stateless: a platform-role change or deactivation applies within 15 min (or at the next refresh).
+- `logActivity(req, { action, entityType, entityId, restaurantId, meta }, tx?)` in `lib/activity.ts`.
+
+## Tests
+
+`npm test` (vitest + supertest) runs against the database in `.env.test` if present, else `.env`.
+Tests create users with emails ending `@test.renza.local` and delete them (and their restaurants/logs) afterwards.
+Recommended: create a Neon **branch** named `test` and put its URLs in `.env.test`.
+
 ## Structure
 
 ```
@@ -41,11 +66,18 @@ src/
 ├─ app.ts               createApp(): middleware pipeline + /api/v1 router + 404 + error handler
 ├─ routes.ts            mounts every module router under /api/v1
 ├─ config/env.ts        zod-validated env; exits on invalid config
+├─ config/auth.ts       token TTLs, cookie names, bcrypt cost, reuse grace window
+├─ types/express.d.ts   req.auth typing
 ├─ lib/
+│  ├─ tokens.ts         sign/verify access JWT, generate/hash refresh tokens
+│  ├─ cookies.ts        set/clear/read auth cookies
+│  ├─ activity.ts       logActivity()
 │  ├─ logger.ts         pino (pretty in dev, JSON in prod), redacts cookies/passwords/tokens
 │  ├─ prisma.ts         PrismaClient singleton (schema arrives in Prompt 3)
 │  └─ shutdown.ts       onShutdown(name, fn): resources register their own cleanup
 ├─ middlewares/
+│  ├─ authenticate.ts   access cookie → req.auth
+│  ├─ guards.ts         requirePlatformRole / requireRestaurantRole / requirePermission
 │  ├─ requestId.ts      X-Request-Id (reuses a safe incoming one), res.locals.requestId
 │  ├─ httpLogger.ts     pino-http, level by status code
 │  ├─ cors.ts           CORS_ORIGINS allow-list + https://*.ROOT_DOMAIN (+ *.localhost in dev)
@@ -83,4 +115,4 @@ Throw `AppError` (or let zod/Prisma errors bubble); never send raw errors. 500s 
 1. Create `src/modules/<name>/` with the four files above.
 2. Export `<name>Routes` from `<name>.routes.ts`.
 3. Mount it in `src/routes.ts`: `apiRouter.use('/<path>', <name>Routes)`.
-4. Every mutation calls `logActivity()` (Prompt 4).
+4. Every mutation calls `logActivity()`.

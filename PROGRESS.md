@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 4
+**Current prompt:** 5
 **Last updated:** 2026-12-06
 
 ---
@@ -14,7 +14,7 @@
 - [x] Prompt 3 — Database schema on Neon
 
 ## Phase B — Backend features
-- [ ] Prompt 4 — Auth & RBAC
+- [x] Prompt 4 — Auth & RBAC
 - [ ] Prompt 5 — Platform users & activity monitoring
 - [ ] Prompt 6 — Restaurants (websites)
 - [ ] Prompt 7 — Staff management
@@ -106,6 +106,30 @@
   `&pgbouncer=true&connection_limit=5` appended. Cyan Fresh theme is inline in the seed until Prompt 6 adds themePresets.ts.
   `mustChangePassword` defaults to false; services set it true when creating users with temp passwords (Prompts 5–7).
 
+### Prompt 4 — Auth & RBAC — 2026-12-06
+- Files changed: `packages/shared/src/{permissions.ts (full Part 5 matrix, can/canAny/isOwnScoped, OWN_SCOPED),
+  schemas/auth.ts (loginSchema, changePasswordSchema), types.ts (AuthMe), index.ts}` (+ zod dep);
+  `apps/api/src/config/{auth.ts, env.ts (JWT secrets required, min 32)}`, `src/lib/{tokens,cookies,activity}.ts`,
+  `src/middlewares/{authenticate,guards}.ts`, `rateLimit.ts` (loginRateLimit), `src/types/express.d.ts`,
+  `src/utils/AppError.ts` (INVALID_CREDENTIALS, TOKEN_EXPIRED, ACCOUNT_DISABLED),
+  `src/modules/auth/{auth.routes,auth.controller,auth.service,auth.schema}.ts`, `src/routes.ts`;
+  tests `apps/api/{vitest.config.ts, test/{setup,helpers,permissions.test,auth.test,guards.test}.ts}`;
+  `package.json` scripts (`test` at root + api). Docs: apps/api/README (Auth & RBAC, Tests), RENZA.md Part 2 auth row.
+- How to test: `npm test` (26 tests, ~4–5 min because the DB is in us-east-1). Manually:
+  `POST /api/v1/auth/login` with `owner@demo.renza.in` + `SEED_DEMO_STAFF_PASSWORD` → 200 + cookies;
+  `GET /auth/me` with the cookies → Demo Bistro / OWNER; `POST /auth/refresh` → `{rotated:true}`;
+  `POST /auth/logout` → then refresh → 401.
+- Verified: typecheck + lint pass; all 26 tests pass (login, validation, cookie flags, lastLoginAt, login rate limit,
+  refresh rotation, multi-tab grace, reuse → all sessions revoked, logout, change-password, expired/forged JWT,
+  tenant isolation A vs B, waiter/chef permissions, deactivated membership, ADMIN pass-through, SALES_EXECUTIVE blocked,
+  requirePlatformRole); live login → me → refresh → logout against the running dev API.
+- Notes / follow-ups: refresh token is opaque (HMAC stored), not a JWT — JWT_REFRESH_SECRET is the HMAC key.
+  Explicit sign-outs delete token rows; rotation marks `revokedAt` (found by the tests: the first version let a
+  logged-out token pass for 30 s). Access JWTs are stateless (role/deactivation changes apply within 15 min).
+  Logins are written to ActivityLog (`auth.login`), plus `auth.changePassword` and `auth.refreshReuse`.
+  JWT secrets were generated into your `apps/api/.env` (git-ignored). Cookie `Domain=.localhost` in browsers is
+  verified when the frontend login lands (Prompts 12/14).
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 
@@ -138,3 +162,6 @@
    so `middleware.ts` cannot rewrite to `/_sites/{slug}`. *Proposed: name it `app/sites/[slug]` (still only reachable
    through the subdomain rewrite; middleware blocks direct `/sites/*` hits). Decide before Prompt 14.*
 9. **Prisma version**: *pinned to Prisma 6* — Prisma 7 drops `url`/`directUrl` in `datasource` (Part 6 uses both).
+10. **Test database**: tests run against the same Neon DB as development (they create and delete `@test.renza.local`
+    users). *Recommended: create a Neon branch `test` and put its two URLs in `apps/api/.env.test`; tests pick it up
+    automatically.* Not blocking.
