@@ -3,8 +3,8 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 9
-**Last updated:** 2026-12-06
+**Current prompt:** 10
+**Last updated:** 2026-12-07
 
 ---
 
@@ -19,7 +19,7 @@
 - [x] Prompt 6 — Restaurants (websites)
 - [x] Prompt 7 — Staff management
 - [x] Prompt 8 — Menu (categories & dishes) + uploads
-- [ ] Prompt 9 — Tables & QR codes
+- [x] Prompt 9 — Tables & QR codes
 - [ ] Prompt 10 — Orders
 - [ ] Prompt 11 — Realtime with Socket.io
 
@@ -255,6 +255,33 @@
 - Follow-ups: the Add Website wizard (Prompt 16) uploads a logo/hero before the restaurant exists — either create the
   restaurant as DRAFT first and upload after, or add a platform-admin upload folder then. Old images are never deleted
   when a dish's image changes (cleanup job later). Production Nginx must serve `/uploads` (Prompt 21).
+
+### Prompt 9 — Tables & QR codes — 2026-12-07
+- No schema change. Deps: qrcode, pdfkit (+ @types/qrcode, @types/pdfkit).
+- Files changed: `packages/shared/src/{schemas/tables.ts, types.ts (TableDto, BulkCreateTablesResult, PublicTableDto),
+  index.ts}`; `apps/api/src/modules/tables/*`, `src/lib/qr.ts`, `src/utils/AppError.ts` (TABLE_UNAVAILABLE),
+  `src/routes.ts`, `test/tables.test.ts`. Docs: apps/api/README (Tables & QR codes), RENZA.md Part 7 tables row.
+- Endpoints: `GET/POST /restaurants/:rid/tables`, `POST /tables/bulk`, `PATCH/DELETE /tables/:id`,
+  `POST /tables/:id/regenerate-qr`, `GET /tables/:id/qr.png|qr.svg`, `GET /tables/qr-sheet.pdf`,
+  `GET /public/tables/:qrToken`.
+- How to test: `npm test` (104 tests, ~2 min). Manually: log in as `manager@demo.renza.in` →
+  `GET /api/v1/restaurants/<rid>/tables` (T1–T5) → open `…/tables/<id>/qr.png` and `…/tables/qr-sheet.pdf` in the
+  browser (same cookies) → the QR points at `http://demo.localhost:3000/t/<token>`. `GET /api/v1/public/tables/<token>`
+  (no login) returns the restaurant, the table and `openSessionId` (this opens a session for that table).
+- Verified: typecheck + lint; 12 new tests (create + token + QR url + case-insensitive unique + logged, waiter list-only,
+  bulk create/skip/natural order/pagination/prefix rules, update + conflict + validation, delete unused vs 409 with
+  history, regenerate kills the old token + logged, PNG 600 px / SVG / download header / waiter 403, A4 sheet pages
+  (6 per page) + active-only + ids + logo + foreign id 404, tenant isolation 403/404 with nothing changed, public scan
+  payload + no-store + reused session + occupied in staff list, 5 simultaneous scans → 1 session, disabled table
+  TABLE_UNAVAILABLE, WAITER_ONLY opens no session, DRAFT restaurant, bad/unknown token); full suite 104/104; live check
+  on the dev API (list, QR PNG, PDF sheet checked visually, unknown token) without scanning real demo tables.
+- Decisions: any member can list tables (waiter grid); a scan in WAITER_ONLY mode doesn't open a session (otherwise a
+  customer looking at the view-only menu would mark the table occupied); only never-used tables can be deleted (deleting
+  a table would cascade-delete its sessions and orders); bulk create skips existing labels instead of failing; QR
+  black-on-white (not theme colours) for reliable scanning; the sheet only embeds logos from our own uploads (no
+  server-side fetching of remote URLs).
+- Follow-ups: closing a session (`POST …/tables/:id/close-session`) arrives with orders in Prompt 10. PDF uses Helvetica
+  — restaurant names in Hindi/other scripts need an embedded Unicode font (e.g. Noto Sans) later.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

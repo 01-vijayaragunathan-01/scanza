@@ -9,6 +9,7 @@ import {
   restaurantsRoutes,
 } from './modules/restaurants/restaurants.routes';
 import { staffRoutes } from './modules/staff/staff.routes';
+import { publicTablesRoutes, tablesRoutes } from './modules/tables/tables.routes';
 import { uploadsRoutes } from './modules/uploads/uploads.routes';
 import { usersRoutes } from './modules/users/users.routes';
 
@@ -27,7 +28,9 @@ apiRouter.use('/leads', leadsRoutes);
 apiRouter.use('/restaurants/:rid/staff', staffRoutes);
 apiRouter.use('/restaurants/:rid/categories', categoriesRoutes);
 apiRouter.use('/restaurants/:rid/dishes', dishesRoutes);
+apiRouter.use('/restaurants/:rid/tables', tablesRoutes);
 apiRouter.use('/restaurants', restaurantsRoutes);
 apiRouter.use('/public/restaurants/:slug/menu', publicMenuRoutes);
 apiRouter.use('/public/restaurants', publicRestaurantsRoutes);
+apiRouter.use('/public/tables', publicTablesRoutes);
 apiRouter.use('/uploads', uploadsRoutes);

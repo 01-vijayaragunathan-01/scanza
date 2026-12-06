@@ -465,7 +465,7 @@ model Lead {
 | Restaurants | `GET/POST /restaurants`, `GET/PATCH/DELETE /restaurants/:rid` (DELETE `?hard=true&confirm=<slug>` = permanent, Super Admin), `PATCH /restaurants/:rid/theme`, `PATCH /restaurants/:rid/status`, `GET /restaurants/check-slug?slug=` |
 | Staff | `GET/POST /restaurants/:rid/staff`, `PATCH/DELETE /restaurants/:rid/staff/:memberId`, `GET /restaurants/:rid/staff/:memberId/stats` |
 | Menu | `GET/POST /restaurants/:rid/categories`, `PATCH/DELETE …/:id`, `PATCH …/reorder`; same for `/dishes`, plus `PATCH /dishes/:id/availability` |
-| Tables | `GET/POST /restaurants/:rid/tables`, `PATCH/DELETE …/:id`, `POST …/:id/regenerate-qr`, `GET …/:id/qr.png`, `GET /restaurants/:rid/tables/qr-sheet.pdf` |
+| Tables | `GET/POST /restaurants/:rid/tables`, `POST …/bulk`, `PATCH/DELETE …/:id`, `POST …/:id/regenerate-qr`, `GET …/:id/qr.png`, `GET …/:id/qr.svg`, `GET /restaurants/:rid/tables/qr-sheet.pdf?ids=` |
 | Orders (staff) | `GET /restaurants/:rid/orders?status=&from=`, `POST /restaurants/:rid/orders` (waiter), `PATCH …/orders/:id/status`, `PATCH …/order-items/:id/status`, `POST …/tables/:id/close-session` |
 | Public (no auth) | `GET /public/restaurants/:slug`, `GET /public/restaurants/:slug/menu`, `GET /public/tables/:qrToken`, `POST /public/tables/:qrToken/orders`, `GET /public/sessions/:id/orders`, `POST /public/tables/:qrToken/call-waiter` |
 | Uploads | `POST /uploads/image?restaurantId=` (multipart field `file`; OWNER, MANAGER, admins; max 2 MB, jpg/png/webp → webp, max 1200 px) |

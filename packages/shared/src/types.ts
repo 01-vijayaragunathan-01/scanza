@@ -211,3 +211,27 @@ export type PublicMenuCategoryDto = { id: string; name: string; dishes: PublicMe
 export type PublicMenuDto = { categories: PublicMenuCategoryDto[] };
 
 export type UploadedImageDto = { url: string; width: number; height: number; bytes: number };
+
+// ---------- tables (Prompt 9) ----------
+
+export type TableDto = {
+  id: string;
+  label: string;
+  seats: number;
+  isActive: boolean;
+  qrToken: string;
+  /** What the QR encodes: {tenant site}/t/{qrToken}. */
+  qrUrl: string;
+  openSession: { id: string; openedAt: string } | null;
+};
+
+export type BulkCreateTablesResult = { created: TableDto[]; skipped: string[] };
+
+/** GET /public/tables/:qrToken — what the tenant site needs after a scan. */
+export type PublicTableDto = {
+  restaurant: PublicRestaurantDto;
+  table: { id: string; label: string };
+  orderingMode: OrderingMode;
+  /** Open session (created on scan unless orderingMode is WAITER_ONLY). */
+  openSessionId: string | null;
+};

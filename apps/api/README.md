@@ -116,6 +116,25 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
   Returns `{ url, width, height, bytes }`. Outside production the API serves `/uploads` itself
   (`Cross-Origin-Resource-Policy: cross-origin`, 30-day immutable cache); Nginx does it in production.
 
+## Tables & QR codes (Prompt 9)
+
+- `/restaurants/:rid/tables`: any active member can list (natural label order, `openSession` shows occupied tables;
+  default limit 100); everything else needs `tables.manage` (OWNER, MANAGER, admins).
+- Labels are unique per restaurant (case-insensitive). `POST /bulk { prefix, from, to, seats }` creates up to 100
+  (`prefix` isn't trimmed: `"Patio "` → `Patio 1`) and returns `{ created, skipped }` for labels that exist.
+- `DELETE` only for tables that were never used; with order history → 409 (disable it with `isActive: false`).
+- `qrToken = nanoid(12)`; the QR encodes `{TENANT_URL_TEMPLATE}/t/{qrToken}`. `POST /:id/regenerate-qr` issues a new
+  token (old prints stop working). `GET /:id/qr.png` (600 px) and `qr.svg`, `?download=true` for an attachment;
+  `Cache-Control: private, no-cache`.
+- `GET /qr-sheet.pdf[?ids=a,b]` (pdfkit): A4, 6 cards per page with dashed cut lines; restaurant name, logo (only
+  this restaurant's own uploads are read, from disk), table label, QR, "Scan to order". Default: every active table.
+  Uses the built-in Helvetica font, so names in non-Latin scripts won't render yet.
+- `GET /public/tables/:qrToken` (no auth, 60/min per IP, `no-store`): `{ restaurant, table {id,label}, orderingMode,
+  openSessionId }`. Opens a `TableSession` if none is open — a per-table Postgres advisory lock makes simultaneous
+  scans share one session. In `WAITER_ONLY` mode a scan doesn't open a session (view-only menu). Errors: unknown or
+  regenerated token → 404 `NOT_FOUND`; restaurant rules as `/public/restaurants/:slug`; disabled table → 404
+  `TABLE_UNAVAILABLE`. `ensureOpenSession()` is exported for waiter orders (Prompt 10).
+
 ## Tests
 
 `npm test` (vitest + supertest) runs against the database in `.env.test` if present, else `.env`.
@@ -139,6 +158,7 @@ src/
 │  ├─ password.ts       generateTempPassword()
 │  ├─ tenantUrl.ts      tenantSiteUrl(slug) from TENANT_URL_TEMPLATE
 │  ├─ uploads.ts        upload folder / public URL helpers, isRestaurantUploadUrl()
+│  ├─ qr.ts             qrPng() / qrSvg() (qrcode) and qrSheetPdf() (pdfkit)
 │  ├─ logger.ts         pino (pretty in dev, JSON in prod), redacts cookies/passwords/tokens
 │  ├─ prisma.ts         PrismaClient singleton (schema arrives in Prompt 3)
 │  └─ shutdown.ts       onShutdown(name, fn): resources register their own cleanup
