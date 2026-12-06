@@ -9,6 +9,7 @@ export type ErrorCode =
   | 'ACCOUNT_DISABLED'
   | 'FORBIDDEN'
   | 'NOT_FOUND'
+  | 'RESTAURANT_UNAVAILABLE'
   | 'CONFLICT'
   | 'PAYLOAD_TOO_LARGE'
   | 'RATE_LIMITED'

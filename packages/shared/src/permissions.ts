@@ -86,7 +86,10 @@ export function can(role: Role | null | undefined, permission: Permission): bool
 }
 
 /** Does any of the user's roles (platform role and/or restaurant role) have the permission? */
-export function canAny(roles: readonly (Role | null | undefined)[], permission: Permission): boolean {
+export function canAny(
+  roles: readonly (Role | null | undefined)[],
+  permission: Permission,
+): boolean {
   return roles.some((r) => can(r, permission));
 }
 

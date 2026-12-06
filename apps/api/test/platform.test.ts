@@ -161,15 +161,12 @@ describe('/platform/users (Super Admin only)', () => {
 describe('/platform/activity', () => {
   it('ADMIN only sees their own actions, even when asking for someone else', async () => {
     // give the admin one action of their own
-    await request(app)
-      .post('/api/v1/leads')
-      .set('Cookie', admin.cookie)
-      .send({
-        restaurantName: 'Admin Lead',
-        contactName: 'Asha',
-        phone: '+91 90000 00001',
-        assignedToId: sales1.id,
-      });
+    await request(app).post('/api/v1/leads').set('Cookie', admin.cookie).send({
+      restaurantName: 'Admin Lead',
+      contactName: 'Asha',
+      phone: '+91 90000 00001',
+      assignedToId: sales1.id,
+    });
 
     const res = await request(app)
       .get('/api/v1/platform/activity')
@@ -258,15 +255,12 @@ describe('/leads', () => {
       .set('Cookie', admin.cookie)
       .send({ restaurantName: 'X', contactName: 'Xavier', phone: '+91 90000 00002' });
     expect(noAssignee.status).toBe(400);
-    const badAssignee = await request(app)
-      .post('/api/v1/leads')
-      .set('Cookie', admin.cookie)
-      .send({
-        restaurantName: 'Xy',
-        contactName: 'Xavier',
-        phone: '+91 90000 00002',
-        assignedToId: admin.id,
-      });
+    const badAssignee = await request(app).post('/api/v1/leads').set('Cookie', admin.cookie).send({
+      restaurantName: 'Xy',
+      contactName: 'Xavier',
+      phone: '+91 90000 00002',
+      assignedToId: admin.id,
+    });
     expect(badAssignee.status).toBe(400);
 
     const reassign = await request(app)

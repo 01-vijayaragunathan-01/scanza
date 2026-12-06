@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 6
+**Current prompt:** 7
 **Last updated:** 2026-12-06
 
 ---
@@ -16,7 +16,7 @@
 ## Phase B — Backend features
 - [x] Prompt 4 — Auth & RBAC
 - [x] Prompt 5 — Platform users & activity monitoring
-- [ ] Prompt 6 — Restaurants (websites)
+- [x] Prompt 6 — Restaurants (websites)
 - [ ] Prompt 7 — Staff management
 - [ ] Prompt 8 — Menu (categories & dishes) + uploads
 - [ ] Prompt 9 — Tables & QR codes
@@ -165,6 +165,31 @@
   apps/api/README, `env.ts` comment and RENZA.md (Prompt 3 text, Part 10 tip, Part 11).
 - Verified: full suite **43/43 twice** (65 s and 55 s, previously 6.5–8 min with failures); dev server restarted on the
   new DB; Super Admin login + users/activity/leads endpoints respond.
+
+### Prompt 6 — Restaurants (websites) — 2026-12-06
+- Files changed: `packages/shared/src/{slug.ts (RESERVED_SLUGS, slugSchema, slugProblem, slugify), theme.ts
+  (tenantThemeSchema, THEME_PRESETS ×6, contrastRatio, readableTextOn, checkThemeContrast), schemas/restaurants.ts,
+  types.ts (Restaurant DTOs), index.ts}`; `apps/api/src/modules/restaurants/*`, `src/lib/tenantUrl.ts`,
+  `src/routes.ts`, `src/utils/AppError.ts` (RESTAURANT_UNAVAILABLE), `src/modules/leads/leads.service.ts` (uses shared
+  slugify), `prisma/seed.ts` (uses the shared Cyan Fresh preset), `test/restaurants.test.ts`.
+  Docs: apps/api/README (Restaurants), RENZA.md Part 7 (restaurants row) and Part 8 (presets, contrast pairs, slug rule).
+- How to test: `npm test` (59 tests, ~1 min). Manually: `GET /api/v1/public/restaurants/demo` (no login) →
+  Demo Bistro + theme + Cache-Control; as Super Admin `GET /api/v1/restaurants`, `GET /restaurants/check-slug?slug=demo`,
+  `POST /api/v1/restaurants` with name/slug/theme/owner → note `tempPassword`, log in as that owner.
+- Verified: typecheck + lint; 16 new tests (6 presets valid with zero contrast warnings, WCAG maths, check-slug
+  invalid/reserved/taken/available + admin-only, create with new owner → temp password login + membership + activity,
+  link existing user, refuse team email / taken / reserved slug / bad theme colour, sales exec can't create,
+  lead → WON + no second convert + sales-exec list scoping, member read vs stranger 403, owner edits info/theme with
+  warnings but not slug/status, manager can't edit theme, public endpoint DRAFT/ACTIVE/SUSPENDED/unknown + cache header
+  + only public fields, admin slug change + search, soft delete hides everywhere and keeps slug, hard delete rules);
+  full suite 59/59; live check on the dev API (public demo, list, check-slug).
+- Decisions (recorded in RENZA.md): slug can't start/end with a hyphen (DNS label); only platform admins can change a
+  slug; PATCH info uses the "Edit theme / ordering mode" permission (OWNER + admins); restaurants can only be owned by
+  restaurant-only accounts (not Renza team emails); sales execs list restaurants from their own leads (Assumption 6);
+  public 404 code RESTAURANT_UNAVAILABLE distinguishes "temporarily unavailable" from "not found".
+- Follow-ups: Part 4 says the tenant layout is "revalidated on theme save" — the frontend (Prompt 18) should use a short
+  revalidate or a revalidation hook; the API side only sends Cache-Control (60 s). `customDomain` isn't editable yet
+  (Part 4 "later").
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

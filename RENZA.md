@@ -459,7 +459,7 @@ model Lead {
 | Platform users | `GET/POST /platform/users`, `GET/PATCH/DELETE /platform/users/:id`, `POST /platform/users/:id/reset-password` (Super Admin) |
 | Activity | `GET /platform/activity?actorId=&from=&to=&action=&entityType=&restaurantId=` (`action` = prefix match) |
 | Leads | `GET/POST /leads`, `GET/PATCH /leads/:id`, `GET /leads/assignees` (active sales execs, for the assign picker), `POST /leads/:id/convert` (admins) |
-| Restaurants | `GET/POST /restaurants`, `GET/PATCH/DELETE /restaurants/:id`, `PATCH /restaurants/:id/theme`, `PATCH /restaurants/:id/status`, `GET /restaurants/check-slug?slug=` |
+| Restaurants | `GET/POST /restaurants`, `GET/PATCH/DELETE /restaurants/:rid` (DELETE `?hard=true&confirm=<slug>` = permanent, Super Admin), `PATCH /restaurants/:rid/theme`, `PATCH /restaurants/:rid/status`, `GET /restaurants/check-slug?slug=` |
 | Staff | `GET/POST /restaurants/:rid/staff`, `PATCH/DELETE /restaurants/:rid/staff/:memberId`, `GET /restaurants/:rid/staff/:memberId/stats` |
 | Menu | `GET/POST /restaurants/:rid/categories`, `PATCH/DELETE …/:id`, `PATCH …/reorder`; same for `/dishes`, plus `PATCH /dishes/:id/availability` |
 | Tables | `GET/POST /restaurants/:rid/tables`, `PATCH/DELETE …/:id`, `POST …/:id/regenerate-qr`, `GET …/:id/qr.png`, `GET /restaurants/:rid/tables/qr-sheet.pdf` |
@@ -534,8 +534,11 @@ type TenantTheme = {
   logoUrl?: string;
 };
 ```
-Theme presets in the wizard: *Cyan Fresh, Spice Red, Café Brown, Midnight Gold, Leaf Green, Minimal Mono*.
-Contrast check runs on save; warn if text/background < 4.5:1.
+Theme presets in the wizard: *Cyan Fresh, Spice Red, Café Brown, Midnight Gold, Leaf Green, Minimal Mono*
+(`packages/shared/src/theme.ts` → `THEME_PRESETS`).
+Contrast check runs on save; warn if < 4.5:1 for text/background, text/surface, mutedText/background,
+mutedText/surface and the button label on `primary` (label = white or slate-900, whichever reads better).
+Slugs: `a-z0-9` with single hyphens, not at the start/end (DNS label), 3–40 chars, reserved list in `packages/shared/src/slug.ts`.
 
 ---
 

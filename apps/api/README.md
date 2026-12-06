@@ -68,6 +68,23 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
   wizard pre-fill (name, suggested slug, owner contact) and creates nothing.
 - Every mutation writes ActivityLog and calls `emitPlatformActivity()` (`src/sockets/events.ts`, stub until Prompt 11).
 
+## Restaurants (Prompt 6)
+
+- `POST /restaurants` (SUPER_ADMIN, ADMIN) — one transaction: Restaurant + OWNER user + membership.
+  An existing restaurant-only user with the owner email is linked instead (no temp password); a Renza team,
+  deleted or disabled account is refused (409). With `leadId`, the lead is linked and marked WON. Returns the
+  restaurant, the owner, `tempPassword` (once, or null) and theme contrast `warnings`. `status`: DRAFT (default) or ACTIVE.
+- `GET /restaurants/check-slug?slug=` → `{ available, reason: invalid|reserved|taken|null, siteUrl }`.
+  Soft-deleted restaurants keep their slug.
+- `GET /restaurants` — admins: all; sales execs: restaurants created from their own leads. Search (name/slug), status, pagination.
+- `GET /restaurants/:rid` — any active member or platform admin. `PATCH /:rid` (info, ordering mode, tax) and
+  `PATCH /:rid/theme` — OWNER + admins; only admins may change the slug (it breaks printed QR codes).
+  Theme saves always succeed and return contrast `warnings`.
+- `PATCH /:rid/status` (DRAFT/ACTIVE/SUSPENDED) — admins. `DELETE /:rid` — admins, soft (SUSPENDED + deletedAt);
+  `?hard=true&confirm=<slug>` — Super Admin only, removes everything except activity logs.
+- `GET /public/restaurants/:slug` — no auth; public fields + theme; `Cache-Control: public, max-age=60, swr=300`.
+  404 `NOT_FOUND` (unknown/deleted) or 404 `RESTAURANT_UNAVAILABLE` (DRAFT/SUSPENDED → "Temporarily unavailable" page).
+
 ## Tests
 
 `npm test` (vitest + supertest) runs against the database in `.env.test` if present, else `.env`.
@@ -89,6 +106,7 @@ src/
 │  ├─ cookies.ts        set/clear/read auth cookies
 │  ├─ activity.ts       logActivity() (+ emitPlatformActivity)
 │  ├─ password.ts       generateTempPassword()
+│  ├─ tenantUrl.ts      tenantSiteUrl(slug) from TENANT_URL_TEMPLATE
 │  ├─ logger.ts         pino (pretty in dev, JSON in prod), redacts cookies/passwords/tokens
 │  ├─ prisma.ts         PrismaClient singleton (schema arrives in Prompt 3)
 │  └─ shutdown.ts       onShutdown(name, fn): resources register their own cleanup

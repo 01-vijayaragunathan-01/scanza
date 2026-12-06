@@ -8,7 +8,8 @@
  *    3 categories, 8 dishes, 5 tables (T1–T5, nanoid(12) qrTokens)
  *  - one user per restaurant role: owner/manager/waiter/chef@demo.renza.in (SEED_DEMO_STAFF_PASSWORD)
  */
-import { PrismaClient, RestaurantRole, type Prisma } from '@prisma/client';
+import { PrismaClient, RestaurantRole } from '@prisma/client';
+import { THEME_PRESETS, type TenantTheme } from '@renza/shared';
 import bcrypt from 'bcryptjs';
 import { nanoid } from 'nanoid';
 
@@ -21,25 +22,14 @@ function requireEnv(name: string): string {
   return value;
 }
 
-/** Cyan Fresh preset. Moves to packages/shared/themePresets.ts in Prompt 6. */
+/** Cyan Fresh preset from packages/shared, with Demo Bistro's hero text. */
 const cyanFreshTheme = {
-  colors: {
-    primary: '#06B6D4',
-    secondary: '#0E7490',
-    accent: '#F59E0B',
-    background: '#FFFFFF',
-    surface: '#F8FAFC',
-    text: '#0F172A',
-    mutedText: '#64748B',
-  },
-  button: { radius: 'full', style: 'solid', shine: true },
-  font: { heading: 'Poppins', body: 'Inter' },
-  layout: { menuStyle: 'cards', heroStyle: 'image', showVegFilter: true },
+  ...THEME_PRESETS['cyan-fresh'].theme,
   hero: {
     title: 'Welcome to Demo Bistro',
     subtitle: 'Fresh food, made to order. Scan, order and relax.',
   },
-} satisfies Prisma.InputJsonValue;
+} satisfies TenantTheme;
 
 const menu: {
   name: string;

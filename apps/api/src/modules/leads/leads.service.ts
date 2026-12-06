@@ -1,6 +1,7 @@
 import {
   isOwnScoped,
   Permission,
+  slugify,
   type LeadAssigneeDto,
   type LeadConversionPrefill,
   type LeadDto,
@@ -161,21 +162,6 @@ export async function updateLead(req: Request, id: string, input: UpdateLeadInpu
   return toDto(lead);
 }
 
-/** URL-safe slug suggestion; final validation and availability are checked by the wizard (Prompt 6). */
-function suggestSlug(name: string): string {
-  return (
-    name
-      .normalize('NFKD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase()
-      .replace(/&/g, ' and ')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 40)
-      .replace(/-+$/g, '') || 'restaurant'
-  );
-}
-
 /** Pre-fill for the Add Website wizard. Creates nothing. */
 export async function convertLead(auth: AuthContext, id: string): Promise<LeadConversionPrefill> {
   const lead = await findLead(auth, id);
@@ -183,7 +169,7 @@ export async function convertLead(auth: AuthContext, id: string): Promise<LeadCo
   return {
     leadId: lead.id,
     name: lead.restaurantName,
-    suggestedSlug: suggestSlug(lead.restaurantName),
+    suggestedSlug: slugify(lead.restaurantName),
     phone: lead.phone,
     address: lead.city,
     owner: { name: lead.contactName, email: lead.email, phone: lead.phone },

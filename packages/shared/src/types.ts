@@ -1,4 +1,11 @@
-import type { LeadStatus, PlatformRole, RestaurantRole, RestaurantStatus } from './enums';
+import type {
+  LeadStatus,
+  OrderingMode,
+  PlatformRole,
+  RestaurantRole,
+  RestaurantStatus,
+} from './enums';
+import type { ContrastWarning, TenantTheme } from './theme';
 
 /** GET /auth/me response (also returned by POST /auth/login). */
 export type AuthMembership = {
@@ -77,4 +84,58 @@ export type LeadConversionPrefill = {
   phone: string;
   address: string | null;
   owner: { name: string; email: string | null; phone: string };
+};
+
+export type RestaurantSummaryDto = {
+  id: string;
+  name: string;
+  slug: string;
+  status: RestaurantStatus;
+  orderingMode: OrderingMode;
+  address: string | null;
+  phone: string | null;
+  logoUrl: string | null;
+  currency: string;
+  taxPercent: number;
+  /** Public site address, from TENANT_URL_TEMPLATE. */
+  siteUrl: string;
+  counts: { tables: number; dishes: number; staff: number };
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type RestaurantDetailDto = RestaurantSummaryDto & {
+  theme: TenantTheme;
+  leadId: string | null;
+  createdById: string;
+};
+
+export type CreateRestaurantResult = {
+  restaurant: RestaurantDetailDto;
+  owner: { id: string; name: string; email: string; isNewUser: boolean };
+  /** Only when a new owner account was created — shown once. */
+  tempPassword: string | null;
+  warnings: ContrastWarning[];
+};
+
+export type ThemeUpdateResult = { restaurant: RestaurantDetailDto; warnings: ContrastWarning[] };
+
+export type SlugCheckResult = {
+  slug: string;
+  available: boolean;
+  reason: 'invalid' | 'reserved' | 'taken' | null;
+  siteUrl: string | null;
+};
+
+/** GET /public/restaurants/:slug — what a customer's browser may see. */
+export type PublicRestaurantDto = {
+  name: string;
+  slug: string;
+  orderingMode: OrderingMode;
+  address: string | null;
+  phone: string | null;
+  logoUrl: string | null;
+  currency: string;
+  taxPercent: number;
+  theme: TenantTheme;
 };

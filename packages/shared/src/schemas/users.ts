@@ -4,7 +4,10 @@ import { emailSchema } from './auth';
 import { nameSchema, paginationQuerySchema, phoneSchema, searchSchema } from './common';
 
 /** Roles the Super Admin can create / assign from the dashboard. SUPER_ADMINs come from the seed. */
-export const MANAGEABLE_PLATFORM_ROLES = [PlatformRole.ADMIN, PlatformRole.SALES_EXECUTIVE] as const;
+export const MANAGEABLE_PLATFORM_ROLES = [
+  PlatformRole.ADMIN,
+  PlatformRole.SALES_EXECUTIVE,
+] as const;
 
 export const createPlatformUserSchema = z.object({
   name: nameSchema,
