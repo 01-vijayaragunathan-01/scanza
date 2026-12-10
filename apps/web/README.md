@@ -32,6 +32,18 @@ production build serves it only with `NEXT_PUBLIC_SHOW_UI_KIT=true`).
 Tokens (`brand-50…950`, `surface`, `ink`, `muted`, `line`, `danger`…, `font-heading`) are in `src/app/globals.css`.
 **White text goes on brand-700 or darker** — brand-500/600 fail 4.5:1 and are for accents only.
 
+## Landing page — `src/app/(marketing)`, `src/components/landing`
+
+- Sections: `Hero` (+ `HeroPhone`, `HeroMotion`, `art/FoodArt`), `Features`, `HowItWorks`, `OrderingModes`, `Roles`,
+  `ThemeShowcase`, `Pricing`, `Faq`, `CtaBand`; `Navbar` and `Footer` come from `(marketing)/layout.tsx`.
+- Edit content in `src/config/site.ts` (contact, socials, "Get a demo" link) and `src/config/pricing.ts` (plans).
+- Motion: `lib/gsap.ts` → `useIdleGsap(scopeRef, setup)` loads GSAP + ScrollTrigger only once the page is idle and
+  reverts everything on unmount. Wrap animations in `gsap.matchMedia().add(MOTION_OK, …)` so reduced-motion users get
+  none; `<Reveal>` fades `[data-reveal]` children in on scroll (content already on screen is left alone).
+- SEO: page metadata in `(marketing)/page.tsx` (+ FAQ JSON-LD), `(marketing)/opengraph-image.tsx`, `app/sitemap.ts`,
+  `app/robots.ts`. Origins come from `NEXT_PUBLIC_ROOT_DOMAIN` / `NEXT_PUBLIC_APP_HOST` (`publicEnv.siteUrl/appUrl`).
+- Colour maths in the browser: import from `@renza/shared/color` (the package root pulls in zod and every schema).
+
 ## Client libraries — `src/lib`
 
 - `toast.ts` — `toast.success / error / loading / info / promise / dismiss`. `toast.error(err)` accepts any thrown

@@ -1,16 +1,62 @@
-// Temporary placeholder. The real landing page is built in Prompt 13 (RENZA.md Part 8).
+import type { Metadata } from 'next';
+import { CtaBand } from '@/components/landing/CtaBand';
+import { Faq, faqs } from '@/components/landing/Faq';
+import { Features } from '@/components/landing/Features';
+import { Hero } from '@/components/landing/Hero';
+import { HowItWorks } from '@/components/landing/HowItWorks';
+import { OrderingModes } from '@/components/landing/OrderingModes';
+import { Pricing } from '@/components/landing/Pricing';
+import { Roles } from '@/components/landing/Roles';
+import { ThemeShowcase } from '@/components/landing/ThemeShowcase';
+import { site } from '@/config/site';
+
+const title = 'Renza: restaurant websites, QR table ordering and kitchen display';
+const description =
+  'Give your restaurant its own website, a QR code on every table, a waiter app and a live kitchen screen, all managed from one dashboard.';
+
+export const metadata: Metadata = {
+  title: { absolute: title },
+  description,
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    url: '/',
+    siteName: site.name,
+    title,
+    description,
+    locale: 'en_IN',
+  },
+  twitter: { card: 'summary_large_image', title, description },
+};
+
+/** FAQ structured data for search results (answers are the same text as on the page). */
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
 export default function HomePage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-white px-6 text-center">
-      <span className="rounded-full bg-cyan-50 px-4 py-1 text-sm font-medium text-cyan-700">
-        Under construction
-      </span>
-      <h1 className="text-5xl font-bold tracking-tight text-slate-900 sm:text-6xl">
-        Ren<span className="text-cyan-500">za</span>
-      </h1>
-      <p className="max-w-md text-slate-500">
-        Restaurant websites, QR table ordering and live kitchen screens — from one dashboard.
-      </p>
-    </main>
+    <>
+      <Hero />
+      <Features />
+      <HowItWorks />
+      <OrderingModes />
+      <Roles />
+      <ThemeShowcase />
+      <Pricing />
+      <Faq />
+      <CtaBand />
+      <script
+        type="application/ld+json"
+        // Static, server-built JSON (no user input).
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, '\u003c') }}
+      />
+    </>
   );
 }

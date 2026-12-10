@@ -64,7 +64,7 @@ from one place.
 |---|---|
 | Frontend | **Next.js 15 (App Router) + TypeScript** |
 | Styling | **Tailwind CSS v4** (decided in Prompt 1; CSS-first config via `@theme` in `globals.css`) |
-| Animation | **GSAP** + `@gsap/react` (`useGSAP`), ScrollTrigger |
+| Animation | **GSAP** + `@gsap/react` (`useGSAP`), ScrollTrigger. Public pages load GSAP lazily on idle via `useIdleGsap` (`apps/web/src/lib/gsap.ts`) for mobile performance |
 | Notifications | **react-hot-toast** |
 | Forms / validation | react-hook-form + zod |
 | Data fetching | TanStack Query + axios |
@@ -540,6 +540,14 @@ popover so they stay above open modals. Showcase: `/ui-kit` (dev only).
 
 > Use only real testimonials and real stats. If you don't have them yet, leave those sections out rather than
 > inventing customer quotes or numbers.
+
+Implementation (Prompt 13): sections are `apps/web/src/components/landing/*`; editable content lives in
+`apps/web/src/config/site.ts` (contact email, WhatsApp, phone, socials — empty values are hidden) and
+`apps/web/src/config/pricing.ts` (plans and prices). "Get a demo" opens a pre-filled email to `site.contactEmail`
+(there is no public demo-request endpoint). Hero art is hand-made inline SVG (dosa plate, filter coffee, chai,
+biryani, samosas, chef hat, QR phone) — no photos to license. Mockups use fictional sample restaurants
+("Spice Garden", "The Lagoon Café"), never real customers. Browser code that only needs colour maths imports
+`@renza/shared/color` (zod-free entry) instead of the package root.
 
 ### Tenant theme shape (`Restaurant.theme` JSON)
 ```ts

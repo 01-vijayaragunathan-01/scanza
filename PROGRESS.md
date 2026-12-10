@@ -3,8 +3,8 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 13
-**Last updated:** 2026-12-07
+**Current prompt:** 14
+**Last updated:** 2026-12-10
 
 ---
 
@@ -25,7 +25,7 @@
 
 ## Phase C — Frontend
 - [x] Prompt 12 — Frontend foundation & design system
-- [ ] Prompt 13 — Landing page
+- [x] Prompt 13 — Landing page
 - [ ] Prompt 14 — Auth pages & dashboard shell
 - [ ] Prompt 15 — Super Admin / Admin / Sales screens
 - [ ] Prompt 16 — "Add Website" wizard with live theme customizer
@@ -374,6 +374,39 @@
   re-join) in the browser; they need the login page from Prompt 14. The refresh path is covered on the API side by
   the auth tests.
 
+### Prompt 13 — Landing page — 2026-12-10
+- No schema or API change. Web deps: gsap, @gsap/react. Shared: new zod-free entry `@renza/shared/color`
+  (`src/color.ts`; contrast helpers moved out of `theme.ts` and still re-exported from the root) + `sideEffects: false`.
+- Files changed: `apps/web/src/app/{(marketing)/{layout,page,opengraph-image}.tsx, sitemap.ts, robots.ts, layout.tsx
+  (metadataBase, smooth scroll)}`; `src/components/landing/{Navbar, Footer, Logo, nav, Hero, HeroPhone, HeroMotion,
+  PhoneFrame, Features, HowItWorks, OrderingModes, Roles, ThemeShowcase, Pricing, Faq, CtaBand, Reveal,
+  SectionHeading, art/FoodArt}`; `src/config/{site,pricing}.ts`; `src/lib/{gsap.ts, env.ts (siteUrl, appUrl)}`;
+  `src/components/ui/ColorPicker.tsx` (colour import); `packages/shared/{src/color.ts, src/theme.ts, tsup.config.ts,
+  package.json}`. Docs: RENZA.md Part 2 + Part 8, apps/web README.
+- How to test: `npm run dev` → http://localhost:3000. Check the hero floats (and follows the mouse on desktop),
+  sections fade in on scroll, the how-it-works line fills as you scroll, the Customer / Waiter / Both toggle swaps the
+  phone, theme presets and the colour picker recolour the sample card, FAQ opens, "Get a demo" opens an email draft,
+  "Log in" points to http://app.localhost:3000/login (page comes in Prompt 14). Below 1024 px use the ☰ menu
+  (Esc closes it). Also open /robots.txt, /sitemap.xml and the OG image (link in the page `<head>`). With "reduce
+  motion" on in the OS, nothing moves.
+- Verified: typecheck, lint, prettier, 129/129 tests, `next build` (`/` static, 129 kB first-load JS, down from 204 kB
+  in the first draft); in the built-in browser at 1024, 746, 375 and 360 px: no horizontal scroll at any scroll position,
+  no floating art over the hero text, all 43 reveal elements end visible, mode toggle + theme recolour + drawer
+  (focus moves to the first link, Esc closes, focus returns, scroll lock) work. Lighthouse mobile (production build):
+  accessibility 100, best practices 100, SEO 100, CLS 0.
+- **Not met / not verified:** Lighthouse mobile performance ≥ 90. This machine's load swings a lot (Lighthouse CPU
+  benchmark 560–2900 between runs): on quiet runs the score was 82–88 (TBT 30–250 ms), on loaded runs 51–59. What
+  remains is mostly the shared React/Next runtime and the simulated slow-4G first paint (FCP ≈ 2.3 s). Re-measure with
+  PageSpeed Insights on the real server (Prompt 21). If still under 90, options: move QueryClient/Toaster/Confirm
+  providers out of the root layout (the landing doesn't use them), or drop the hero's ₹-only font subset.
+- Decisions: hero art is hand-made SVG (no photo licensing); GSAP loads lazily on idle through `useIdleGsap` (same
+  context/cleanup model as `useGSAP`, which stays available for dashboards); content is visible before GSAP loads and
+  sections already on screen are never hidden and re-shown; all motion sits behind `prefers-reduced-motion:
+  no-preference`; the mobile drawer is a sibling of `<header>` (the scrolled header's backdrop-filter made it the
+  containing block of the fixed drawer: 1051 px page width and a 64 px tall drawer); "Get a demo" = mailto (no public
+  lead endpoint); copy only claims what the product does (pay at counter, regenerable QR, sold-out live updates);
+  tried Next's experimental `inlineCss` — no measurable gain, reverted.
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 
@@ -386,7 +419,11 @@
 - [ ] **Domain `renza.in`**: confirm you own it and which DNS provider. Wildcard SSL via certbot needs **Cloudflare** DNS + an API token *(before Prompt 21)*.
 - [ ] **Hostinger VPS** plan choice (Setup A / B / C from Part 10) + SSH access *(before Prompt 21)*.
 - [ ] **GitHub repo** URL for the Actions deploy workflow + deploy SSH key as a repo secret *(before Prompt 21)*.
-- [ ] **Landing page content**: real pricing for Starter/Growth/Pro (placeholders until then), contact email/phone, social links *(Prompt 13 uses placeholders)*.
+- [ ] **Landing page content**: real pricing and plan limits for Starter/Growth/Pro (`apps/web/src/config/pricing.ts` has
+  placeholders: ₹999 / ₹1,999 / ₹3,999, table and staff limits, "Priority support"), contact email (placeholder
+  `hello@renza.in`), phone / WhatsApp and social links (empty = hidden) in `apps/web/src/config/site.ts`.
+- [ ] **Demo requests**: "Get a demo" opens an email. Want a form on the landing page that creates a Lead instead?
+  It needs a public, rate-limited `POST /public/leads` endpoint (+ spam protection) — not in any prompt yet.
 
 ### Spec gaps / contradictions — please confirm (proposed answer in *italics*)
 1. ✅ **Approved 2026-12-06 and applied in Prompt 3.** Schema fields referenced by prompts but missing in Part 6 (CLAUDE.md says don't change schema without asking). *Proposed additions in Prompt 3:*
