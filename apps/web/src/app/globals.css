@@ -165,3 +165,13 @@ dialog::backdrop {
 [data-btn-shine='false'] .t-btn::after {
   display: none;
 }
+
+/* Printing a bill (BillModal): only the portalled .print-bill copy is printed. */
+@media print {
+  body:has(> .print-bill) > :not(.print-bill) {
+    display: none !important;
+  }
+  body:has(> .print-bill) {
+    background: #fff;
+  }
+}

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { activityRoutes } from './modules/activity/activity.routes';
+import { analyticsRoutes } from './modules/analytics/analytics.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { healthRoutes } from './modules/health/health.routes';
 import { leadsRoutes } from './modules/leads/leads.routes';
@@ -41,6 +42,7 @@ apiRouter.use('/restaurants/:rid/tables/:id/close-session', closeSessionRoutes);
 apiRouter.use('/restaurants/:rid/tables', tablesRoutes);
 apiRouter.use('/restaurants/:rid/orders', ordersRoutes);
 apiRouter.use('/restaurants/:rid/order-items', orderItemsRoutes);
+apiRouter.use('/restaurants/:rid/analytics', analyticsRoutes);
 apiRouter.use('/restaurants', restaurantsRoutes);
 apiRouter.use('/public/restaurants/:slug/menu', publicMenuRoutes);
 apiRouter.use('/public/restaurants', publicRestaurantsRoutes);

@@ -830,6 +830,14 @@ Read RENZA.md. Build /r/[restaurantId] pages (Owner/Manager; respect permissions
 - Settings (Owner): restaurant info, ordering mode, theme editor (reuse wizard Step 4 component).
 ```
 
+> Built (Prompt 17): `/r/{id}` Overview, `/menu`, `/tables`, `/staff`, `/settings` (`components/restaurant/*`).
+> Added `GET /restaurants/:rid/analytics/summary` from the API map (owners, managers, admins). Dish and category
+> reorder use native drag and drop with a keyboard path (grip + arrow keys) and "Move" menu items for touch screens;
+> dishes reorder only inside one category with no filters (the API takes the full list). Images upload when the
+> dish is saved (`lib/uploads.ts`). Close session needs `order.markServed` (owner/manager/waiter), so admins see
+> occupancy but no "Close & bill". Settings reuses the wizard in edit mode; "Save & publish" shows only to people
+> with `restaurant.suspend` (the Renza team), since owners can't change status.
+
 **Prompt 18 — Tenant public site (customer QR ordering)**
 ```
 Read RENZA.md Parts 4 and 8. Build app/sites/[slug]:

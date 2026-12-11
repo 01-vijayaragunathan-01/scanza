@@ -74,6 +74,27 @@ Tokens (`brand-50…950`, `surface`, `ink`, `muted`, `line`, `danger`…, `font-
 Pages check the permission on the server (`requirePlatformPermission` in `lib/server-session.ts`) and show
 "You don't have access" otherwise; the API enforces the same matrix. Dates show in IST (`lib/format.ts`).
 
+## Restaurant dashboard — `src/app/(restaurant)/r/[restaurantId]`, `src/components/restaurant`
+
+- Pages check the nav item's permission server-side with `restaurantSection(id, segment)` (`lib/server-session.ts`):
+  404 outside the restaurant, `<NoAccess />` without permission. Owner, manager and admins see everything; the
+  Settings item is owner + admins.
+- **Overview** (`RestaurantOverview`): `GET /analytics/summary` (range picker) + today's orders. Joins the staff
+  room; `order:created/updated` update the feed at once and refresh the numbers 1.5 s later.
+- **Menu** (`menu/*`): categories sidebar (add, rename, hide, delete when empty, reorder), dish grid with search /
+  veg / availability filters, sold-out switch (optimistic), `DishDrawer` (price typed in rupees → paise; photo
+  uploads on save). `SortableList` is the shared drag-to-reorder list (HTML5 DnD + grip arrow keys + aria-live).
+- **Tables & QR** (`tables/*`): grid with live occupancy (socket + 30 s poll) and "Calling waiter" badges
+  (`table:called`, 3 min), add / bulk add / edit / take out of use / delete (falls back to "take out of use" when the
+  table has history), new QR (confirm), PNG download, PDF sheet for all or selected tables, Close & bill →
+  `BillModal`. Printing a bill prints only the bill (portalled `.print-bill` + a print rule in `globals.css`).
+- **Staff** (`staff/*`): grouped by role, add (temporary password shown once) / edit / deactivate / activate.
+  Roles offered come from `assignableRestaurantRoles`; rows you can't manage (and your own) have no menu.
+  `WaiterPerformance` loads `/staff/:id/stats` per active waiter for the chosen range.
+- **Settings**: the restaurant wizard in edit mode.
+- `PageHeader` takes `actions`; `formatPrice` moved to `lib/format.ts` (tenant `theme.ts` re-exports it);
+  `plural(n, word, pluralWord?)` handles irregular plurals.
+
 ## Add Website wizard — `src/components/restaurant-wizard`, `src/components/tenant`
 
 - Routes: `/dashboard/restaurants/new` (`RESTAURANT_CREATE_DELETE`; `?lead={id}` pre-fills from a lead) and

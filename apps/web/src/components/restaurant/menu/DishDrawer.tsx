@@ -1,0 +1,336 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useForm, type Resolver } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Trash2 } from 'lucide-react';
+import { z } from 'zod';
+import {
+  MAX_DISH_PRICE_PAISE,
+  type CreateDishInput,
+  type DishDto,
+  type MenuCategoryDto,
+  type UpdateDishInput,
+} from '@renza/shared';
+import { ImagePicker } from '@/components/restaurant-wizard/ImagePicker';
+import { imageFromUrl, type ImageValue } from '@/components/restaurant-wizard/model';
+import { Button } from '@/components/ui/Button';
+import { useConfirm } from '@/components/ui/ConfirmDialog';
+import { Drawer } from '@/components/ui/Drawer';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Switch } from '@/components/ui/Switch';
+import { Textarea } from '@/components/ui/Textarea';
+import { apiDelete, apiPatch, apiPost, getErrorMessage } from '@/lib/api';
+import { toast } from '@/lib/toast';
+import { uploadImage } from '@/lib/uploads';
+
+export const SPICE_LABEL = ['Not spicy', 'Mild', 'Medium', 'Hot'] as const;
+
+const formSchema = z.object({
+  name: z.string().trim().min(2, 'At least 2 characters').max(80, 'At most 80 characters'),
+  categoryId: z.string().min(1, 'Pick a category'),
+  price: z
+    .string()
+    .trim()
+    .regex(/^\d{1,6}(\.\d{1,2})?$/, 'Enter a price like 180 or 99.50')
+    .refine((v) => Math.round(Number(v) * 100) <= MAX_DISH_PRICE_PAISE, 'At most ₹1,00,000'),
+  description: z.string().trim().max(500, 'At most 500 characters'),
+  isVeg: z.boolean(),
+  spiceLevel: z.enum(['0', '1', '2', '3']),
+  prepTimeMins: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || (/^\d+$/.test(v) && +v >= 1 && +v <= 240), 'Between 1 and 240'),
+  isAvailable: z.boolean(),
+  isFeatured: z.boolean(),
+});
+type FormValues = z.infer<typeof formSchema>;
+
+const toForm = (d: DishDto | null, categoryId: string): FormValues => ({
+  name: d?.name ?? '',
+  categoryId: d?.categoryId ?? categoryId,
+  price: d ? String(d.priceInPaise / 100) : '',
+  description: d?.description ?? '',
+  isVeg: d?.isVeg ?? true,
+  spiceLevel: String(d?.spiceLevel ?? 0) as FormValues['spiceLevel'],
+  prepTimeMins: d?.prepTimeMins ? String(d.prepTimeMins) : '',
+  isAvailable: d?.isAvailable ?? true,
+  isFeatured: d?.isFeatured ?? false,
+});
+
+const toInput = (v: FormValues, imageUrl: string | null) => ({
+  name: v.name.trim(),
+  categoryId: v.categoryId,
+  priceInPaise: Math.round(Number(v.price) * 100),
+  description: v.description.trim() || null,
+  isVeg: v.isVeg,
+  spiceLevel: Number(v.spiceLevel),
+  prepTimeMins: v.prepTimeMins ? Number(v.prepTimeMins) : null,
+  isAvailable: v.isAvailable,
+  isFeatured: v.isFeatured,
+  imageUrl,
+});
+
+/** Only the fields that differ from the saved dish, so the activity log shows a real diff. */
+function changedFields(next: ReturnType<typeof toInput>, d: DishDto): UpdateDishInput {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(next)) {
+    if (d[k as keyof DishDto] !== v) out[k] = v;
+  }
+  return out as UpdateDishInput;
+}
+
+/**
+ * Create / edit a dish (RENZA.md Prompt 17). `dish` null = new. The image uploads when you save (the restaurant
+ * already exists here, but a picked-then-cancelled photo shouldn't leave a file behind).
+ */
+export function DishDrawer({
+  open,
+  onClose,
+  restaurantId,
+  dish,
+  categories,
+  defaultCategoryId,
+  onSaved,
+}: {
+  open: boolean;
+  onClose: () => void;
+  restaurantId: string;
+  dish: DishDto | null;
+  categories: MenuCategoryDto[];
+  defaultCategoryId: string;
+  onSaved: () => void;
+}) {
+  const confirm = useConfirm();
+  const [image, setImage] = useState<ImageValue>({ kind: 'none' });
+  const [busy, setBusy] = useState<null | 'save' | 'delete'>(null);
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema) as Resolver<FormValues>,
+    defaultValues: toForm(dish, defaultCategoryId),
+    mode: 'onTouched',
+  });
+  const { register, handleSubmit, reset, watch, setValue, formState } = form;
+  const errors = formState.errors;
+
+  // Fresh form each time the drawer opens (for this dish, or a blank one).
+  useEffect(() => {
+    if (!open) return;
+    reset(toForm(dish, defaultCategoryId));
+    setImage(imageFromUrl(dish?.imageUrl));
+  }, [open, dish, defaultCategoryId, reset]);
+
+  // Free the blob preview of a picked-but-unsaved photo.
+  useEffect(
+    () => () => {
+      if (image.kind === 'file') URL.revokeObjectURL(image.previewUrl);
+    },
+    [image],
+  );
+
+  const imageChanged =
+    image.kind === 'file' ||
+    (image.kind === 'none' ? !!dish?.imageUrl : image.url !== dish?.imageUrl);
+
+  const close = async () => {
+    if (busy) return;
+    if (formState.isDirty || imageChanged) {
+      const ok = await confirm({
+        title: 'Discard changes?',
+        description: 'What you changed in this dish will be lost.',
+        confirmLabel: 'Discard',
+        cancelLabel: 'Keep editing',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    onClose();
+  };
+
+  const submit = handleSubmit(async (v) => {
+    setBusy('save');
+    try {
+      let imageUrl: string | null = image.kind === 'url' ? image.url : null;
+      if (image.kind === 'file') {
+        try {
+          imageUrl = await uploadImage(restaurantId, image.file);
+        } catch (err) {
+          toast.error(`The photo didn’t upload: ${getErrorMessage(err)}`);
+          return;
+        }
+      }
+      const input = toInput(v, imageUrl);
+      if (dish) {
+        const changes = changedFields(input, dish);
+        if (Object.keys(changes).length > 0) {
+          await apiPatch<DishDto>(`/restaurants/${restaurantId}/dishes/${dish.id}`, changes);
+        }
+        toast.success(`${input.name} saved`);
+      } else {
+        await apiPost<DishDto>(
+          `/restaurants/${restaurantId}/dishes`,
+          input satisfies CreateDishInput,
+        );
+        toast.success(`${input.name} added to the menu`);
+      }
+      onSaved();
+      onClose();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  });
+
+  const remove = async () => {
+    if (!dish) return;
+    const ok = await confirm({
+      title: `Delete ${dish.name}?`,
+      description: 'It disappears from the menu. Past orders keep their line items.',
+      confirmLabel: 'Delete dish',
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy('delete');
+    try {
+      await apiDelete(`/restaurants/${restaurantId}/dishes/${dish.id}`);
+      toast.success(`${dish.name} deleted`);
+      onSaved();
+      onClose();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const isVeg = watch('isVeg');
+  const isAvailable = watch('isAvailable');
+  const isFeatured = watch('isFeatured');
+  const flag = (name: 'isVeg' | 'isAvailable' | 'isFeatured') => (checked: boolean) =>
+    setValue(name, checked, { shouldDirty: true });
+
+  return (
+    <Drawer
+      open={open}
+      onClose={() => void close()}
+      title={dish ? `Edit ${dish.name}` : 'Add a dish'}
+      description="Enter the menu price: tax is added on the bill."
+      size="lg"
+      footer={
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          {dish ? (
+            <Button
+              variant="ghost"
+              className="text-danger"
+              leftIcon={<Trash2 />}
+              loading={busy === 'delete'}
+              disabled={busy !== null}
+              onClick={() => void remove()}
+            >
+              Delete
+            </Button>
+          ) : (
+            <span />
+          )}
+          <div className="flex gap-2">
+            <Button variant="outline" disabled={busy !== null} onClick={() => void close()}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="dish-form"
+              loading={busy === 'save'}
+              disabled={busy !== null}
+            >
+              {dish ? 'Save dish' : 'Add dish'}
+            </Button>
+          </div>
+        </div>
+      }
+    >
+      <form
+        id="dish-form"
+        noValidate
+        onSubmit={(e) => void submit(e)}
+        className="flex flex-col gap-5"
+      >
+        <Input
+          label="Name"
+          required
+          autoComplete="off"
+          error={errors.name?.message}
+          {...register('name')}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Select
+            label="Category"
+            required
+            options={categories.map((c) => ({ value: c.id, label: c.name }))}
+            error={errors.categoryId?.message}
+            {...register('categoryId')}
+          />
+          <Input
+            label="Price"
+            required
+            inputMode="decimal"
+            leading="₹"
+            placeholder="180"
+            error={errors.price?.message}
+            {...register('price')}
+          />
+        </div>
+        <Textarea
+          label="Description"
+          rows={3}
+          hint="Optional · shown under the name, up to 500 characters"
+          error={errors.description?.message}
+          {...register('description')}
+        />
+        <ImagePicker
+          label="Photo"
+          hint="Optional · a square-ish photo works best. JPG, PNG or WebP, up to 2 MB."
+          value={image}
+          onChange={setImage}
+          aspect="wide"
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Select
+            label="Spice level"
+            options={SPICE_LABEL.map((label, i) => ({ value: String(i), label }))}
+            {...register('spiceLevel')}
+          />
+          <Input
+            label="Prep time"
+            inputMode="numeric"
+            trailing="min"
+            hint="Optional · helps the kitchen"
+            error={errors.prepTimeMins?.message}
+            {...register('prepTimeMins')}
+          />
+        </div>
+        <fieldset className="flex flex-col gap-3 rounded-xl border border-line p-4">
+          <legend className="px-1 text-sm font-medium text-ink">Options</legend>
+          <Switch
+            checked={isVeg}
+            onCheckedChange={flag('isVeg')}
+            label="Vegetarian"
+            description="Shows the green mark; off shows the red non-veg mark."
+          />
+          <Switch
+            checked={isAvailable}
+            onCheckedChange={flag('isAvailable')}
+            label="Available"
+            description="Off marks it sold out: guests see it but can’t order it."
+          />
+          <Switch
+            checked={isFeatured}
+            onCheckedChange={flag('isFeatured')}
+            label="Featured"
+            description="Highlighted on the menu."
+          />
+        </fieldset>
+      </form>
+    </Drawer>
+  );
+}

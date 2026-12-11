@@ -69,11 +69,5 @@ export function tenantRootProps(theme: TenantTheme): {
   };
 }
 
-/** "₹180" — prices are stored in paise. */
-export function formatPrice(paise: number, currency = 'INR'): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: paise % 100 === 0 ? 0 : 2,
-  }).format(paise / 100);
-}
+/** Prices are in paise; shared with the dashboards. */
+export { formatPrice } from '@/lib/format';

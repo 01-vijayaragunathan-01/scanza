@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 17
+**Current prompt:** 18
 **Last updated:** 2026-12-11
 
 ---
@@ -29,7 +29,7 @@
 - [x] Prompt 14 — Auth pages & dashboard shell
 - [x] Prompt 15 — Super Admin / Admin / Sales screens
 - [x] Prompt 16 — "Add Website" wizard with live theme customizer
-- [ ] Prompt 17 — Restaurant dashboard: menu, tables, staff
+- [x] Prompt 17 — Restaurant dashboard: menu, tables, staff
 - [ ] Prompt 18 — Tenant public site (customer QR ordering)
 - [ ] Prompt 19 — Waiter app, Kitchen Display & live order board
 
@@ -538,6 +538,50 @@
   serves "Edit theme & details" from the restaurants list; owners/staff are managed in Prompt 17, so edit mode has no
   Owner step; tenant UI uses its own `TenantButton` (shine from the theme's `button.shine`), dashboards keep
   `<Button>`; preview shows a sample menu, labelled "sample menu", never real data; the preview is a picture (inert).
+
+### Prompt 17 — Restaurant dashboard: menu, tables, staff — 2026-12-11
+- API: new `GET /restaurants/:rid/analytics/summary?range=` (it was in the Part 7 API map but not built yet; the
+  Overview needs it). Files: `apps/api/src/modules/analytics/*`, `src/routes.ts`, `test/analytics.test.ts`;
+  shared `schemas/analytics.ts` + `RestaurantAnalyticsDto` / `TopDishDto` in `types.ts`. No schema change.
+- Web, new: `src/app/(restaurant)/r/[restaurantId]/{menu,tables,staff,settings}/page.tsx`;
+  `src/components/restaurant/{RestaurantOverview, SortableList, RangePicker}.tsx, orderLabels.ts`,
+  `menu/{MenuManager, CategoryPanel, DishDrawer}.tsx`, `tables/{TablesManager, TableForms, BillModal}.tsx`,
+  `staff/{StaffManager, StaffModal, WaiterPerformance}.tsx`; `src/lib/uploads.ts`.
+- Web, changed: `r/[restaurantId]/page.tsx` (real Overview), `lib/server-session.ts` (`restaurantSection`),
+  `lib/format.ts` (`formatPrice` moved here, `plural` irregular form), `components/tenant/theme.ts` (re-export),
+  `components/dashboard/ComingSoon.tsx` (`PageHeader actions`), `RestaurantWizard.tsx` (upload helper moved to
+  `lib/uploads.ts`; "Save & publish" only with `restaurant.suspend`), `app/globals.css` (bill print rule).
+  Docs: RENZA.md (Prompt 17 notes), apps/api and apps/web READMEs.
+- How to test (`npm run dev`; sign in as an owner, or as the super admin and open a restaurant from Restaurants →
+  ⋯ → Open dashboard, i.e. http://app.localhost:3000/r/{id}):
+  1. Overview: four tiles (orders, revenue, tables occupied, in progress) with Today / 7 days / 30 days, top dishes
+     and today's orders. Change an order's status elsewhere: the feed updates without a reload ("Live" badge).
+  2. Menu: add a category, add a dish (price like 99.50, optional photo ≤ 2 MB), flip "Available" (sold out),
+     filter veg / sold out, search. Pick a category and drag a dish by its grip (or focus the grip and use the
+     arrow keys); drag categories the same way. Delete a category that still has dishes → told to move them first.
+  3. Tables & QR: "Add several" (T1…T10; existing ones skipped), edit, ⋯ → Download QR (PNG), New QR code
+     (confirm), select some tables → "QR sheet (PDF)". A table with an open session shows Occupied; "Close & bill"
+     (owner/manager/waiter) refuses while orders are in progress, otherwise shows the bill → Print bill prints
+     only the bill.
+  4. Staff: add a manager / waiter / chef (temporary password shown once), edit, deactivate, "Show deactivated".
+     Waiter performance cards change with the range.
+  5. Settings (owner): edit details, ordering mode, branding and theme with the live preview; Save changes.
+- Verified: typecheck, lint, prettier, 136/136 tests (4 new analytics tests), `next build` (restaurant pages
+  200–242 kB first load; landing still 124 kB). Browser pane, signed in as a throwaway owner
+  (`e2e17-*@test.renza.local`, generated test password, local dev host only) on a throwaway `e2e-tandoor`
+  restaurant: overview numbers and the live feed (status change over the socket), sold-out toggle, keyboard
+  reorder (focus kept, announced, saved), dish with photo (₹195.50 → 19550 paise, WebP), bulk tables (skips
+  existing), PNG and PDF downloads, close session refused with an in-progress order then the bill (₹800 + ₹40 GST),
+  print copy in place, staff grouped / add manager / deactivate chef / filter, waiter stats, owner theme save without
+  a publish button, 375 px with no sideways scroll (fixed one overflow on the Overview). All test users, the
+  restaurant, its activity rows, uploads and the password file were deleted afterwards.
+- Not checked in a real browser: an actual mouse drag (keyboard reorder and the drop handler share the same
+  commit path), the printed page itself, two owners editing at once.
+- Note: the browser pane had lost the earlier Super Admin sign-in when it reopened, so you'll need to sign in
+  again there.
+- Decisions: no drag-and-drop dependency (native DnD + keyboard + menu items); dishes reorder per category only;
+  revenue on the Overview includes open orders and tax; QR thumbnails use `qr.svg?v={qrToken}` so a new code
+  shows at once.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

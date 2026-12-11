@@ -230,6 +230,15 @@ server {
 - Clients behind one NAT share an IP and land on the same instance — fine. If you need cookie-based stickiness instead,
   use `hash $cookie_io consistent;` or force `transports: ['websocket']` on the client.
 
+## Analytics (Prompt 17)
+
+- `GET /restaurants/:rid/analytics/summary?range=today|7d|30d` — the restaurant Overview. Owners and managers of
+  the restaurant plus Super Admins / Admins (`requireRestaurantRole('OWNER','MANAGER')`); waiters and chefs get 403.
+- Ranges are IST calendar days (same `rangeStart` as staff stats). `orders` / `revenuePaise` count the range's
+  non-cancelled orders, including ones still in progress (revenue = totals incl. tax); `cancelledOrders` separately.
+  `activeOrders` (PLACED…READY) and `tables {total, occupied}` (active tables / open sessions) are "right now".
+  `topDishes`: top 5 by quantity, then revenue (`TOP_DISHES_LIMIT`). Read-only, no ActivityLog.
+
 ## Tests
 
 `npm test` (vitest + supertest) runs against the database in `.env.test` if present, else `.env`.

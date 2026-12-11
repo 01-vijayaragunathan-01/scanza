@@ -13,6 +13,7 @@ export * from './schemas/staff';
 export * from './schemas/menu';
 export * from './schemas/tables';
 export * from './schemas/orders';
+export * from './schemas/analytics';
 export * from './orders';
 export * from './realtime';
 export * from './schemas/realtime';

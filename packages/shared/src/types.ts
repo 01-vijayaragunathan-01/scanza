@@ -314,3 +314,33 @@ export type BillSummaryDto = {
 };
 
 export type CallWaiterResult = { tableLabel: string; calledAt: string };
+
+// ---------- analytics (Prompt 17) ----------
+
+export type TopDishDto = {
+  dishId: string;
+  name: string;
+  /** Units ordered in the range (cancelled orders excluded). */
+  quantity: number;
+  revenuePaise: number;
+};
+
+/** GET /restaurants/:rid/analytics/summary — the restaurant Overview. */
+export type RestaurantAnalyticsDto = {
+  range: 'today' | '7d' | '30d';
+  /** Range start (00:00 IST) and now, ISO. */
+  from: string;
+  to: string;
+  /** Orders placed in the range, cancelled ones excluded (in-progress orders count). */
+  orders: number;
+  cancelledOrders: number;
+  /** Total of those orders incl. tax, in paise. */
+  revenuePaise: number;
+  avgOrderPaise: number | null;
+  /** Right now, regardless of range: orders not yet served (PLACED…READY). */
+  activeOrders: number;
+  /** Right now: active tables and how many have an open session. */
+  tables: { total: number; occupied: number };
+  topDishes: TopDishDto[];
+  generatedAt: string;
+};

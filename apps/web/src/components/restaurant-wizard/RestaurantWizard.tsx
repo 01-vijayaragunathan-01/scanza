@@ -6,6 +6,7 @@ import { FormProvider, useForm, useWatch, type FieldErrors, type Resolver } from
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, ArrowRight, Check, Monitor, Smartphone } from 'lucide-react';
 import {
+  Permission,
   slugify,
   type CreateRestaurantInput,
   type CreateRestaurantResult,
@@ -14,15 +15,16 @@ import {
   type TenantTheme,
   type ThemeUpdateResult,
   type UpdateRestaurantInput,
-  type UploadedImageDto,
 } from '@renza/shared';
 import { takeLeadPrefill } from '@/components/platform/leadPrefill';
 import { TenantPreview, type PreviewDevice } from '@/components/tenant/TenantPreview';
 import { Button } from '@/components/ui/Button';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
 import { ApiError, apiGet, apiPatch, apiPost } from '@/lib/api';
+import { usePermission } from '@/lib/auth';
 import { cn } from '@/lib/cn';
 import { toast } from '@/lib/toast';
+import { uploadImage } from '@/lib/uploads';
 import {
   createDefaults,
   createWizardSchema,
@@ -63,16 +65,6 @@ function themeWithImages(
 }
 const uploadedUrl = (img: ImageValue) => (img.kind === 'url' ? img.url : undefined);
 
-async function uploadImage(restaurantId: string, file: File): Promise<string> {
-  const body = new FormData();
-  body.append('file', file);
-  const res = await apiPost<UploadedImageDto>('/uploads/image', body, {
-    params: { restaurantId },
-    timeout: 60_000,
-  });
-  return res.url;
-}
-
 /**
  * Add Website wizard (RENZA.md Prompt 16), also used to edit a restaurant. Five steps when creating (Basics,
  * Ordering, Branding, Theme, Owner), four when editing. Logo and hero image upload after the restaurant exists.
@@ -89,6 +81,8 @@ export function RestaurantWizard({
   const router = useRouter();
   const confirm = useConfirm();
   const steps = stepsFor(mode);
+  // Publishing a draft is PATCH /status (restaurant.suspend): the Renza team only, not owners.
+  const canPublish = usePermission(Permission.RESTAURANT_SUSPEND);
   const [baseline, setBaseline] = useState(initialRestaurant);
 
   const form = useForm<WizardValues>({
@@ -551,7 +545,7 @@ export function RestaurantWizard({
             <div className="flex flex-wrap gap-2">
               {mode === 'edit' && (
                 <>
-                  {baseline?.status === 'DRAFT' && last && (
+                  {baseline?.status === 'DRAFT' && last && canPublish && (
                     <Button
                       variant="outline"
                       loading={saving === 'publish'}

@@ -40,8 +40,8 @@ export function formatRelative(iso: string | Date, now = Date.now()): string {
 export const formatNumber = (n: number) => n.toLocaleString('en-IN');
 
 /** "1 admin", "3 admins" (regular English plurals only). */
-export const plural = (n: number, word: string) =>
-  `${formatNumber(n)} ${word}${n === 1 ? '' : 's'}`;
+export const plural = (n: number, word: string, pluralWord = `${word}s`) =>
+  `${formatNumber(n)} ${n === 1 ? word : pluralWord}`;
 
 /**
  * A YYYY-MM-DD from an <input type="date"> as the UTC instant of that IST day's start (or end), for API filters.
@@ -54,3 +54,12 @@ export function istDayBound(day: string, edge: 'start' | 'end'): string {
 /** Today's IST date as YYYY-MM-DD (for date input max values). */
 export const todayIst = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: IST }).format(new Date());
+
+/** "₹180" — prices are stored in paise. */
+export function formatPrice(paise: number, currency = 'INR'): string {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: paise % 100 === 0 ? 0 : 2,
+  }).format(paise / 100);
+}

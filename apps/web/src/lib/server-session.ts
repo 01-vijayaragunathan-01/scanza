@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { can, type AuthMe, type Permission } from '@renza/shared';
+import { canSee, restaurantAccess, restaurantNav } from '@/components/dashboard/nav';
 import { PATH_HEADER, withNext } from './session';
 
 /**
@@ -97,4 +98,16 @@ export async function getRestaurantName(restaurantId: string): Promise<string> {
 export async function requirePlatformPermission(permission: Permission): Promise<boolean> {
   const me = await requireUser();
   return can(me.platformRole, permission);
+}
+
+/**
+ * For /r/[restaurantId]/<segment> pages: 404 for people outside the restaurant (ids can't be probed);
+ * `allowed` false means a member without permission for this section (render <NoAccess />).
+ */
+export async function restaurantSection(restaurantId: string, segment: string) {
+  const me = await requireUser();
+  const access = restaurantAccess(me, restaurantId);
+  const item = restaurantNav.find((i) => i.segment === segment);
+  if (!access || !item) notFound();
+  return { me, access, item, allowed: canSee(item, access.roles) };
 }
