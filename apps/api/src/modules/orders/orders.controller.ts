@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { ok } from '../../utils/response';
 import type {
+  AssignWaiterInput,
   CreatePublicOrderInput,
   CreateStaffOrderInput,
   ListOrdersQuery,
@@ -33,6 +34,9 @@ export async function updateStatus(req: Request, res: Response) {
     res,
     await service.updateOrderStatus(req, rid(req), id(req), req.body as UpdateOrderStatusInput),
   );
+}
+export async function assignWaiter(req: Request, res: Response) {
+  ok(res, await service.assignWaiter(req, rid(req), id(req), req.body as AssignWaiterInput));
 }
 export async function updateItemStatus(req: Request, res: Response) {
   const { status } = req.body as UpdateOrderItemStatusInput;

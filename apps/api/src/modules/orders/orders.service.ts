@@ -31,6 +31,7 @@ import { dateOnly, istDateString } from '../../utils/time';
 import { getPublicRestaurant } from '../restaurants/restaurants.service';
 import { lockTableSessions, openSessionTx } from '../tables/tables.service';
 import type {
+  AssignWaiterInput,
   CreatePublicOrderInput,
   CreateStaffOrderInput,
   ListOrdersQuery,
@@ -432,6 +433,68 @@ export async function updateOrderStatus(
         entityId: id,
         restaurantId,
         meta: { from, to, ...(input.reason ? { reason: input.reason } : {}) },
+      },
+      tx,
+    );
+    return tx.order.findUniqueOrThrow({ where: { id }, select: orderSelect });
+  });
+  const dto = toOrderDto(order);
+  emitOrderUpdated({ restaurantId, order: dto });
+  return dto;
+}
+
+/**
+ * Manager board: hand an active order to another waiter (or unassign it). Only active WAITER members of this
+ * restaurant can be given orders; finished orders keep who served them.
+ */
+export async function assignWaiter(
+  req: Request,
+  restaurantId: string,
+  id: string,
+  { waiterId }: AssignWaiterInput,
+) {
+  const current = await prisma.order.findFirst({
+    where: { id, restaurantId },
+    select: { status: true, waiterId: true },
+  });
+  if (!current) throw AppError.notFound('Order not found');
+  if (!(ACTIVE_ORDER_STATUSES as readonly OrderStatus[]).includes(current.status)) {
+    throw AppError.conflict(`Only active orders can be reassigned (this one is ${current.status})`);
+  }
+  if (waiterId) {
+    const member = await prisma.restaurantMember.findFirst({
+      where: {
+        restaurantId,
+        userId: waiterId,
+        role: 'WAITER',
+        isActive: true,
+        user: { isActive: true },
+      },
+      select: { id: true },
+    });
+    if (!member) {
+      throw new AppError(422, 'INVALID_WAITER', 'Pick an active waiter of this restaurant');
+    }
+  }
+  if (current.waiterId === waiterId) return getOrder(restaurantId, id);
+
+  const order = await prisma.$transaction(async (tx) => {
+    const res = await tx.order.updateMany({
+      where: { id, restaurantId, status: current.status, waiterId: current.waiterId },
+      data: { waiterId },
+    });
+    if (res.count === 0)
+      throw AppError.conflict(
+        'This order was just updated by someone else. Refresh and try again.',
+      );
+    await logActivity(
+      req,
+      {
+        action: 'order.reassign',
+        entityType: 'Order',
+        entityId: id,
+        restaurantId,
+        meta: { from: current.waiterId, to: waiterId },
       },
       tx,
     );

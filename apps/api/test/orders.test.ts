@@ -349,6 +349,43 @@ describe('order lifecycle', () => {
     expect((await setStatus(owner, o.id, 'ACCEPTED')).status).toBe(409);
   });
 
+  it('managers reassign active orders to an active waiter of the restaurant', async () => {
+    const { order: o } = await newOrder('L9');
+    const assign = (c: string, waiter: string | null, id = o.id) =>
+      request(app)
+        .patch(S(`/orders/${id}/waiter`))
+        .set('Cookie', c)
+        .send({ waiterId: waiter });
+    expect((await assign(waiter, waiterId)).status).toBe(403);
+    expect((await assign(chef, waiterId)).status).toBe(403);
+    expect((await assign(admin, waiterId)).status).toBe(403);
+    expect((await assign(managerB, waiterId)).status).toBe(403);
+
+    const res = await assign(manager, waiterId);
+    expect(res.status).toBe(200);
+    expect(res.body.data.waiter.id).toBe(waiterId);
+    // Not a waiter here / deactivated / unknown → 422
+    const otherWaiter = await createTestUser({ name: 'B waiter' });
+    await addMember(otherWaiter.id, bId, 'WAITER');
+    expect((await assign(manager, otherWaiter.id)).body.error.code).toBe('INVALID_WAITER');
+    const gone = await member(R.id, 'WAITER');
+    await prisma.restaurantMember.updateMany({
+      where: { userId: gone.id, restaurantId: R.id },
+      data: { isActive: false },
+    });
+    expect((await assign(owner, gone.id)).status).toBe(422);
+    expect((await assign(owner, 'nope')).status).toBe(422);
+    // Unassign; same value again is a no-op (no extra log)
+    expect((await assign(owner, null)).body.data.waiter).toBeNull();
+    expect((await assign(owner, null)).status).toBe(200);
+    expect(
+      await prisma.activityLog.count({ where: { action: 'order.reassign', entityId: o.id } }),
+    ).toBe(2);
+    // Finished orders keep their waiter
+    await setStatus(owner, o.id, 'CANCELLED', 'Changed mind');
+    expect((await assign(owner, waiterId)).status).toBe(409);
+  });
+
   it('two simultaneous updates: one wins, one gets 409', async () => {
     const { order: o } = await newOrder('L3');
     const [a, b] = await Promise.all([

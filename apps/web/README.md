@@ -114,6 +114,22 @@ Pages check the permission on the server (`requirePlatformPermission` in `lib/se
 - `PageHeader` takes `actions`; `formatPrice` moved to `lib/format.ts` (tenant `theme.ts` re-exports it);
   `plural(n, word, pluralWord?)` handles irregular plurals.
 
+## Live screens — `src/components/restaurant/live` (Prompt 19)
+
+- `useLiveOrders(rid, onChange)`: active orders (`['r', rid, 'orders', 'live']`), joined to the restaurant room;
+  `order:created/updated` upsert (stale `updatedAt` ignored, finished orders dropped), `orderItem:updated` patches
+  the item, a reconnect refetches. `onChange` gets `{ order, previous, isNew }` for toasts and alerts.
+  `useTableCalls` keeps "Call waiter" alerts for 3 minutes. `alerts.ts`: Web Audio tones + vibration, sound only
+  after a tap ("Enable sound", remembered in localStorage).
+- **Waiter** `/waiter` (`WaiterTables`): tables as Free / Occupied / Needs attention (calling, ready or waiting
+  orders); a table's drawer shows its orders (Mark served) and "Take order" → `OrderPicker` (hidden in Customer-only
+  mode). `/waiter/orders` (`WaiterOrders`): Mine / All, ready first; my orders turning READY → toast + sound + buzz.
+- **Kitchen** `/kitchen` (`KitchenBoard`): dark board, New / Preparing / Ready (one column at a time on phones), tap
+  an item to move it on, Start all / All ready, elapsed badge amber > 10 min and red > 20 min, `SoldOutDrawer`,
+  full screen, live indicator.
+- **Live board** `/orders` (`LiveBoard`): filters (search, status, source, waiter), Accept / Mark served / Cancel
+  (reason) / Assign, and "Waiters today" (active, served, taken, last served).
+
 ## Add Website wizard — `src/components/restaurant-wizard`, `src/components/tenant`
 
 - Routes: `/dashboard/restaurants/new` (`RESTAURANT_CREATE_DELETE`; `?lead={id}` pre-fills from a lead) and

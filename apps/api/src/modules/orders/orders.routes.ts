@@ -9,6 +9,7 @@ import { asyncHandler } from '../../utils/asyncHandler';
 import { fail } from '../../utils/response';
 import * as ctrl from './orders.controller';
 import {
+  assignWaiterSchema,
   createPublicOrderSchema,
   createStaffOrderSchema,
   listOrdersQuerySchema,
@@ -53,6 +54,14 @@ ordersRoutes.patch(
   requirePermission(Permission.ORDER_VIEW),
   validate({ body: updateOrderStatusSchema }),
   asyncHandler(ctrl.updateStatus),
+);
+
+ordersRoutes.patch(
+  '/:id/waiter',
+  ...item,
+  requirePermission(Permission.ORDER_REASSIGN),
+  validate({ body: assignWaiterSchema }),
+  asyncHandler(ctrl.assignWaiter),
 );
 
 /** /restaurants/:rid/order-items/:id/status (kitchen) */

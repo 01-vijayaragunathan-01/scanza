@@ -153,6 +153,9 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
   items READY; SERVED sets `servedAt`/`servedById` (waiter stats); CANCELLED needs a reason.
 - **Kitchen** `PATCH /order-items/:id/status` (`orderItem.status`: OWNER, MANAGER, CHEF): PENDING → PREPARING → READY
   (or PENDING → READY), only while the order is ACCEPTED/PREPARING; drives the order to PREPARING / READY.
+- **Reassign** `PATCH /orders/:id/waiter { waiterId | null }` (`order.reassign`: OWNER, MANAGER; Prompt 19): active
+  orders only (409), the waiter must be an active WAITER of the restaurant (422 `INVALID_WAITER`), same value = no-op.
+  Logs `order.reassign` `{ from, to }` and emits `order:updated`.
 - **Close** `POST /tables/:id/close-session` (OWNER, MANAGER, WAITER): 409 while orders are PLACED…READY; SERVED →
   COMPLETED, session closed, returns the bill (`orders`, `cancelledCount`, `totals` without cancelled orders).
 - **Lists** `GET /orders` filters: status, source, waiterId, tableId, sessionId, date (IST day), from/to, `active=true`,

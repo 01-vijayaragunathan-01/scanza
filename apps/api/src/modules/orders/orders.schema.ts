@@ -1,4 +1,5 @@
 export {
+  assignWaiterSchema,
   createPublicOrderSchema,
   createStaffOrderSchema,
   listOrdersQuerySchema,
@@ -12,6 +13,7 @@ export {
   updateOrderStatusSchema,
 } from '@renza/shared';
 export type {
+  AssignWaiterInput,
   CreatePublicOrderInput,
   CreateStaffOrderInput,
   ListOrdersQuery,

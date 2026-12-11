@@ -253,6 +253,7 @@ Contract (event names, payloads, room names, acks) lives in `packages/shared/src
 | Update item status (preparing/ready) | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ |
 | Mark served | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ |
 | Cancel order | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Reassign waiter (live board) | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | Waiter performance reports | ✅ | ✅ | ❌ | ✅ | ✅ | own | ❌ |
 
 \* only if restaurant `orderingMode` is `WAITER_ONLY` or `BOTH`.
@@ -489,7 +490,7 @@ model Lead {
 | Staff | `GET/POST /restaurants/:rid/staff`, `PATCH/DELETE /restaurants/:rid/staff/:memberId`, `GET /restaurants/:rid/staff/:memberId/stats` |
 | Menu | `GET/POST /restaurants/:rid/categories`, `PATCH/DELETE …/:id`, `PATCH …/reorder`; same for `/dishes`, plus `PATCH /dishes/:id/availability` |
 | Tables | `GET/POST /restaurants/:rid/tables`, `POST …/bulk`, `PATCH/DELETE …/:id`, `POST …/:id/regenerate-qr`, `GET …/:id/qr.png`, `GET …/:id/qr.svg`, `GET /restaurants/:rid/tables/qr-sheet.pdf?ids=` |
-| Orders (staff) | `GET /restaurants/:rid/orders?status=&source=&waiterId=&tableId=&sessionId=&date=&from=&to=&active=&sort=`, `GET …/orders/:id`, `POST /restaurants/:rid/orders` (waiter), `PATCH …/orders/:id/status`, `PATCH …/order-items/:id/status`, `POST …/tables/:id/close-session` |
+| Orders (staff) | `GET /restaurants/:rid/orders?status=&source=&waiterId=&tableId=&sessionId=&date=&from=&to=&active=&sort=`, `GET …/orders/:id`, `POST /restaurants/:rid/orders` (waiter), `PATCH …/orders/:id/status`, `PATCH …/order-items/:id/status`, `PATCH …/orders/:id/waiter` (reassign; `{ waiterId \| null }`), `POST …/tables/:id/close-session` |
 | Public (no auth) | `GET /public/restaurants/:slug`, `GET /public/restaurants/:slug/menu`, `GET /public/tables/:qrToken`, `POST /public/tables/:qrToken/orders`, `GET /public/sessions/:id/orders?qrToken=`, `POST /public/tables/:qrToken/call-waiter` |
 | Uploads | `POST /uploads/image?restaurantId=` (multipart field `file`; OWNER, MANAGER, admins; max 2 MB, jpg/png/webp → webp, max 1200 px) |
 | Analytics | `GET /restaurants/:rid/analytics/summary?range=today|7d|30d` |
@@ -882,6 +883,14 @@ All screens subscribe to socket rooms and update TanStack Query caches; show a t
 ---
 
 ### Phase D — Hardening & deployment
+
+> Built (Prompt 19): `/r/[id]/waiter` (tables), `/r/[id]/waiter/orders` (my orders), `/r/[id]/kitchen`,
+> `/r/[id]/orders` (live board) + `components/restaurant/live/*`. All share `useLiveOrders` (active orders in
+> TanStack Query, updated from `order:created/updated` and `orderItem:updated`, refetch on reconnect).
+> Sounds are Web Audio tones (no files), on only after a tap on "Enable sound" (remembered per device).
+> Kitchen columns: New = PLACED + ACCEPTED (PLACED waits for a manager), Preparing, Ready. A waiter's "My
+> orders" = orders assigned to them plus QR orders with no waiter. New permission `order.reassign` (Owner,
+> Manager) for `PATCH /restaurants/:rid/orders/:id/waiter` (active orders, active waiters of the restaurant).
 
 **Prompt 20 — Testing, security & performance pass**
 ```

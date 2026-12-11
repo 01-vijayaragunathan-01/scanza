@@ -37,6 +37,8 @@ export const Permission = {
   ORDER_MARK_SERVED: 'order.markServed',
   /** Cancel order */
   ORDER_CANCEL: 'order.cancel',
+  /** Reassign an active order to another waiter (live order board, Prompt 19) */
+  ORDER_REASSIGN: 'order.reassign',
   /** Waiter performance reports (WAITER: own stats only) */
   REPORTS_WAITER: 'reports.waiter',
 } as const;
@@ -67,6 +69,7 @@ export const PERMISSIONS: Record<Permission, readonly Role[]> = {
   [Permission.ORDER_ITEM_STATUS]: [OW, MG, CH],
   [Permission.ORDER_MARK_SERVED]: [OW, MG, WT],
   [Permission.ORDER_CANCEL]: [OW, MG],
+  [Permission.ORDER_REASSIGN]: [OW, MG],
   [Permission.REPORTS_WAITER]: [SA, AD, OW, MG, WT],
 };
 

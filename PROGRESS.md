@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 19
+**Current prompt:** 20
 **Last updated:** 2026-12-11
 
 ---
@@ -31,7 +31,7 @@
 - [x] Prompt 16 — "Add Website" wizard with live theme customizer
 - [x] Prompt 17 — Restaurant dashboard: menu, tables, staff
 - [x] Prompt 18 — Tenant public site (customer QR ordering)
-- [ ] Prompt 19 — Waiter app, Kitchen Display & live order board
+- [x] Prompt 19 — Waiter app, Kitchen Display & live order board
 
 ## Phase D — Hardening & deployment
 - [ ] Prompt 20 — Testing, security & performance pass
@@ -617,6 +617,29 @@
 - Not checked: real phone on slow 3G (only the server-rendered HTML and lazy images, no throttled run), dish
   photos on the live site (test dishes had none; `next/image` lazy-loads by default), two phones on one table
   sharing a cart (each tab has its own cart; the orders page shows the whole table's orders).
+
+### Prompt 19 — Waiter app, Kitchen Display & live order board — 2026-12-11
+- New (web): `app/(restaurant)/r/[restaurantId]/{waiter, waiter/orders, kitchen, orders}/page.tsx`;
+  `components/restaurant/live/{useLiveOrders, useWaiterLive, alerts}.ts`, `{LiveBits, OrderCard, OrderPicker,
+  WaiterTables, WaiterOrders, KitchenBoard, LiveBoard, SoldOutDrawer}.tsx`.
+- New (API): `PATCH /restaurants/:rid/orders/:id/waiter` (reassign) with permission `order.reassign` (Owner,
+  Manager), `assignWaiterSchema` in shared, error `INVALID_WAITER`, ActivityLog `order.reassign`, `order:updated`
+  emit; test added. No schema changes.
+- How to test (`npm run dev`; a restaurant with dishes, tables, a waiter and a chef):
+  1. Owner/manager → Live orders. Open the restaurant's QR link (Tables & QR → ⋯ → Open customer page) in another
+     tab and place an order: it appears at once with a toast. Accept it, Assign a waiter, try Cancel (reason).
+  2. Chef → Kitchen. Tap "Enable sound". Tap items: To do → Cooking → Ready; the card moves New → Preparing →
+     Ready. Waiting badges turn amber after 10 min, red after 20. Sold out → switch a dish off. Try full screen.
+  3. Waiter (phone width) → Tables: take an order for a free table (picker → Place order). Call waiter from the
+     customer page: the table shows a bell with a toast. My orders: when the chef finishes your order you get a
+     toast + sound + buzz, the card is highlighted on top → Mark served.
+  4. Set ordering mode to Customer only: "Take order" disappears.
+- Verified: typecheck, lint, prettier, 137/137 tests, `next build` (waiter 224 kB, kitchen 208 kB, board 209 kB
+  first load). Browser pane at 375 px and desktop with throwaway `e2e-live` data (owner, 2 waiters, chef): live
+  arrival + toasts, accept, assign, item taps driving the order, chef blocked from accepting (403), table call bell,
+  waiter order with 5% tax total, ready alert, mark served, sold-out switch, amber/red badges. Test data deleted.
+- Notes: fixes made during testing: kitchen item names wrap (the shared Button is `nowrap`), no duplicate toast for
+  a waiter's own new order, vibration only after the first tap (browsers block it before).
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

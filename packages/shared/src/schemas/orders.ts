@@ -39,6 +39,10 @@ export const updateOrderStatusSchema = z
   });
 export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>;
 
+/** PATCH …/orders/:id/waiter — null takes the order off everyone's list (back to "unassigned"). */
+export const assignWaiterSchema = z.object({ waiterId: id.nullable() });
+export type AssignWaiterInput = z.infer<typeof assignWaiterSchema>;
+
 export const updateOrderItemStatusSchema = z.object({ status: z.enum(OrderItemStatus) });
 export type UpdateOrderItemStatusInput = z.infer<typeof updateOrderItemStatusSchema>;
 
