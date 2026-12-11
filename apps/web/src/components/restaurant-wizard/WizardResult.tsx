@@ -1,10 +1,15 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, ExternalLink, LayoutDashboard, QrCode } from 'lucide-react';
-import type { CreateRestaurantResult } from '@renza/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, ExternalLink, LayoutDashboard, QrCode, Rocket } from 'lucide-react';
+import { Permission, type CreateRestaurantResult } from '@renza/shared';
 import { CopyField } from '@/components/platform/CopyField';
 import { Button } from '@/components/ui/Button';
+import { apiPatch } from '@/lib/api';
+import { usePermission } from '@/lib/auth';
+import { toast } from '@/lib/toast';
 
 /** After "Save as draft" / "Publish": the owner's sign-in details (shown once) and where the site lives. */
 export function WizardResult({
@@ -17,7 +22,21 @@ export function WizardResult({
   onAddAnother: () => void;
 }) {
   const r = result.restaurant;
-  const live = r.status === 'ACTIVE';
+  const qc = useQueryClient();
+  // Publishing a draft is PATCH /status (restaurant.suspend): the Renza team, not owners.
+  const canPublish = usePermission(Permission.RESTAURANT_SUSPEND);
+  const [published, setPublished] = useState(false);
+  const live = r.status === 'ACTIVE' || published;
+  const publish = useMutation({
+    mutationFn: () => apiPatch(`/restaurants/${r.id}/status`, { status: 'ACTIVE' }),
+    onSuccess: () => {
+      setPublished(true);
+      toast.success(`${r.name} is live`);
+      void qc.invalidateQueries({ queryKey: ['platform'] });
+      void qc.invalidateQueries({ queryKey: ['restaurants'] });
+    },
+    onError: (err) => toast.error(err),
+  });
   return (
     <section
       aria-labelledby="result-title"
@@ -30,7 +49,9 @@ export function WizardResult({
       <p className="mt-1 text-sm text-muted">
         {live
           ? 'Guests can open the site now. Add tables to get QR codes.'
-          : 'Only the team can see it until you publish it from the restaurants list.'}
+          : canPublish
+            ? 'The site opens to guests once you publish it. Until then its address shows “Opening soon”.'
+            : 'The site opens to guests once the Renza team publishes it.'}
       </p>
 
       {uploadFailed.length > 0 && (
@@ -67,11 +88,23 @@ export function WizardResult({
       </div>
 
       <div className="mt-8 flex flex-wrap gap-2">
-        <Button asChild leftIcon={<ExternalLink />}>
-          <a href={r.siteUrl} target="_blank" rel="noopener noreferrer">
-            Open site<span className="sr-only"> (new tab)</span>
-          </a>
-        </Button>
+        {live ? (
+          <Button asChild leftIcon={<ExternalLink />}>
+            <a href={r.siteUrl} target="_blank" rel="noopener noreferrer">
+              Open site<span className="sr-only"> (new tab)</span>
+            </a>
+          </Button>
+        ) : (
+          canPublish && (
+            <Button
+              leftIcon={<Rocket />}
+              loading={publish.isPending}
+              onClick={() => publish.mutate()}
+            >
+              Publish now
+            </Button>
+          )
+        )}
         <Button asChild variant="outline" leftIcon={<LayoutDashboard />}>
           <Link href={`/r/${r.id}`}>Restaurant dashboard</Link>
         </Button>

@@ -19,6 +19,9 @@ to the browser and would never see cookies set by `localhost:4000`. The API's `C
 Copy `.env.example` to `.env`.
 
 - `npm run typecheck -w @renza/web` · `npm run lint -w @renza/web`
+- `npm run dev` uses **Turbopack** (`next dev --turbopack`): pages compile several times faster on first visit and
+  edits rebuild less. `next build` still uses webpack. The first visit to a page in dev always compiles it once;
+  production builds don't.
 - `next build` uses the same `.next` folder as `next dev`: **stop dev before building**, and delete `apps/web/.next`
   afterwards (a production build left there breaks the dev server).
 

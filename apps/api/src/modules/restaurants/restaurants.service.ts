@@ -9,7 +9,7 @@ import {
   type SlugCheckResult,
   type ThemeUpdateResult,
 } from '@renza/shared';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, RestaurantStatus } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import type { Request } from 'express';
 import { BCRYPT_COST } from '../../config/auth';
@@ -430,6 +430,16 @@ export async function deleteRestaurant(req: Request, id: string, query: DeleteRe
 
 // ---------- public ----------
 
+/** Drafts aren't open yet (404 RESTAURANT_NOT_PUBLISHED); suspended sites are paused (404 RESTAURANT_UNAVAILABLE). */
+function assertPublic(status: RestaurantStatus) {
+  if (status === 'DRAFT') {
+    throw new AppError(404, 'RESTAURANT_NOT_PUBLISHED', 'This restaurant’s website isn’t open yet');
+  }
+  if (status !== 'ACTIVE') {
+    throw new AppError(404, 'RESTAURANT_UNAVAILABLE', 'This restaurant is temporarily unavailable');
+  }
+}
+
 /** Id of a restaurant whose public site is live (same 404 rules as getPublicRestaurant). */
 export async function publicRestaurantId(slug: string): Promise<string> {
   const r = await prisma.restaurant.findUnique({
@@ -437,13 +447,12 @@ export async function publicRestaurantId(slug: string): Promise<string> {
     select: { id: true, status: true, deletedAt: true },
   });
   if (!r || r.deletedAt) throw AppError.notFound('Restaurant not found');
-  if (r.status !== 'ACTIVE') {
-    throw new AppError(404, 'RESTAURANT_UNAVAILABLE', 'This restaurant is temporarily unavailable');
-  }
+  assertPublic(r.status);
   return r.id;
 }
 
-/** Public info for the tenant site. 404 NOT_FOUND if unknown, 404 RESTAURANT_UNAVAILABLE if not ACTIVE. */
+/** Public info for the tenant site. 404 NOT_FOUND if unknown, 404 RESTAURANT_NOT_PUBLISHED for a draft,
+ * 404 RESTAURANT_UNAVAILABLE when suspended. */
 export async function getPublicRestaurant(slug: string): Promise<PublicRestaurantDto> {
   const r = await prisma.restaurant.findUnique({
     where: { slug },
@@ -462,9 +471,7 @@ export async function getPublicRestaurant(slug: string): Promise<PublicRestauran
     },
   });
   if (!r || r.deletedAt) throw AppError.notFound('Restaurant not found');
-  if (r.status !== 'ACTIVE') {
-    throw new AppError(404, 'RESTAURANT_UNAVAILABLE', 'This restaurant is temporarily unavailable');
-  }
+  assertPublic(r.status);
   return {
     name: r.name,
     slug: r.slug,

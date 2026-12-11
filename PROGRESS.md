@@ -641,6 +641,23 @@
 - Notes: fixes made during testing: kitchen item names wrap (the shared Button is `nowrap`), no duplicate toast for
   a waiter's own new order, vibration only after the first tap (browsers block it before).
 
+### Fix — Draft sites and dev lag — 2026-12-11
+- Problem: after "Save as draft" in Add website, "Open site" showed "Temporarily unavailable" (drafts aren't public,
+  and nothing said so); pages sometimes took 3–7 s.
+- Changed (API): public restaurant/table lookups answer 404 `RESTAURANT_NOT_PUBLISHED` for a DRAFT (SUSPENDED keeps
+  `RESTAURANT_UNAVAILABLE`); `DB_KEEPALIVE_SECONDS` keep-alive in `lib/prisma.ts` (default 240 s in development,
+  off elsewhere; `.env.example` + README). Tests updated.
+- Changed (web): tenant site shows "Opening soon" for drafts; wizard result for a draft explains it and has
+  "Publish now" (Renza team) instead of "Open site"; restaurants list shows draft addresses as "not live yet" with a
+  Publish button instead of a dead link; the cart handles the new code. `npm run dev` uses Turbopack.
+- Lag causes found in the dev log: webpack compiling each page on first visit (3.5–7 s; with Turbopack e.g. the
+  restaurants list 1.5 s instead of 6.2 s) and Neon suspending after ~5 idle minutes (next request +1–2 s).
+  Production builds have no compile step.
+- How to test: open a draft restaurant's address → "Opening soon". Add website → Save as draft → "Publish now" →
+  "is live" + Open site works. Restaurants list: drafts show "not live yet" + Publish.
+- Verified: typecheck, lint, prettier, 137/137 tests, `next build`; browser pane with a throwaway admin and
+  `e2e-draft` / `e2e-wizard` restaurants (deleted afterwards). The real `vijay-hotel` was left as a draft.
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 

@@ -21,6 +21,10 @@ npm run typecheck && npm run lint
 3. **Connection pooling OFF** → copy. Host has no `-pooler`. Put it in `DIRECT_DATABASE_URL`
    (Prisma Migrate needs a direct session connection).
 4. Pick a region close to users. Renza uses **AWS ap-southeast-1 (Singapore)**.
+5. **Idle suspend**: Neon suspends an idle compute after ~5 min and drops its connections (the API logs
+   `Error in PostgreSQL connection: Closed`); the next request then waits 1–2 s. `DB_KEEPALIVE_SECONDS` pings the
+   database to keep it awake: 240 by default in development, off otherwise. On the free plan don't keep production
+   awake 24/7 (it uses more compute hours than included); on a paid plan set it, or turn off autosuspend in Neon.
 
 ### Commands (run from repo root with `-w @renza/api`, or inside apps/api)
 | Script | What it does |
@@ -83,7 +87,8 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
 - `PATCH /:rid/status` (DRAFT/ACTIVE/SUSPENDED) — admins. `DELETE /:rid` — admins, soft (SUSPENDED + deletedAt);
   `?hard=true&confirm=<slug>` — Super Admin only, removes everything except activity logs.
 - `GET /public/restaurants/:slug` — no auth; public fields + theme; `Cache-Control: public, max-age=60, swr=300`.
-  404 `NOT_FOUND` (unknown/deleted) or 404 `RESTAURANT_UNAVAILABLE` (DRAFT/SUSPENDED → "Temporarily unavailable" page).
+  404 `NOT_FOUND` (unknown/deleted) or 404 `RESTAURANT_NOT_PUBLISHED` (DRAFT → "Opening soon" page) or 404 `RESTAURANT_UNAVAILABLE` (SUSPENDED →
+  "Temporarily unavailable" page).
 
 ## Staff (Prompt 7)
 
@@ -139,7 +144,7 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
 
 - **Customer** `POST /public/tables/:qrToken/orders` `{ items:[{dishId, quantity, note?}], customerName?, customerPhone?,
   note? }` — 10/min per IP and 10/min per table QR. Refused: unknown/regenerated QR (404), restaurant not ACTIVE
-  (404 `RESTAURANT_UNAVAILABLE`), disabled table (404 `TABLE_UNAVAILABLE`), `WAITER_ONLY` (403 `ORDERING_DISABLED`),
+  (404 `RESTAURANT_NOT_PUBLISHED` for a draft, `RESTAURANT_UNAVAILABLE` when suspended), disabled table (404 `TABLE_UNAVAILABLE`), `WAITER_ONLY` (403 `ORDERING_DISABLED`),
   any dish sold out / deleted / in a hidden category / from another restaurant (409 `DISH_UNAVAILABLE`, `details.dishIds`).
   Prices come from the DB (client prices are ignored), name + price are snapshotted, tax = round(subtotal ×
   taxPercent / 100). Starts `PLACED`.

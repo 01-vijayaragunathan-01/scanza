@@ -274,10 +274,10 @@ describe('managing a restaurant', () => {
     expect(res.status).toBe(403);
   });
 
-  it('public endpoint: unavailable while DRAFT, public fields + cache headers when ACTIVE, unavailable when SUSPENDED', async () => {
+  it('public endpoint: not published while DRAFT, public fields + cache headers when ACTIVE, unavailable when SUSPENDED', async () => {
     const draft = await request(app).get(`/api/v1/public/restaurants/${slug}`);
     expect(draft.status).toBe(404);
-    expect(draft.body.error.code).toBe('RESTAURANT_UNAVAILABLE');
+    expect(draft.body.error.code).toBe('RESTAURANT_NOT_PUBLISHED');
 
     expect(
       (

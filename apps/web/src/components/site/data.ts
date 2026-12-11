@@ -15,7 +15,11 @@ export const SITE_REVALIDATE_SECONDS = 30;
 
 export type PublicResult<T> =
   | { ok: true; data: T }
-  | { ok: false; status: number; code: 'NOT_FOUND' | 'RESTAURANT_UNAVAILABLE' | 'ERROR' };
+  | {
+      ok: false;
+      status: number;
+      code: 'NOT_FOUND' | 'RESTAURANT_UNAVAILABLE' | 'RESTAURANT_NOT_PUBLISHED' | 'ERROR';
+    };
 
 async function publicGet<T>(path: string, cacheFor: number | null): Promise<PublicResult<T>> {
   try {
@@ -31,8 +35,8 @@ async function publicGet<T>(path: string, cacheFor: number | null): Promise<Publ
       ok: false,
       status: res.status,
       code:
-        code === 'RESTAURANT_UNAVAILABLE'
-          ? 'RESTAURANT_UNAVAILABLE'
+        code === 'RESTAURANT_UNAVAILABLE' || code === 'RESTAURANT_NOT_PUBLISHED'
+          ? code
           : res.status === 404
             ? 'NOT_FOUND'
             : 'ERROR',

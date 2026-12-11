@@ -677,6 +677,8 @@ Read RENZA.md Parts 4 (Multi-tenancy) and 8 (Tenant theme). Build modules/restau
   (DRAFT/ACTIVE/SUSPENDED), DELETE (soft: set SUSPENDED + deletedAt; hard delete only for Super Admin with confirm flag).
 - Theme presets defined in packages/shared/themePresets.ts (6 presets from Part 8) and a contrastRatio() util.
 - Public: GET /public/restaurants/:slug returns only public fields + theme (404 if not ACTIVE). Add Cache-Control headers.
+  (Decided 2026-12-11: a DRAFT answers 404 `RESTAURANT_NOT_PUBLISHED` and the site shows "Opening soon"; SUSPENDED
+  answers 404 `RESTAURANT_UNAVAILABLE` → "Temporarily unavailable".)
 - Log activity on every mutation.
 ```
 

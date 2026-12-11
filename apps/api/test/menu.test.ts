@@ -404,7 +404,7 @@ describe('GET /public/restaurants/:slug/menu', () => {
     await prisma.restaurant.update({ where: { id: r.id }, data: { status: 'DRAFT' } });
     const draft = await request(app).get(`/api/v1/public/restaurants/${r.slug}/menu`);
     expect(draft.status).toBe(404);
-    expect(draft.body.error.code).toBe('RESTAURANT_UNAVAILABLE');
+    expect(draft.body.error.code).toBe('RESTAURANT_NOT_PUBLISHED');
     expect((await request(app).get('/api/v1/public/restaurants/no-such-place/menu')).status).toBe(
       404,
     );

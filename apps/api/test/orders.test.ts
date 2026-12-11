@@ -199,7 +199,7 @@ describe('public orders', () => {
     const dt = await table(d.id, 'D1');
     await prisma.restaurant.update({ where: { id: d.id }, data: { status: 'DRAFT' } });
     const draft = await order(dt.qrToken, { items: [{ dishId: d.dishId, quantity: 1 }] });
-    expect(draft.body.error.code).toBe('RESTAURANT_UNAVAILABLE');
+    expect(draft.body.error.code).toBe('RESTAURANT_NOT_PUBLISHED');
     expect((await order('AAAAAAAAAAAA', { items: [{ dishId: paneer, quantity: 1 }] })).status).toBe(
       404,
     );

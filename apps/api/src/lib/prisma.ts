@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { isProd } from '../config/env';
+import { env, isProd, isTest } from '../config/env';
 import { onShutdown } from './shutdown';
 
 /**
@@ -20,4 +20,20 @@ export const prisma: PrismaClient =
 
 if (!isProd) globalForPrisma.prisma = prisma;
 
-onShutdown('prisma', () => prisma.$disconnect());
+/**
+ * Keep-alive (DB_KEEPALIVE_SECONDS, default 240 s in development): Neon suspends an idle compute after ~5 min and
+ * drops its connections, so the next request paid a 1–2 s wake-up ("Error in PostgreSQL connection: Closed").
+ */
+const keepAliveSeconds = env.DB_KEEPALIVE_SECONDS ?? (env.NODE_ENV === 'development' ? 240 : 0);
+let keepAlive: ReturnType<typeof setInterval> | undefined;
+if (keepAliveSeconds > 0 && !isTest) {
+  keepAlive = setInterval(() => {
+    prisma.$queryRaw`SELECT 1`.catch(() => undefined); // a failed ping just reconnects on the next query
+  }, keepAliveSeconds * 1000);
+  keepAlive.unref();
+}
+
+onShutdown('prisma', () => {
+  if (keepAlive) clearInterval(keepAlive);
+  return prisma.$disconnect();
+});

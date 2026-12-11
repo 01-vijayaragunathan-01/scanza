@@ -37,6 +37,13 @@ const envSchema = z.object({
 
   /** Neon pooled URL (host has -pooler; add connection_limit=5, NOT pgbouncer=true — see README). */
   DATABASE_URL: z.string().startsWith('postgres'),
+  /**
+   * Ping the database every N seconds so Neon doesn't suspend while the app is in use (the first request after a
+   * suspend waits 1–2 s for it to wake up). 0 = off. Default: 240 in development, off otherwise. On Neon's free
+   * plan, keeping a compute awake 24/7 uses more compute hours than the plan includes: enable in production
+   * only on a paid plan (or turn off autosuspend in Neon instead).
+   */
+  DB_KEEPALIVE_SECONDS: z.coerce.number().int().min(0).optional(),
   /** Neon direct URL, used by Prisma Migrate. */
   DIRECT_DATABASE_URL: z.string().startsWith('postgres'),
   /** HS256 secret for access JWTs. Generate: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))" */

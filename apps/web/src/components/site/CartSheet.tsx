@@ -74,7 +74,12 @@ export function CartSheet({
       router.push('/orders');
     },
     onError: (err) => {
-      if (err instanceof ApiError && err.status === 404 && err.code !== 'RESTAURANT_UNAVAILABLE') {
+      if (
+        err instanceof ApiError &&
+        err.status === 404 &&
+        err.code !== 'RESTAURANT_UNAVAILABLE' &&
+        err.code !== 'RESTAURANT_NOT_PUBLISHED'
+      ) {
         clearTable(slug);
         toast.error('This table’s QR code has changed. Please scan the code on your table again.');
         onClose();

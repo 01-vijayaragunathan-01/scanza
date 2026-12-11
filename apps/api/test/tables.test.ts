@@ -335,7 +335,7 @@ describe('GET /public/tables/:qrToken', () => {
     await prisma.restaurant.update({ where: { id: w.id }, data: { status: 'DRAFT' } });
     const draft = await scan(wt.qrToken);
     expect(draft.status).toBe(404);
-    expect(draft.body.error.code).toBe('RESTAURANT_UNAVAILABLE');
+    expect(draft.body.error.code).toBe('RESTAURANT_NOT_PUBLISHED');
 
     expect((await scan('not a token!')).status).toBe(400);
     expect((await scan('AAAAAAAAAAAA')).status).toBe(404);

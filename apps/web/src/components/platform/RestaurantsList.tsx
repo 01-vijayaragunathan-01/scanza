@@ -98,6 +98,15 @@ export function RestaurantsList() {
     onError: (err) => toast.error(err),
   });
 
+  const publish = async (r: RestaurantSummaryDto) => {
+    const ok = await confirm({
+      title: `Publish ${r.name}?`,
+      description: `The site goes live at ${r.siteUrl.replace(/^https?:\/\//, '')} and guests can order from its QR codes.`,
+      confirmLabel: 'Publish',
+    });
+    if (ok) changeStatus.mutate({ r, status: 'ACTIVE' });
+  };
+
   const actionsFor = (r: RestaurantSummaryDto): MenuItem[] => {
     const items: MenuItem[] = [];
     if (canOpenDashboard)
@@ -114,14 +123,7 @@ export function RestaurantsList() {
         items.push({
           label: 'Publish',
           icon: <Rocket />,
-          onSelect: async () => {
-            const ok = await confirm({
-              title: `Publish ${r.name}?`,
-              description: `The site goes live at ${r.siteUrl.replace(/^https?:\/\//, '')} and guests can order from its QR codes.`,
-              confirmLabel: 'Publish',
-            });
-            if (ok) changeStatus.mutate({ r, status: 'ACTIVE' });
-          },
+          onSelect: () => void publish(r),
         });
       } else if (r.status === 'ACTIVE') {
         items.push({
@@ -154,21 +156,34 @@ export function RestaurantsList() {
   const total = list.data?.meta.total ?? 0;
   const filtered = Boolean(search || status);
 
-  const siteLink = (r: RestaurantSummaryDto, className?: string) => (
-    <a
-      href={r.siteUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        'inline-flex max-w-full min-w-0 items-center gap-1 rounded text-sm text-brand-700 hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600',
-        className,
-      )}
-    >
-      <span className="truncate">{r.siteUrl.replace(/^https?:\/\//, '')}</span>
-      <ExternalLink className="size-3.5 shrink-0" aria-hidden />
-      <span className="sr-only">(opens in a new tab)</span>
-    </a>
-  );
+  const siteLink = (r: RestaurantSummaryDto, className?: string) =>
+    r.status === 'DRAFT' ? (
+      // Drafts have no public site yet: show where it will be, not a link to a closed page.
+      <span
+        className={cn(
+          'inline-flex max-w-full min-w-0 items-center gap-1 text-sm text-muted',
+          className,
+        )}
+        title="The site opens when the restaurant is published"
+      >
+        <span className="truncate">{r.siteUrl.replace(/^https?:\/\//, '')}</span>
+        <span className="shrink-0">· not live yet</span>
+      </span>
+    ) : (
+      <a
+        href={r.siteUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(
+          'inline-flex max-w-full min-w-0 items-center gap-1 rounded text-sm text-brand-700 hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600',
+          className,
+        )}
+      >
+        <span className="truncate">{r.siteUrl.replace(/^https?:\/\//, '')}</span>
+        <ExternalLink className="size-3.5 shrink-0" aria-hidden />
+        <span className="sr-only">(opens in a new tab)</span>
+      </a>
+    );
 
   const rowMenu = (r: RestaurantSummaryDto) => {
     const items = actionsFor(r);
@@ -391,11 +406,24 @@ export function RestaurantsList() {
                   ))}
                 </dl>
                 <div className="mt-4 flex flex-wrap gap-2 pt-1">
-                  <Button asChild variant="outline" size="sm" leftIcon={<ExternalLink />}>
-                    <a href={r.siteUrl} target="_blank" rel="noopener noreferrer">
-                      Open site<span className="sr-only"> for {r.name} (new tab)</span>
-                    </a>
-                  </Button>
+                  {r.status !== 'DRAFT' ? (
+                    <Button asChild variant="outline" size="sm" leftIcon={<ExternalLink />}>
+                      <a href={r.siteUrl} target="_blank" rel="noopener noreferrer">
+                        Open site<span className="sr-only"> for {r.name} (new tab)</span>
+                      </a>
+                    </Button>
+                  ) : (
+                    canSuspend && (
+                      <Button
+                        size="sm"
+                        leftIcon={<Rocket />}
+                        loading={changeStatus.isPending && changeStatus.variables?.r.id === r.id}
+                        onClick={() => void publish(r)}
+                      >
+                        Publish<span className="sr-only"> {r.name}</span>
+                      </Button>
+                    )
+                  )}
                   {canOpenDashboard && (
                     <Button asChild variant="ghost" size="sm" leftIcon={<LayoutDashboard />}>
                       <Link href={`/r/${r.id}`}>

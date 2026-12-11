@@ -39,6 +39,15 @@ export default async function TenantSiteLayout({
   const r = await getSiteRestaurant(slug);
   if (!r.ok) {
     if (r.code === 'NOT_FOUND') notFound();
+    if (r.code === 'RESTAURANT_NOT_PUBLISHED') {
+      // A draft: saved in Renza but not published yet.
+      return (
+        <SiteMessage
+          title="Opening soon"
+          message="This restaurant’s website isn’t open yet. Please check again soon."
+        />
+      );
+    }
     return r.code === 'RESTAURANT_UNAVAILABLE' ? (
       <SiteMessage
         title="Temporarily unavailable"
