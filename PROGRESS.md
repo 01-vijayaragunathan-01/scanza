@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 16
+**Current prompt:** 17
 **Last updated:** 2026-12-11
 
 ---
@@ -28,7 +28,7 @@
 - [x] Prompt 13 — Landing page
 - [x] Prompt 14 — Auth pages & dashboard shell
 - [x] Prompt 15 — Super Admin / Admin / Sales screens
-- [ ] Prompt 16 — "Add Website" wizard with live theme customizer
+- [x] Prompt 16 — "Add Website" wizard with live theme customizer
 - [ ] Prompt 17 — Restaurant dashboard: menu, tables, staff
 - [ ] Prompt 18 — Tenant public site (customer QR ordering)
 - [ ] Prompt 19 — Waiter app, Kitchen Display & live order board
@@ -505,6 +505,39 @@
 - How to test: with `npm run dev` running, run `npm run typecheck` in another terminal → no error in the dev log or
   the browser overlay (reload the page once if the old overlay is still showing).
 - Verified: typecheck + two more shared builds during dev; no read errors, pages 200.
+
+### Prompt 16 — "Add Website" wizard with live theme customizer — 2026-12-11
+- No schema or API change (create, check-slug, theme, upload and convert endpoints already existed).
+- Files changed — web: `src/app/(platform)/dashboard/restaurants/{new/page, [restaurantId]/edit/page,
+  [restaurantId]/page}.tsx`; `src/components/restaurant-wizard/{RestaurantWizard, Steps, SlugField, ImagePicker,
+  WizardResult, model}.ts(x)`; `src/components/tenant/{fonts, theme}.ts, {TenantRoot, TenantButton, TenantHeader,
+  TenantHero, MenuParts, TenantPreview}.tsx` (new — Prompt 18 builds `/sites` from these); `src/app/globals.css`
+  (`.t-btn` tenant button rules). Docs: RENZA.md (Prompt 16 notes), apps/web README (wizard + tenant section).
+- How to test (`npm run dev`, seeded super admin at http://app.localhost:3000):
+  1. Restaurants → **Add website**. Type a name: the web address fills in and says "Available · {slug}.localhost:3000".
+     Change it to `demo` → Next is blocked ("Another restaurant already uses this address").
+  2. Ordering: pick one of the three cards. Branding: choose a logo and a hero image (≤ 2 MB); the hero title starts
+     as the name. The live preview appears (beside the form from 1280 px, below it on smaller screens).
+  3. Theme: click presets, change colours, corners, button style, shine, fonts, menu layout and hero style — the
+     preview updates at once. Make "Muted text" light grey → a "hard to read" warning with ratios. Desktop / Phone
+     toggle.
+  4. Owner: name + email → **Publish** (or **Save as draft**). The result screen shows the site address, the owner's
+     temporary password once (Copy buttons) and the QR-sheet note. The logo and hero are on the restaurant.
+  5. Restaurants → ⋯ → **Edit theme & details**: four steps, any step reachable, **Save changes** on every step; only
+     what changed is saved. Drafts get **Save & publish** on the last step.
+  6. Leads → open a lead without a website → **Convert to website**: the wizard opens pre-filled (name, address,
+     phone, owner). Saving links the restaurant to the lead and marks the lead Won.
+- Verified: typecheck, lint, prettier, 132/132 tests (no web unit-test runner yet — Prompt 20), `next build` (wizard
+  pages 217 kB first load; landing still 124 kB). In the browser pane with throwaway data (your super admin session;
+  `e2e-*` restaurants and `@test.renza.local` owners/lead, all deleted afterwards with their activity rows and upload
+  folder): name → address auto-fill and live check, taken address blocked, step navigation, logo + hero upload after
+  create (1.4 MB PNG stored as WebP, attached to theme and `logoUrl`), preset switch, contrast warnings, phone
+  preview, publish result screen, edit (only `orderingMode` saved), convert-from-lead → draft linked to the lead, 375 px
+  layout with no sideways scroll.
+- Decisions: images upload after create (the upload API needs a restaurant id) — no API change; the edit route also
+  serves "Edit theme & details" from the restaurants list; owners/staff are managed in Prompt 17, so edit mode has no
+  Owner step; tenant UI uses its own `TenantButton` (shine from the theme's `button.shine`), dashboards keep
+  `<Button>`; preview shows a sample menu, labelled "sample menu", never real data; the preview is a picture (inert).
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

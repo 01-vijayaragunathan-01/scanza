@@ -74,6 +74,26 @@ Tokens (`brand-50…950`, `surface`, `ink`, `muted`, `line`, `danger`…, `font-
 Pages check the permission on the server (`requirePlatformPermission` in `lib/server-session.ts`) and show
 "You don't have access" otherwise; the API enforces the same matrix. Dates show in IST (`lib/format.ts`).
 
+## Add Website wizard — `src/components/restaurant-wizard`, `src/components/tenant`
+
+- Routes: `/dashboard/restaurants/new` (`RESTAURANT_CREATE_DELETE`; `?lead={id}` pre-fills from a lead) and
+  `/dashboard/restaurants/{id}/edit` (`RESTAURANT_THEME_EDIT`; same wizard without the Owner step).
+  `/dashboard/restaurants/{id}` redirects to the editor.
+- One react-hook-form form (`model.ts`: shared create schema with form-friendly optional fields); "Next" validates
+  only the current step's fields; a full validation on save jumps to the first step with an error.
+- Web address: follows the name until edited by hand; `SlugField` checks availability 400 ms after typing stops
+  (`GET /restaurants/check-slug`). Changing an existing restaurant's address asks first (printed QR codes break).
+- Images (`ImagePicker`): JPG/PNG/WebP ≤ 2 MB, previewed from a blob URL and uploaded after save — a failed upload
+  doesn't undo the restaurant; the result screen says which image to add again from the editor.
+- Edit saves only what changed (`PATCH /restaurants/:rid` diff; theme compared with sorted keys because `jsonb`
+  reorders them).
+- **Tenant components** (`components/tenant`, reused by `/sites` in Prompt 18): `TenantRoot` (theme → `--t-*` CSS
+  variables + fonts, a CSS container), `TenantButton` (theme style / radius / shine via `.t-btn` in `globals.css`),
+  `TenantHeader`, `TenantHero` (image / split / minimal), `CategoryNav`, `DishCard` / `MenuSection` (cards / grid /
+  list), `CartBar`, `VegMark`. They use container queries (`@3xl:` …), not viewport breakpoints, so
+  `TenantPreview` can show desktop (1024 px, scaled to fit) and phone (375 px) side by side with the form. Fonts:
+  all seven theme fonts via `next/font` with `preload: false`, so a page only downloads the ones its theme uses.
+
 ## Landing page — `src/app/(marketing)`, `src/components/landing`
 
 - Sections: `Hero` (+ `HeroPhone`, `HeroMotion`, `art/FoodArt`), `Features`, `HowItWorks`, `OrderingModes`, `Roles`,

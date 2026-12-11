@@ -1,0 +1,71 @@
+import {
+  Inter,
+  Lato,
+  Lora,
+  Montserrat,
+  Open_Sans,
+  Playfair_Display,
+  Poppins,
+} from 'next/font/google';
+import type { BODY_FONTS, HEADING_FONTS } from '@renza/shared';
+
+/**
+ * Every font a tenant theme can pick (RENZA.md Part 8). `preload: false`: a page only downloads the files its
+ * theme actually uses (the @font-face rules are cheap), instead of preloading all seven.
+ */
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['400', '600', '700'],
+  variable: '--tf-poppins',
+  display: 'swap',
+  preload: false,
+});
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  variable: '--tf-playfair',
+  display: 'swap',
+  preload: false,
+});
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--tf-inter',
+  display: 'swap',
+  preload: false,
+});
+const lora = Lora({ subsets: ['latin'], variable: '--tf-lora', display: 'swap', preload: false });
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  variable: '--tf-montserrat',
+  display: 'swap',
+  preload: false,
+});
+const openSans = Open_Sans({
+  subsets: ['latin'],
+  variable: '--tf-open-sans',
+  display: 'swap',
+  preload: false,
+});
+const lato = Lato({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--tf-lato',
+  display: 'swap',
+  preload: false,
+});
+
+/** Put on the tenant root so the font variables below exist. */
+export const tenantFontClasses = [poppins, playfair, inter, lora, montserrat, openSans, lato]
+  .map((f) => f.variable)
+  .join(' ');
+
+type FontName = (typeof HEADING_FONTS)[number] | (typeof BODY_FONTS)[number];
+
+export const FONT_STACK: Record<FontName, string> = {
+  Poppins: 'var(--tf-poppins), ui-sans-serif, system-ui, sans-serif',
+  'Playfair Display': 'var(--tf-playfair), ui-serif, Georgia, serif',
+  Inter: 'var(--tf-inter), ui-sans-serif, system-ui, sans-serif',
+  Lora: 'var(--tf-lora), ui-serif, Georgia, serif',
+  Montserrat: 'var(--tf-montserrat), ui-sans-serif, system-ui, sans-serif',
+  'Open Sans': 'var(--tf-open-sans), ui-sans-serif, system-ui, sans-serif',
+  Lato: 'var(--tf-lato), ui-sans-serif, system-ui, sans-serif',
+};

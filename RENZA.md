@@ -810,10 +810,13 @@ Step 5 Owner account: name, email, phone → on submit show the owner's temp pas
 Save as DRAFT or Publish (ACTIVE). Progress bar, back/next, validation per step, toast on success/error.
 ```
 
-> Hand-off from Prompt 15: the edit route is `/dashboard/restaurants/{id}/edit` (the restaurants list already links
-> to it). "Convert to website" on the leads board calls `POST /leads/:id/convert`, stores the prefill with
-> `saveLeadPrefill()` (`components/platform/leadPrefill.ts`) and opens `/dashboard/restaurants/new?lead={id}`; the
-> wizard reads it with `takeLeadPrefill(id)` and calls the convert endpoint itself only when nothing is stored.
+> Built (Prompt 16): `/dashboard/restaurants/new` and `/dashboard/restaurants/{id}/edit` (edit = steps 1–4).
+> "Convert to website" stores the prefill with `saveLeadPrefill()` (`components/platform/leadPrefill.ts`) and opens
+> `/new?lead={id}`; the wizard reads it with `takeLeadPrefill(id)` and calls `POST /leads/:id/convert` (read-only)
+> only when nothing is stored. Logo and hero image are picked in step 3 but uploaded **after** the restaurant exists
+> (`POST /uploads/image` needs its id), then attached with `PATCH /restaurants/:rid/theme` (+ `logoUrl`). The preview
+> and the tenant site share `components/tenant/*` (theme → `--t-*` CSS variables, `TenantButton`, hero, menu parts);
+> they lay out by **container** width, so a 375 px preview frame shows the phone layout.
 
 **Prompt 17 — Restaurant dashboard: menu, tables, staff**
 ```

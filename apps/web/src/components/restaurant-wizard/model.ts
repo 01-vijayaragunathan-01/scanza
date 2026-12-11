@@ -1,0 +1,124 @@
+import { z } from 'zod';
+import {
+  createRestaurantSchema,
+  DEFAULT_THEME_PRESET,
+  emailSchema,
+  nameSchema,
+  OrderingMode,
+  phoneSchema,
+  slugSchema,
+  tenantThemeSchema,
+  THEME_PRESETS,
+  type RestaurantDetailDto,
+  type TenantTheme,
+} from '@renza/shared';
+
+const shape = createRestaurantSchema.shape;
+
+/**
+ * Wizard form = the shared create schema (Rule 8) with form-friendly optional fields ('' = empty). Images are
+ * kept outside the form (see ImageValue) because they can only be uploaded once the restaurant exists.
+ */
+const ownerSchema = z.object({
+  name: nameSchema,
+  email: emailSchema,
+  phone: phoneSchema.or(z.literal('')),
+});
+
+const baseSchema = z.object({
+  name: shape.name,
+  slug: slugSchema,
+  address: z
+    .string()
+    .trim()
+    .max(300, 'At most 300 characters')
+    .refine((v) => v === '' || v.length >= 3, 'At least 3 characters'),
+  phone: phoneSchema.or(z.literal('')),
+  taxPercent: z
+    .number({ error: 'Enter a number from 0 to 28' })
+    .int('Whole numbers only')
+    .min(0, 'Enter a number from 0 to 28')
+    .max(28, 'GST slabs go up to 28%'),
+  orderingMode: z.enum(OrderingMode),
+  theme: tenantThemeSchema,
+});
+
+export const createWizardSchema = baseSchema.extend({ owner: ownerSchema });
+export const editWizardSchema = baseSchema.extend({ owner: ownerSchema.optional() });
+export type WizardValues = z.infer<typeof createWizardSchema>;
+
+export type WizardMode = 'create' | 'edit';
+
+export type StepId = 'basics' | 'ordering' | 'branding' | 'theme' | 'owner';
+export const STEPS: { id: StepId; label: string; fields: string[] }[] = [
+  { id: 'basics', label: 'Basics', fields: ['name', 'slug', 'address', 'phone', 'taxPercent'] },
+  { id: 'ordering', label: 'Ordering', fields: ['orderingMode'] },
+  { id: 'branding', label: 'Branding', fields: ['theme.hero.title', 'theme.hero.subtitle'] },
+  { id: 'theme', label: 'Theme', fields: ['theme'] },
+  { id: 'owner', label: 'Owner', fields: ['owner.name', 'owner.email', 'owner.phone'] },
+];
+export const stepsFor = (mode: WizardMode) => (mode === 'create' ? STEPS : STEPS.slice(0, 4));
+
+/** An image slot: nothing, an already-uploaded URL, or a picked file waiting for upload (with a preview URL). */
+export type ImageValue =
+  | { kind: 'none' }
+  | { kind: 'url'; url: string }
+  | { kind: 'file'; file: File; previewUrl: string };
+
+export const imageFromUrl = (url: string | null | undefined): ImageValue =>
+  url ? { kind: 'url', url } : { kind: 'none' };
+export const imageSrc = (img: ImageValue): string | undefined =>
+  img.kind === 'url' ? img.url : img.kind === 'file' ? img.previewUrl : undefined;
+
+/** The theme part of a preset, keeping the hero text and images the user already chose. */
+export function applyPreset(current: TenantTheme, presetTheme: TenantTheme): TenantTheme {
+  return {
+    ...presetTheme,
+    hero: current.hero,
+    ...(current.logoUrl ? { logoUrl: current.logoUrl } : {}),
+  };
+}
+
+/** JSON with sorted keys: the database (jsonb) doesn't keep key order, so compare themes this way. */
+export const stableJson = (v: unknown): string =>
+  JSON.stringify(v, (_k, val: unknown) =>
+    val && typeof val === 'object' && !Array.isArray(val)
+      ? Object.fromEntries(Object.entries(val).sort(([a], [b]) => a.localeCompare(b)))
+      : val,
+  );
+
+/** Which preset the theme matches exactly (colours, button, fonts, layout), if any. */
+export function matchingPreset(theme: TenantTheme): string | null {
+  const strip = (t: TenantTheme) => stableJson([t.colors, t.button, t.font, t.layout]);
+  const key = strip(theme);
+  return Object.values(THEME_PRESETS).find((p) => strip(p.theme) === key)?.id ?? null;
+}
+
+export function createDefaults(): WizardValues {
+  const preset = THEME_PRESETS[DEFAULT_THEME_PRESET].theme;
+  return {
+    name: '',
+    slug: '',
+    address: '',
+    phone: '',
+    taxPercent: 5,
+    orderingMode: 'BOTH',
+    theme: { ...preset, hero: { title: '', subtitle: preset.hero.subtitle } },
+    owner: { name: '', email: '', phone: '' },
+  };
+}
+
+export function editDefaults(r: RestaurantDetailDto): WizardValues {
+  const { colors, button, font, layout, hero } = r.theme;
+  return {
+    name: r.name,
+    slug: r.slug,
+    address: r.address ?? '',
+    phone: r.phone ?? '',
+    taxPercent: r.taxPercent,
+    orderingMode: r.orderingMode,
+    // Images live in their own state (ImageValue) while editing.
+    theme: { colors, button, font, layout, hero: { title: hero.title, subtitle: hero.subtitle } },
+    owner: undefined as unknown as WizardValues['owner'],
+  };
+}

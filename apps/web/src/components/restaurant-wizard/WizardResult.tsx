@@ -1,0 +1,87 @@
+'use client';
+
+import Link from 'next/link';
+import { CheckCircle2, ExternalLink, LayoutDashboard, QrCode } from 'lucide-react';
+import type { CreateRestaurantResult } from '@renza/shared';
+import { CopyField } from '@/components/platform/CopyField';
+import { Button } from '@/components/ui/Button';
+
+/** After "Save as draft" / "Publish": the owner's sign-in details (shown once) and where the site lives. */
+export function WizardResult({
+  result,
+  uploadFailed,
+  onAddAnother,
+}: {
+  result: CreateRestaurantResult;
+  uploadFailed: string[];
+  onAddAnother: () => void;
+}) {
+  const r = result.restaurant;
+  const live = r.status === 'ACTIVE';
+  return (
+    <section
+      aria-labelledby="result-title"
+      className="mx-auto max-w-2xl rounded-2xl border border-line bg-white p-6 shadow-card sm:p-8"
+    >
+      <CheckCircle2 className="size-10 text-green-700" aria-hidden />
+      <h2 id="result-title" tabIndex={-1} className="mt-3 font-heading text-2xl font-bold text-ink">
+        {live ? `${r.name} is live` : `${r.name} saved as a draft`}
+      </h2>
+      <p className="mt-1 text-sm text-muted">
+        {live
+          ? 'Guests can open the site now. Add tables to get QR codes.'
+          : 'Only the team can see it until you publish it from the restaurants list.'}
+      </p>
+
+      {uploadFailed.length > 0 && (
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+        >
+          The {uploadFailed.join(' and ')} couldn’t be uploaded. Open “Edit theme &amp; details” to
+          try again.
+        </p>
+      )}
+
+      <div className="mt-6 flex flex-col gap-4">
+        <CopyField label="Site address" value={r.siteUrl} mono={false} />
+        <CopyField label="Owner email" value={result.owner.email} mono={false} />
+        {result.tempPassword ? (
+          <>
+            <CopyField label="Owner’s temporary password" value={result.tempPassword} />
+            <p className="text-sm text-muted">
+              Shown only once. {result.owner.name} chooses their own password at first sign-in.
+            </p>
+          </>
+        ) : (
+          <p className="rounded-lg bg-surface p-3 text-sm text-slate-700">
+            {result.owner.name} already has a Renza account: they sign in with their current
+            password and now see this restaurant too.
+          </p>
+        )}
+        <p className="flex items-start gap-2 rounded-lg bg-brand-50 p-3 text-sm text-brand-900">
+          <QrCode className="mt-0.5 size-4 shrink-0" aria-hidden />
+          QR codes come later: add tables in the restaurant dashboard (Tables &amp; QR) and download
+          the QR sheet there.
+        </p>
+      </div>
+
+      <div className="mt-8 flex flex-wrap gap-2">
+        <Button asChild leftIcon={<ExternalLink />}>
+          <a href={r.siteUrl} target="_blank" rel="noopener noreferrer">
+            Open site<span className="sr-only"> (new tab)</span>
+          </a>
+        </Button>
+        <Button asChild variant="outline" leftIcon={<LayoutDashboard />}>
+          <Link href={`/r/${r.id}`}>Restaurant dashboard</Link>
+        </Button>
+        <Button asChild variant="ghost">
+          <Link href="/dashboard/restaurants">All restaurants</Link>
+        </Button>
+        <Button variant="ghost" onClick={onAddAnother}>
+          Add another
+        </Button>
+      </div>
+    </section>
+  );
+}

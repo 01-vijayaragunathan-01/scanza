@@ -115,3 +115,53 @@ dialog::backdrop {
   background: rgb(15 23 42 / 0.45);
   backdrop-filter: blur(2px);
 }
+
+/*
+ * Tenant sites (components/tenant). Colours, radius and fonts come only from the restaurant's theme variables
+ * (--t-*, set by tenantRootProps); the button look follows data-btn-style / data-btn-shine on the tenant root.
+ */
+.t-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  border: 2px solid transparent;
+  border-radius: var(--t-radius);
+  font-weight: 600;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.t-btn:focus-visible {
+  outline: 2px solid var(--t-text);
+  outline-offset: 2px;
+}
+.t-btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+[data-btn-style='solid'] .t-btn {
+  background: var(--t-primary);
+  color: var(--t-on-primary);
+}
+[data-btn-style='solid'] .t-btn:hover {
+  background: var(--t-primary-hover);
+}
+[data-btn-style='outline'] .t-btn {
+  border-color: var(--t-primary);
+  background: transparent;
+  color: var(--t-primary-text);
+}
+[data-btn-style='outline'] .t-btn:hover,
+[data-btn-style='soft'] .t-btn {
+  background: var(--t-primary-soft);
+  color: var(--t-primary-soft-text);
+}
+[data-btn-style='soft'] .t-btn:hover {
+  background: var(--t-primary);
+  color: var(--t-on-primary);
+}
+[data-btn-shine='false'] .t-btn::after {
+  display: none;
+}

@@ -1,0 +1,255 @@
+import Image from 'next/image';
+import { ShoppingBag, UtensilsCrossed } from 'lucide-react';
+import type { PublicMenuDishDto, TenantTheme } from '@renza/shared';
+import { cn } from '@/lib/cn';
+import { TenantButton } from './TenantButton';
+import { formatPrice } from './theme';
+
+type MenuStyle = TenantTheme['layout']['menuStyle'];
+
+/** Indian food-label convention: green square = veg, red/brown = non-veg. Colours are fixed on purpose. */
+export function VegMark({ isVeg, className }: { isVeg: boolean; className?: string }) {
+  return (
+    <span
+      role="img"
+      aria-label={isVeg ? 'Vegetarian' : 'Non-vegetarian'}
+      className={cn(
+        'inline-grid size-4 shrink-0 place-items-center rounded-[3px] border-2 bg-white',
+        isVeg ? 'border-green-700' : 'border-red-800',
+        className,
+      )}
+    >
+      <span className={cn('size-1.5 rounded-full', isVeg ? 'bg-green-700' : 'bg-red-800')} />
+    </span>
+  );
+}
+
+/** Category pills (scroll sideways on phones). */
+export function CategoryNav({
+  categories,
+  activeId,
+  vegFilter,
+}: {
+  categories: { id: string; name: string }[];
+  activeId?: string;
+  /** Show the "Veg only" pill (layout.showVegFilter). */
+  vegFilter?: boolean;
+}) {
+  return (
+    <nav aria-label="Menu categories" className="border-b border-(--t-line) bg-(--t-bg)">
+      <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-4 py-3 @3xl:px-8">
+        {vegFilter && (
+          <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-(--t-line) px-3 text-sm">
+            <VegMark isVeg /> Veg only
+          </span>
+        )}
+        {categories.map((c) => (
+          <a
+            key={c.id}
+            href={`#cat-${c.id}`}
+            aria-current={c.id === activeId ? 'true' : undefined}
+            className={cn(
+              'inline-flex h-8 shrink-0 items-center rounded-full px-3 text-sm font-medium',
+              c.id === activeId
+                ? 'bg-(--t-primary) text-(--t-on-primary)'
+                : 'bg-(--t-surface) text-(--t-text) hover:bg-(--t-primary-soft)',
+            )}
+          >
+            {c.name}
+          </a>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+function DishImage({ dish, className }: { dish: PublicMenuDishDto; className?: string }) {
+  return (
+    <div className={cn('relative overflow-hidden bg-(--t-primary-soft)', className)}>
+      {dish.imageUrl ? (
+        <Image
+          src={dish.imageUrl}
+          alt=""
+          fill
+          unoptimized
+          sizes="(min-width: 768px) 280px, 40vw"
+          className="object-cover"
+        />
+      ) : (
+        <UtensilsCrossed
+          aria-hidden
+          className="absolute inset-0 m-auto size-7 text-(--t-primary-soft-text) opacity-60"
+        />
+      )}
+    </div>
+  );
+}
+
+/** One dish in the theme's menu style. `canOrder` false (waiter-only mode) hides the Add button. */
+export function DishCard({
+  dish,
+  menuStyle,
+  currency,
+  canOrder = true,
+}: {
+  dish: PublicMenuDishDto;
+  menuStyle: MenuStyle;
+  currency?: string;
+  canOrder?: boolean;
+}) {
+  const soldOut = !dish.isAvailable;
+  const add = canOrder ? (
+    <TenantButton size="sm" disabled={soldOut} aria-label={`Add ${dish.name}`}>
+      {soldOut ? 'Sold out' : 'Add'}
+    </TenantButton>
+  ) : soldOut ? (
+    <span className="text-sm text-(--t-muted)">Sold out</span>
+  ) : null;
+  const heading = (
+    <h3 className="flex items-start gap-2 font-(family-name:--t-font-heading) font-semibold">
+      <VegMark isVeg={dish.isVeg} className="mt-0.5" />
+      <span className="min-w-0">{dish.name}</span>
+    </h3>
+  );
+  const description = dish.description ? (
+    <p className="mt-1 line-clamp-2 text-sm text-(--t-muted)">{dish.description}</p>
+  ) : null;
+  const price = (
+    <span className="font-semibold tabular-nums">{formatPrice(dish.priceInPaise, currency)}</span>
+  );
+
+  if (menuStyle === 'list') {
+    return (
+      <article
+        className={cn(
+          'flex items-start gap-4 border-b border-(--t-line) py-4',
+          soldOut && 'opacity-60',
+        )}
+      >
+        <div className="min-w-0 flex-1">
+          {heading}
+          {description}
+          <div className="mt-2">{price}</div>
+        </div>
+        <div className="flex shrink-0 flex-col items-center gap-2">
+          <DishImage dish={dish} className="size-20 rounded-(--t-card-radius)" />
+          {add}
+        </div>
+      </article>
+    );
+  }
+
+  if (menuStyle === 'grid') {
+    return (
+      <article
+        className={cn(
+          'flex flex-col overflow-hidden rounded-(--t-card-radius) bg-(--t-surface)',
+          soldOut && 'opacity-60',
+        )}
+      >
+        <DishImage dish={dish} className="aspect-square" />
+        <div className="flex flex-1 flex-col p-3">
+          {heading}
+          <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+            {price}
+            {add}
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  // cards
+  return (
+    <article
+      className={cn(
+        'flex gap-3 rounded-(--t-card-radius) border border-(--t-line) bg-(--t-surface) p-3 shadow-sm',
+        soldOut && 'opacity-60',
+      )}
+    >
+      <DishImage
+        dish={dish}
+        className="size-24 shrink-0 rounded-[calc(var(--t-card-radius)*0.7)]"
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
+        {heading}
+        {description}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+          {price}
+          {add}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/** A category heading and its dishes in the theme's menu style. */
+export function MenuSection({
+  id,
+  name,
+  dishes,
+  menuStyle,
+  currency,
+  canOrder,
+}: {
+  id: string;
+  name: string;
+  dishes: PublicMenuDishDto[];
+  menuStyle: MenuStyle;
+  currency?: string;
+  canOrder?: boolean;
+}) {
+  return (
+    <section id={`cat-${id}`} aria-labelledby={`cat-${id}-title`} className="scroll-mt-28">
+      <h2
+        id={`cat-${id}-title`}
+        className="mb-3 font-(family-name:--t-font-heading) text-xl font-bold @3xl:text-2xl"
+      >
+        {name}
+      </h2>
+      <div
+        className={cn(
+          menuStyle === 'grid' && 'grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-4',
+          menuStyle === 'cards' && 'grid gap-3 @3xl:grid-cols-2',
+          menuStyle === 'list' && '@3xl:grid @3xl:grid-cols-2 @3xl:gap-x-10',
+        )}
+      >
+        {dishes.map((d) => (
+          <DishCard
+            key={d.id}
+            dish={d}
+            menuStyle={menuStyle}
+            currency={currency}
+            canOrder={canOrder}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Floating cart button (bottom of the screen). */
+export function CartBar({
+  count,
+  totalPaise,
+  currency,
+}: {
+  count: number;
+  totalPaise: number;
+  currency?: string;
+}) {
+  return (
+    <div className="pointer-events-none sticky bottom-0 z-10 flex justify-center px-4 pt-2 pb-4">
+      <TenantButton
+        size="lg"
+        className="pointer-events-auto w-full max-w-md justify-between shadow-lg"
+      >
+        <span className="inline-flex items-center gap-2">
+          <ShoppingBag className="size-5" aria-hidden />
+          {count} {count === 1 ? 'item' : 'items'}
+        </span>
+        <span className="tabular-nums">View cart · {formatPrice(totalPaise, currency)}</span>
+      </TenantButton>
+    </div>
+  );
+}
