@@ -38,6 +38,7 @@
   --animate-pop-in: pop-in 0.18s ease-out;
   --animate-slide-in-right: slide-in-right 0.25s ease-out;
   --animate-slide-in-left: slide-in-left 0.25s ease-out;
+  --animate-sheet-up: sheet-up 0.25s ease-out;
 
   @keyframes pop-in {
     from {
@@ -53,6 +54,11 @@
   @keyframes slide-in-left {
     from {
       transform: translateX(-100%);
+    }
+  }
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
     }
   }
 }

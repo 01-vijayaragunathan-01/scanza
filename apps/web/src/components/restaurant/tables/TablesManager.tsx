@@ -17,6 +17,7 @@ import {
   Rows3,
   Trash2,
   Users,
+  ExternalLink,
 } from 'lucide-react';
 import {
   Permission,
@@ -330,6 +331,12 @@ export function TablesManager({ restaurantId }: { restaurantId: string }) {
                 label: 'Download QR (PNG)',
                 icon: <Download />,
                 onSelect: () => download(`${api}/tables/${t.id}/qr.png?download=true`),
+              },
+              {
+                // What the QR opens (the customer's menu for this table): handy for testing without a camera.
+                label: 'Open customer page',
+                icon: <ExternalLink />,
+                onSelect: () => window.open(t.qrUrl, '_blank', 'noopener'),
               },
               { label: 'New QR code', icon: <RefreshCw />, onSelect: () => void regenerate(t) },
               {

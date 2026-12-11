@@ -91,16 +91,27 @@ export function DishCard({
   menuStyle,
   currency,
   canOrder = true,
+  onAdd,
+  inCart = 0,
 }: {
   dish: PublicMenuDishDto;
   menuStyle: MenuStyle;
   currency?: string;
   canOrder?: boolean;
+  /** Opens the dish sheet on the live site; the wizard preview leaves it out. */
+  onAdd?: (dish: PublicMenuDishDto) => void;
+  /** How many of this dish are in the cart (shown on the button). */
+  inCart?: number;
 }) {
   const soldOut = !dish.isAvailable;
   const add = canOrder ? (
-    <TenantButton size="sm" disabled={soldOut} aria-label={`Add ${dish.name}`}>
-      {soldOut ? 'Sold out' : 'Add'}
+    <TenantButton
+      size="sm"
+      disabled={soldOut}
+      aria-label={soldOut ? `${dish.name} is sold out` : `Add ${dish.name}`}
+      onClick={onAdd ? () => onAdd(dish) : undefined}
+    >
+      {soldOut ? 'Sold out' : inCart > 0 ? `Added · ${inCart}` : 'Add'}
     </TenantButton>
   ) : soldOut ? (
     <span className="text-sm text-(--t-muted)">Sold out</span>
@@ -191,6 +202,8 @@ export function MenuSection({
   menuStyle,
   currency,
   canOrder,
+  onAdd,
+  cartCounts,
 }: {
   id: string;
   name: string;
@@ -198,9 +211,11 @@ export function MenuSection({
   menuStyle: MenuStyle;
   currency?: string;
   canOrder?: boolean;
+  onAdd?: (dish: PublicMenuDishDto) => void;
+  cartCounts?: ReadonlyMap<string, number>;
 }) {
   return (
-    <section id={`cat-${id}`} aria-labelledby={`cat-${id}-title`} className="scroll-mt-28">
+    <section id={`cat-${id}`} aria-labelledby={`cat-${id}-title`} className="scroll-mt-32">
       <h2
         id={`cat-${id}-title`}
         className="mb-3 font-(family-name:--t-font-heading) text-xl font-bold @3xl:text-2xl"
@@ -221,6 +236,8 @@ export function MenuSection({
             menuStyle={menuStyle}
             currency={currency}
             canOrder={canOrder}
+            onAdd={onAdd}
+            inCart={cartCounts?.get(d.id) ?? 0}
           />
         ))}
       </div>
@@ -233,16 +250,21 @@ export function CartBar({
   count,
   totalPaise,
   currency,
+  onClick,
 }: {
   count: number;
   totalPaise: number;
   currency?: string;
+  /** Opens the cart (live site only). */
+  onClick?: () => void;
 }) {
   return (
     <div className="pointer-events-none sticky bottom-0 z-10 flex justify-center px-4 pt-2 pb-4">
       <TenantButton
         size="lg"
         className="pointer-events-auto w-full max-w-md justify-between shadow-lg"
+        onClick={onClick}
+        aria-haspopup={onClick ? 'dialog' : undefined}
       >
         <span className="inline-flex items-center gap-2">
           <ShoppingBag className="size-5" aria-hidden />

@@ -74,6 +74,25 @@ Tokens (`brand-50…950`, `surface`, `ink`, `muted`, `line`, `danger`…, `font-
 Pages check the permission on the server (`requirePlatformPermission` in `lib/server-session.ts`) and show
 "You don't have access" otherwise; the API enforces the same matrix. Dates show in IST (`lib/format.ts`).
 
+## Tenant site — `src/app/sites/[slug]`, `src/components/site`
+
+`{slug}.localhost:3000` (prod `{slug}.renza.in`) is rewritten here by `middleware.ts`; `/sites/…` itself is a 404.
+
+- `layout.tsx`: restaurant via `getSiteRestaurant` (`site/data.ts`, read fresh each view — see RENZA.md Part 4),
+  theme on `<TenantRoot>` (CSS variables, fonts, `TenantButton` style + shine), header with the table chip, footer.
+  Unknown slug → 404; draft / suspended → "Temporarily unavailable".
+- `/` home: hero in the theme's style, featured dishes, "See the menu" (or "Order now · T4" at a table).
+- `/menu`: server-rendered, then `SiteMenu` hydrates: sticky category tabs with scroll-spy, search, veg filter
+  (when the theme enables it), `join:menu` for live sold-out, `DishSheet` (quantity + note) → `CartSheet`
+  (`POST /public/tables/:qrToken/orders`) → toast → `/orders`.
+- `/t/[qrToken]`: `ScanTable` calls `GET /public/tables/:qrToken`, saves the table for this tab, goes to `/menu`.
+- `/orders`: `OrderTracker` loads `/public/sessions/:id/orders` once, then merges `order:*` / `orderItem:updated`
+  from the `join:session` room into the query cache (no refetch per event: the endpoint is rate-limited per IP and
+  a restaurant's guests often share one Wi-Fi). Status stepper, bill so far, Order more, Call waiter.
+- `site/store.ts`: table context (sessionStorage) and the Zustand cart (localStorage, one cart per QR).
+- Testing locally: make a restaurant Live, then Tables & QR → ⋯ → Open customer page (it opens
+  `http://{slug}.localhost:3000/t/{qrToken}`, what the QR encodes).
+
 ## Restaurant dashboard — `src/app/(restaurant)/r/[restaurantId]`, `src/components/restaurant`
 
 - Pages check the nav item's permission server-side with `restaurantSection(id, segment)` (`lib/server-session.ts`):

@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 18
+**Current prompt:** 19
 **Last updated:** 2026-12-11
 
 ---
@@ -30,7 +30,7 @@
 - [x] Prompt 15 — Super Admin / Admin / Sales screens
 - [x] Prompt 16 — "Add Website" wizard with live theme customizer
 - [x] Prompt 17 — Restaurant dashboard: menu, tables, staff
-- [ ] Prompt 18 — Tenant public site (customer QR ordering)
+- [x] Prompt 18 — Tenant public site (customer QR ordering)
 - [ ] Prompt 19 — Waiter app, Kitchen Display & live order board
 
 ## Phase D — Hardening & deployment
@@ -582,6 +582,41 @@
 - Decisions: no drag-and-drop dependency (native DnD + keyboard + menu items); dishes reorder per category only;
   revenue on the Overview includes open orders and tax; QR thumbnails use `qr.svg?v={qrToken}` so a new code
   shows at once.
+
+### Prompt 18 — Tenant public site (customer QR ordering) — 2026-12-11
+- New: `apps/web/src/app/sites/[slug]/{layout, page}.tsx`, `menu/page.tsx`, `orders/page.tsx`,
+  `t/[qrToken]/page.tsx` (the old placeholder `page.tsx` was replaced); `src/components/site/{data, store}.ts`,
+  `{SiteMenu, DishSheet, CartSheet, Sheet, OrderTracker, ScanTable, TableBits, HomeBits, ScanNotice,
+  SiteChrome}.tsx`.
+- Changed: `components/tenant/MenuParts.tsx` (DishCard `onAdd` + "Added · n", CartBar `onClick`, section scroll
+  margin), `TenantHeader.tsx` (optional home link), `app/globals.css` (`animate-sheet-up`), Tables & QR row menu
+  ("Open customer page" = the QR link, for testing without a camera). Dependency: `zustand`
+  (named in the prompt; added to the RENZA.md stack table). No API or schema changes.
+- How to test (`npm run dev`):
+  1. Make a restaurant Live (Restaurants → ⋯ → Publish) with a menu and tables. Open
+     `http://{slug}.localhost:3000`: hero, featured dishes, "Scan the QR on your table to order".
+  2. Tables & QR → ⋯ → Open customer page (the QR link, `http://{slug}.localhost:3000/t/{qrToken}`): the menu
+     opens with a "T1" chip. Tabs follow your scrolling; try search and "Veg only".
+  3. Tap Add → set quantity / note → Add to order; the bar shows the cart. Open it, change quantities, Place
+     order → toast → "Your orders". In the dashboard move the order to Accepted / Preparing / Ready: the stepper
+     moves without a reload. Mark a dish sold out in Menu: the site shows it at once and the cart blocks it.
+  4. Call waiter (on the orders page): staff get the "Calling waiter" badge; the button counts down a minute.
+  5. Set a restaurant's ordering mode to Waiter only: no Add buttons, a "Call waiter" bar instead.
+  6. Suspend a restaurant: its site shows "Temporarily unavailable"; an unknown slug is a 404.
+- Verified: typecheck, lint, prettier, 136/136 tests, `next build` (menu 214 kB first load, scan 182 kB, home
+  158 kB). Browser pane at 375 px and 1280 px on throwaway `e2e-spice` (Both) and `e2e-chai` (Waiter only)
+  restaurants: scan → menu with chip; sheet (focus on Close, no keyboard pop-up), quantity + note; scroll-spy;
+  cart saved per QR; sold-out over the socket while in the cart (Place order blocked, message); order placed
+  (₹440 + ₹22 GST) → toast → tracking; Accepted → Preparing arrived live with a single page fetch; call waiter +
+  cooldown; waiter-only menu; dead QR message; unknown slug 404; suspended → "Temporarily unavailable"; menu dishes
+  present in the server HTML; no sideways scroll. Status changes were made through the real API as a throwaway
+  owner (generated password, localhost only). All test data and the password file were deleted.
+- Found and fixed while testing: Next's fetch cache only stores successful responses, so a suspended restaurant
+  kept its cached site indefinitely. The restaurant is now read fresh each view (RENZA.md Part 4 updated; closes the
+  Prompt 6 follow-up about "revalidated on theme save"). Tenant tab titles no longer get "· Renza".
+- Not checked: real phone on slow 3G (only the server-rendered HTML and lazy images, no throttled run), dish
+  photos on the live site (test dishes had none; `next/image` lazy-loads by default), two phones on one table
+  sharing a cart (each tab has its own cart; the orders page shows the whole table's orders).
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

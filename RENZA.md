@@ -69,6 +69,7 @@ from one place.
 | Forms / validation | react-hook-form + zod |
 | Data fetching | TanStack Query + axios |
 | Realtime client | socket.io-client |
+| Client state | Zustand (tenant-site cart only, persisted per table QR; added in Prompt 18 as its spec says) |
 | Icons | lucide-react |
 | QR | `qrcode` (backend generates PNG/SVG), print sheet as PDF |
 | Backend | **Node.js 20+ / Express 5 + TypeScript** |
@@ -180,8 +181,12 @@ renza/
   - `{slug}.renza.in` → rewrite to `/sites/{slug}/…` (folder `app/sites/[slug]`: Next.js treats `_`-folders as
     private, so `_sites` can't be a route — decided 2026-12-11; opening `/sites/…` directly is a 404)
   - (later) custom domain → lookup `Restaurant.customDomain`
-- Tenant layout fetches `GET /public/restaurants/:slug` (cached, revalidated on theme save) and injects
-  theme tokens as CSS variables on `<html>`.
+- Tenant layout fetches `GET /public/restaurants/:slug` and injects theme tokens as CSS variables + fonts on
+  the tenant root (`<TenantRoot>`, a wrapper inside `<body>`; the root layout owns `<html>`). Decided in Prompt 18:
+  the restaurant is read **fresh on every page view** (deduped per request), not from Next's fetch cache — that
+  cache only stores successful responses, so a suspended restaurant's 404 would never replace the cached copy.
+  Fresh reads also make theme saves show at once, so no revalidation hook is needed. The menu is cached 30 s
+  (sold-out changes arrive live over the socket).
 - Inactive / suspended restaurants show a "Temporarily unavailable" page.
 - Dev hosts: `localhost:3000` (marketing), `app.localhost:3000` (dashboards), `{slug}.localhost:3000` (tenants).
   Browsers treat each `*.localhost` host as its own site, so cookies set by `localhost:4000` never reach
@@ -852,6 +857,14 @@ Read RENZA.md Parts 4 and 8. Build app/sites/[slug]:
 - If orderingMode = WAITER_ONLY: hide cart, show "Call waiter" button (rate-limited endpoint) instead.
 - Mobile-first, fast: menu is server-rendered, images lazy-loaded, works on slow 3G.
 ```
+
+> Built (Prompt 18): `app/sites/[slug]/{layout, page, menu, orders, t/[qrToken]}` + `components/site/*`.
+> Tenant URLs: `/` home, `/menu`, `/t/{qrToken}` (scan → stores `{qrToken, tableLabel, sessionId}` in
+> sessionStorage → `/menu`), `/orders` (tracking). The cart lives in localStorage keyed by qrToken and is
+> re-priced by the API; lines whose dish sold out block "Place order". Adding a dish opens the sheet
+> (quantity + note). "Call waiter" shows in WAITER_ONLY mode (instead of the cart) and on the tracking page;
+> the button waits out the API's 1-per-minute limit. Browse mode (no QR) shows "Scan the QR on your table to
+> order" and no Add buttons.
 
 **Prompt 19 — Waiter app, Kitchen Display & live order board**
 ```
