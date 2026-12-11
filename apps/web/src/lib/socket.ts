@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import {
   SOCKET_PATH,
@@ -158,4 +158,27 @@ export function useSocketRoom<E extends JoinEvent>(event: E, payload: JoinPayloa
     void joinRoom(event, p);
     return () => leaveRoom(event, p);
   }, [event, key]);
+}
+
+/**
+ * Keep the tab's socket connected while the component is mounted and report whether it is. For screens that
+ * only listen to rooms the server joins at handshake (super admins are put in platform:admins automatically).
+ */
+export function useSocketConnected(enabled = true): boolean {
+  const [connected, setConnected] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    const s = getSocket();
+    const onConnect = () => setConnected(true);
+    const onDisconnect = () => setConnected(false);
+    s.on('connect', onConnect);
+    s.on('disconnect', onDisconnect);
+    setConnected(s.connected);
+    if (!s.connected) s.connect();
+    return () => {
+      s.off('connect', onConnect);
+      s.off('disconnect', onDisconnect);
+    };
+  }, [enabled]);
+  return connected;
 }

@@ -77,6 +77,17 @@ export type LeadDto = {
   updatedAt: string;
 };
 
+/** GET /platform/overview — dashboard counts. Sales executives get their own restaurants/leads and no platform totals. */
+export type PlatformOverviewDto = {
+  restaurants: { total: number; byStatus: Record<RestaurantStatus, number> };
+  leads: { total: number; byStatus: Record<LeadStatus, number> };
+  /** Orders placed since 00:00 IST across every restaurant, cancelled excluded. null for sales executives. */
+  ordersToday: number | null;
+  /** Active platform accounts. null for sales executives. */
+  team: { superAdmins: number; admins: number; salesExecutives: number } | null;
+  generatedAt: string;
+};
+
 export type LeadAssigneeDto = { id: string; name: string; email: string };
 
 /** POST /leads/:id/convert — pre-fill for the Add Website wizard (nothing is created). */

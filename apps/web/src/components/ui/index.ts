@@ -11,6 +11,7 @@ export * from './Field';
 export * from './Input';
 export * from './Menu';
 export * from './Modal';
+export * from './Pagination';
 export * from './Select';
 export * from './Skeleton';
 export * from './Slot';

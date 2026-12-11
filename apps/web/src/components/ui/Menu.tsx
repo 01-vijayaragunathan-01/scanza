@@ -1,7 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { cn } from '@/lib/cn';
 import { Button, type ButtonProps } from './Button';
 
@@ -44,14 +53,48 @@ export function Menu({
   const menuItems = () =>
     Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
 
+  // Fixed to the viewport (not absolute), so a menu inside a scrolling table or card isn't clipped.
+  const [pos, setPos] = useState<CSSProperties>({});
+  const place = () => {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const menuHeight = menuRef.current?.offsetHeight ?? 0;
+    const below = rect.bottom + 8;
+    const top =
+      menuHeight && below + menuHeight > window.innerHeight - 8
+        ? Math.max(8, rect.top - 8 - menuHeight) // not enough room below: open upwards
+        : below;
+    setPos(
+      align === 'end'
+        ? { top, right: Math.max(8, window.innerWidth - rect.right) }
+        : { top, left: Math.max(8, rect.left) },
+    );
+  };
+
+  useLayoutEffect(() => {
+    if (open) place();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- place reads refs; re-run only when opening
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     menuItems()[0]?.focus();
     const onPointerDown = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
+    // A fixed menu would drift away from its trigger: close on scroll / resize instead.
+    const onMove = (e: Event) => {
+      if (e.target instanceof Node && menuRef.current?.contains(e.target)) return;
+      setOpen(false);
+    };
     document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
+    window.addEventListener('scroll', onMove, true);
+    window.addEventListener('resize', onMove);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('scroll', onMove, true);
+      window.removeEventListener('resize', onMove);
+    };
   }, [open]);
 
   const close = (refocus: boolean) => {
@@ -123,10 +166,11 @@ export function Menu({
           role="menu"
           aria-label={label}
           onKeyDown={onMenuKeyDown}
+          style={pos}
           className={cn(
-            'absolute top-full z-50 mt-2 w-64 rounded-xl border border-line bg-white p-1.5 shadow-pop',
+            'fixed z-50 w-64 max-w-[calc(100vw-1rem)] rounded-xl border border-line bg-white p-1.5 shadow-pop',
             'animate-pop-in motion-reduce:animate-none',
-            align === 'end' ? 'right-0 origin-top-right' : 'left-0 origin-top-left',
+            align === 'end' ? 'origin-top-right' : 'origin-top-left',
           )}
         >
           {header && (

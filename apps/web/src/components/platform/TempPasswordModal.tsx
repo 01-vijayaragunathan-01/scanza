@@ -1,0 +1,50 @@
+'use client';
+
+import { KeyRound } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { CopyField } from './CopyField';
+
+/**
+ * Shows a temporary password once (after creating an account or resetting a password). The API never returns it
+ * again; the person must change it at their first sign-in.
+ */
+export function TempPasswordModal({
+  open,
+  onClose,
+  title,
+  name,
+  email,
+  password,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  name: string;
+  email: string;
+  password: string;
+}) {
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      description={`Send these to ${name} privately. The password is shown only once.`}
+      closeOnBackdrop={false}
+      footer={
+        <Button onClick={onClose} data-autofocus>
+          Done
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <CopyField label="Email" value={email} mono={false} />
+        <CopyField label="Temporary password" value={password} />
+        <p className="flex items-start gap-2 rounded-lg bg-brand-50 p-3 text-sm text-brand-900">
+          <KeyRound className="mt-0.5 size-4 shrink-0" aria-hidden />
+          They’ll be asked to choose their own password when they first log in.
+        </p>
+      </div>
+    </Modal>
+  );
+}

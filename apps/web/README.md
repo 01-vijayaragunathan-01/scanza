@@ -36,7 +36,8 @@ production build serves it only with `NEXT_PUBLIC_SHOW_UI_KIT=true`).
 | `Modal`, `Drawer` | Native `<dialog>` + `showModal()`: focus trap, Esc, inert page, scroll lock, focus returns to the trigger. Focus starts on `[data-autofocus]` or the first form field. |
 | `ConfirmDialog`, `useConfirm()` | `if (await confirm({ title, description, danger: true })) …` — focus starts on Cancel. |
 | `Tabs` | WAI-ARIA tabs (arrow keys, Home/End). |
-| `Menu` | Dropdown menu button (WAI-ARIA menu pattern): items are links or actions; ↑/↓/Home/End, Esc returns focus. |
+| `Menu` | Dropdown menu button (WAI-ARIA menu pattern): items are links or actions; ↑/↓/Home/End, Esc returns focus. Fixed to the viewport so it isn't clipped inside tables; opens upwards near the bottom edge and closes on scroll. |
+| `Pagination` | Prev / Next pager for server-paged lists that aren't tables (e.g. the restaurant cards). |
 | `DataTable` | Typed `columns`; client-side sort + pagination by default; pass `pagination` and `sort` to let the API do it (server mode). `aria-sort` on headers, horizontal scroll and `hideOnMobile` columns on phones. |
 | `ColorPicker` | Colour well + hex field + swatches; `contrastWith` shows the WCAG ratio (warns under 4.5:1). Always emits `#RRGGBB`. |
 
@@ -59,6 +60,19 @@ Tokens (`brand-50…950`, `surface`, `ink`, `muted`, `line`, `danger`…, `font-
 - Logging out: `signOut()` from `lib/auth.tsx` (calls the API, then a full reload on `/login`).
 - Import UI components on the landing page by file (`@/components/ui/Button`), not from the barrel: the barrel pulls
   every component into the landing bundle.
+
+## Platform screens — `src/app/(platform)/dashboard`, `src/components/platform`
+
+| Route | Who | What |
+|---|---|---|
+| `/dashboard` | all platform roles | `PlatformOverview`: counts from `GET /platform/overview` + recent activity (Super Admin / Admin). Sales Execs see their own leads and restaurants. |
+| `/dashboard/team` | Super Admin | `TeamManager`: server-paged `DataTable`, search / role / status filters, add & edit modal (`TeamMemberModal`), activate / deactivate, reset password. New accounts and resets show the temporary password once (`TempPasswordModal`, copy buttons). |
+| `/dashboard/activity` | Super Admin (everyone), Admin (own) | `ActivityLog`: filters who / what (action prefix groups) / restaurant / IST date range, details drawer with a coloured JSON viewer (`JsonView`). Super Admins get live rows over `activity:new` (the server sends it only to the `platform:admins` room): new rows appear on the unfiltered first page with a "New" badge, otherwise a "N new actions — Refresh" bar. |
+| `/dashboard/restaurants` | all platform roles | `RestaurantsList`: search, status filter, cards / table toggle (remembered in `localStorage`), open site, open dashboard (Super Admin / Admin), publish / suspend / reactivate (`RESTAURANT_SUSPEND`, confirmed), "Edit theme & details" → `/dashboard/restaurants/{id}/edit` (Prompt 16). |
+| `/dashboard/leads` | Super Admin, Admin, Sales Exec | `LeadsBoard`: kanban by stage. Drag a card to another column, or use its "Move to" menu (keyboard, touch); the move is optimistic and snaps back if the API refuses. New-lead modal and detail drawer share `LeadForm` (admins choose the sales executive). "Convert to website" (admins) hands the prefill to the Prompt 16 wizard via `leadPrefill.ts`. |
+
+Pages check the permission on the server (`requirePlatformPermission` in `lib/server-session.ts`) and show
+"You don't have access" otherwise; the API enforces the same matrix. Dates show in IST (`lib/format.ts`).
 
 ## Landing page — `src/app/(marketing)`, `src/components/landing`
 
@@ -85,8 +99,11 @@ Tokens (`brand-50…950`, `surface`, `ink`, `muted`, `line`, `danger`…, `font-
 - `query.ts` — TanStack Query client (30 s stale time, no retries on 4xx). Provider in `app/providers.tsx`.
 - `socket.ts` — one Socket.io connection per tab (`path: /socket`, cookie auth). `joinRoom('join:restaurant', {…})`
   remembers rooms and re-joins them after every reconnect; on the server's `auth:expired` it refreshes the session
-  and reconnects. React hooks: `useSocketRoom(event, payload)` and `useSocketEvent(name, handler)`.
+  and reconnects. React hooks: `useSocketRoom(event, payload)` and `useSocketEvent(name, handler)`, plus `useSocketConnected()`
+  (connects for screens that only use rooms the server joins at handshake, and reports the connection state).
 - `auth.tsx` — `AuthProvider` (GET `/auth/me`; signed out = `null`, no redirect), `useAuth()` (`user`, `login`,
   `logout`, `membership(restaurantId)`), `usePermission(permission, restaurantId?)` using the shared matrix from
   `@renza/shared`. Mount `AuthProvider` in dashboard layouts only, so tenant sites never call `/auth/me`.
 - `cn.ts` (clsx + tailwind-merge), `env.ts` (public env values).
+- `format.ts` — IST date/time, relative time, `en-IN` numbers, `plural`, `istDayBound` (date input → UTC bound for API
+  filters). `hooks.ts` — `useDebouncedValue` (search boxes).

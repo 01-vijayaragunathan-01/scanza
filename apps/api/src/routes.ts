@@ -4,6 +4,7 @@ import { authRoutes } from './modules/auth/auth.routes';
 import { healthRoutes } from './modules/health/health.routes';
 import { leadsRoutes } from './modules/leads/leads.routes';
 import { categoriesRoutes, dishesRoutes, publicMenuRoutes } from './modules/menu/menu.routes';
+import { overviewRoutes } from './modules/overview/overview.routes';
 import {
   closeSessionRoutes,
   orderItemsRoutes,
@@ -30,6 +31,7 @@ apiRouter.use('/health', healthRoutes);
 apiRouter.use('/auth', authRoutes);
 apiRouter.use('/platform/users', usersRoutes);
 apiRouter.use('/platform/activity', activityRoutes);
+apiRouter.use('/platform/overview', overviewRoutes);
 apiRouter.use('/leads', leadsRoutes);
 // Restaurant sub-resources first, so they don't fall through restaurantsRoutes.
 apiRouter.use('/restaurants/:rid/staff', staffRoutes);

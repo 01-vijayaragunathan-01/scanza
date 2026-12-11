@@ -478,6 +478,7 @@ model Lead {
 | Auth | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/change-password` |
 | Platform users | `GET/POST /platform/users`, `GET/PATCH/DELETE /platform/users/:id`, `POST /platform/users/:id/reset-password` (Super Admin) |
 | Activity | `GET /platform/activity?actorId=&from=&to=&action=&entityType=&restaurantId=` (`action` = prefix match) |
+| Platform overview | `GET /platform/overview` (all platform roles): restaurants and leads by status, orders today (IST, cancelled excluded) and active team counts. Sales Execs get only their own leads/restaurants; `ordersToday` and `team` are `null` for them |
 | Leads | `GET/POST /leads`, `GET/PATCH /leads/:id`, `GET /leads/assignees` (active sales execs, for the assign picker), `POST /leads/:id/convert` (admins) |
 | Restaurants | `GET/POST /restaurants`, `GET/PATCH/DELETE /restaurants/:rid` (DELETE `?hard=true&confirm=<slug>` = permanent, Super Admin), `PATCH /restaurants/:rid/theme`, `PATCH /restaurants/:rid/status`, `GET /restaurants/check-slug?slug=` |
 | Staff | `GET/POST /restaurants/:rid/staff`, `PATCH/DELETE /restaurants/:rid/staff/:memberId`, `GET /restaurants/:rid/staff/:memberId/stats` |
@@ -808,6 +809,11 @@ Step 4 Theme: preset picker + full customizer (all colors with ColorPicker, butt
 Step 5 Owner account: name, email, phone → on submit show the owner's temp password + site URL + "Download QR sheet later" note.
 Save as DRAFT or Publish (ACTIVE). Progress bar, back/next, validation per step, toast on success/error.
 ```
+
+> Hand-off from Prompt 15: the edit route is `/dashboard/restaurants/{id}/edit` (the restaurants list already links
+> to it). "Convert to website" on the leads board calls `POST /leads/:id/convert`, stores the prefill with
+> `saveLeadPrefill()` (`components/platform/leadPrefill.ts`) and opens `/dashboard/restaurants/new?lead={id}`; the
+> wizard reads it with `takeLeadPrefill(id)` and calls the convert endpoint itself only when nothing is stored.
 
 **Prompt 17 — Restaurant dashboard: menu, tables, staff**
 ```

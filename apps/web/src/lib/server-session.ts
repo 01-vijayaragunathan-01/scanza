@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
-import type { AuthMe } from '@renza/shared';
+import { can, type AuthMe, type Permission } from '@renza/shared';
 import { PATH_HEADER, withNext } from './session';
 
 /**
@@ -91,4 +91,10 @@ export async function getRestaurantName(restaurantId: string): Promise<string> {
   );
   if (!body?.success) notFound();
   return body.data.name;
+}
+
+/** Signed-in platform user who has `permission` (Part 5 matrix)? Pages show "no access" when false. */
+export async function requirePlatformPermission(permission: Permission): Promise<boolean> {
+  const me = await requireUser();
+  return can(me.platformRole, permission);
 }

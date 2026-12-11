@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 15
+**Current prompt:** 16
 **Last updated:** 2026-12-11
 
 ---
@@ -27,7 +27,7 @@
 - [x] Prompt 12 — Frontend foundation & design system
 - [x] Prompt 13 — Landing page
 - [x] Prompt 14 — Auth pages & dashboard shell
-- [ ] Prompt 15 — Super Admin / Admin / Sales screens
+- [x] Prompt 15 — Super Admin / Admin / Sales screens
 - [ ] Prompt 16 — "Add Website" wizard with live theme customizer
 - [ ] Prompt 17 — Restaurant dashboard: menu, tables, staff
 - [ ] Prompt 18 — Tenant public site (customer QR ordering)
@@ -455,6 +455,46 @@
   "You don't have access" (same matrix as the API); waiter/chef index pages redirect to their own screen; nav labels
   "Tables" (waiter app) vs "Tables & QR" (management) — rename later if confusing; the user menu offers "Switch
   restaurant" only when the user has more than one place to go.
+
+### Prompt 15 — Super Admin / Admin / Sales screens — 2026-12-11
+- No schema change. One new read-only API endpoint for the overview counts (no mutation, so no ActivityLog).
+- Files changed — API: `src/modules/overview/{overview.service, overview.controller, overview.routes}.ts` (new,
+  `GET /platform/overview`), `src/routes.ts`, `test/overview.test.ts` (3 tests); `tsconfig.json` (Prettier only).
+  Shared: `PlatformOverviewDto` in `types.ts`. Web: `src/app/(platform)/dashboard/{page, team/page, activity/page,
+  restaurants/page, leads/page}.tsx`; `src/components/platform/{PlatformOverview, StatCard, TeamManager,
+  TeamMemberModal, TempPasswordModal, CopyField, ActivityLog, JsonView, RestaurantsList, LeadsBoard, LeadForm,
+  labels, leadPrefill}.ts(x)`; `src/components/ui/Pagination.tsx` (+ barrel); `ui/Menu.tsx` (fixed positioning so
+  row menus aren't clipped by the table's scroll box, flips upwards, closes on scroll); `src/lib/{format, hooks}.ts`
+  (new), `lib/socket.ts` (`useSocketConnected`), `lib/server-session.ts` (`requirePlatformPermission`).
+  Docs: RENZA.md (API map row, Prompt 16 hand-off note), apps/web README (platform screens, Pagination, lib).
+- How to test (`npm run dev`, log in as the seeded super admin at http://app.localhost:3000):
+  1. **Overview** (`/dashboard`): restaurant counts by status, orders today, active team, leads by stage, recent
+     activity. Cards link to their pages.
+  2. **Admins & sales**: "Add member" → the temporary password shows once with Copy buttons. Row menu (⋯) → Edit,
+     Reset password (confirm → new temporary password), Deactivate / Activate. Search and the role/status filters
+     work. Your own row has only Edit, and its role can't be changed.
+  3. **Activity log**: "Live" dot at the top right. In a private window, log in as anyone: the sign-in appears at
+     once with a "New" badge. Try the Who / What / Restaurant / date filters; with a filter on, new actions show a
+     "Refresh" bar instead. "Details" opens the drawer with the JSON meta.
+  4. **Restaurants**: search, status filter, Cards / Table toggle (remembered). ⋯ → Open dashboard, Edit theme &
+     details (placeholder until Prompt 16), Publish (draft) / Suspend / Reactivate with a confirm and a toast.
+  5. **Leads**: "New lead" (choose a sales executive). Drag a card to another column, or ⋯ → Move to. Click a card
+     → drawer: edit fields and notes, Save. "Convert to website" → `/dashboard/restaurants/new?lead=…` (placeholder
+     until Prompt 16).
+  6. As an **admin**: no Admins & sales page ("You don't have access"), the activity log shows only their own
+     actions (no live updates). As a **sales executive**: Overview shows only their leads and restaurants; Leads shows
+     only their own; Admins & sales and Activity log say "You don't have access".
+- Verified: typecheck, lint, prettier, 132/132 tests, `next build` (landing first-load JS still 124 kB). In the browser
+  pane (your seeded Super Admin session was already signed in, so I used it and changed only throwaway records):
+  overview, team table, reset password + temporary password dialog, live activity row from a separate API sign-in,
+  meta viewer, action filter, publish from the card menu, table view, drag a lead to another column (saved),
+  edit a lead's notes, convert → wizard route. Sales Exec guards checked against the server-rendered pages. Throwaway
+  `@test.renza.local` users, leads, the restaurant and their activity rows were deleted afterwards.
+- Decisions: activity "What" filter offers action groups (the API matches by prefix: `order` also matches
+  `orderItem`); Admins have no live activity (the API emits `activity:new` only to Super Admins — unchanged); the
+  leads board loads up to 500 leads (5 pages of 100) and asks to search past that; Sales Execs open restaurants
+  from the restaurant list only (the restaurant dashboard admits members plus Super Admin / Admin, as before);
+  "Publish" is offered for drafts next to Suspend / Reactivate because they use the same status endpoint.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
