@@ -1,12 +1,14 @@
 import { defineConfig } from 'tsup';
 
-export default defineConfig((options) => ({
+export default defineConfig({
   entry: ['src/index.ts', 'src/color.ts'],
   format: ['esm', 'cjs'],
   dts: true,
   sourcemap: true,
-  // Not in watch mode: `npm run dev` builds first, then the API starts while the watcher's first build runs;
-  // cleaning dist/ at that moment made the API crash with "Cannot find module …/dist/index.js".
-  clean: !options.watch,
+  // Never empty dist/: the API and the Next dev server read it while running, and `npm run typecheck` /
+  // `npm run build` rebuild shared. Cleaning made them fail with "Cannot find module …/dist/index.js" (API) or
+  // "Failed to read source code from …/dist/index.js" (web). Files are overwritten in place; an old chunk-*.js
+  // that nothing imports any more is harmless (dist/ is git-ignored). `npm run clean -w @renza/shared` wipes it.
+  clean: false,
   target: 'es2022',
-}));
+});

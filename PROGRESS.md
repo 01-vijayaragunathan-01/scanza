@@ -496,6 +496,16 @@
   from the restaurant list only (the restaurant dashboard admits members plus Super Admin / Admin, as before);
   "Publish" is offered for drafts next to Suspend / Reactivate because they use the same status endpoint.
 
+### Prompt 15 fix — shared dist emptied while dev runs — 2026-12-11
+- Problem: with `npm run dev` running, `npm run typecheck` or `npm run build` rebuilt `packages/shared` with tsup's
+  `clean`, which empties `dist/` first; the web dev server then showed "Failed to read source code from
+  …/packages/shared/dist/index.js" (and the API restarted on the missing file).
+- Fix: `packages/shared/tsup.config.ts` → `clean: false` always (files are overwritten in place; an unused old
+  `chunk-*.js` is harmless, `dist/` is git-ignored). New `npm run clean -w @renza/shared` to wipe `dist/` by hand.
+- How to test: with `npm run dev` running, run `npm run typecheck` in another terminal → no error in the dev log or
+  the browser overlay (reload the page once if the old overlay is still showing).
+- Verified: typecheck + two more shared builds during dev; no read errors, pages 200.
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 
