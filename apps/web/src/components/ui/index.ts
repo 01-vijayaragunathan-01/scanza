@@ -9,6 +9,7 @@ export * from './Drawer';
 export * from './EmptyState';
 export * from './Field';
 export * from './Input';
+export * from './Menu';
 export * from './Modal';
 export * from './Select';
 export * from './Skeleton';

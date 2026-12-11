@@ -1,7 +1,7 @@
 'use client';
 
 import { Check } from 'lucide-react';
-import { Tabs } from '@/components/ui';
+import { Tabs } from '@/components/ui/Tabs';
 import { cn } from '@/lib/cn';
 import { Reveal } from './Reveal';
 import { SectionHeading } from './SectionHeading';

@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { formatPrice, pricing } from '@/config/pricing';
 import { demoHref } from '@/config/site';

@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { demoHref } from '@/config/site';
 import {

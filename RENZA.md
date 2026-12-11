@@ -165,7 +165,7 @@ renza/
 │        │  ├─ (auth)/login
 │        │  ├─ (platform)/dashboard/…  # super admin / admin / sales
 │        │  ├─ (restaurant)/r/[restaurantId]/…   # owner / manager / waiter / chef
-│        │  └─ _sites/[slug]/…         # tenant public site (rewritten from subdomain)
+│        │  └─ sites/[slug]/…          # tenant public site (rewritten from subdomain; direct hits 404)
 │        ├─ components/ ui/ landing/ dashboard/ tenant/
 │        ├─ lib/ api.ts  socket.ts  theme.ts  toast.ts
 │        └─ middleware.ts              # host → tenant rewrite
@@ -177,11 +177,20 @@ renza/
 - `middleware.ts` reads the `Host` header:
   - `renza.in` / `www` → marketing
   - `app.renza.in` → dashboards
-  - `{slug}.renza.in` → rewrite to `/_sites/{slug}/…`
+  - `{slug}.renza.in` → rewrite to `/sites/{slug}/…` (folder `app/sites/[slug]`: Next.js treats `_`-folders as
+    private, so `_sites` can't be a route — decided 2026-12-11; opening `/sites/…` directly is a 404)
   - (later) custom domain → lookup `Restaurant.customDomain`
 - Tenant layout fetches `GET /public/restaurants/:slug` (cached, revalidated on theme save) and injects
   theme tokens as CSS variables on `<html>`.
 - Inactive / suspended restaurants show a "Temporarily unavailable" page.
+- Dev hosts: `localhost:3000` (marketing), `app.localhost:3000` (dashboards), `{slug}.localhost:3000` (tenants).
+  Browsers treat each `*.localhost` host as its own site, so cookies set by `localhost:4000` never reach
+  `app.localhost`. In dev the browser therefore calls the API **through the Next server** (`NEXT_PUBLIC_API_URL=/api/v1`;
+  `next.config.ts` proxies `/api/v1`, `/socket` and `/uploads` to `API_INTERNAL_URL`) and the API's cookies are
+  host-only (`COOKIE_DOMAIN` empty). Production calls `https://api.renza.in` directly with `COOKIE_DOMAIN=.renza.in`.
+- Auth (Prompt 14): layouts check the session server-side (`lib/server-session.ts` → `GET /auth/me` with the
+  `renza_at` cookie). The refresh cookie is scoped to `/api/v1/auth`, so a missing/expired access token sends the
+  browser to `/refresh`, which calls `/auth/refresh` and continues (or goes to `/login`).
 
 ### QR codes ("dynamic QR")
 - Each `Table` has a random `qrToken` (nanoid 12). QR encodes `https://{slug}.renza.in/t/{qrToken}`.
@@ -771,7 +780,7 @@ Read RENZA.md. Build:
 - Change-password page; force password change on first login if a flag in /auth/me says so (add mustChangePassword to User and API if missing).
 - Dashboard shell: collapsible sidebar + topbar with user menu, role-based nav items driven by the permission matrix,
   mobile bottom nav for staff roles. Breadcrumbs. Route guards in layouts (server-side check via /auth/me with cookies).
-- middleware.ts host routing from RENZA.md Part 4 (marketing, app, tenant subdomain rewrite to /_sites/[slug]) —
+- middleware.ts host routing from RENZA.md Part 4 (marketing, app, tenant subdomain rewrite to /sites/[slug]) —
   support *.localhost in dev.
 ```
 
@@ -795,7 +804,7 @@ Step 2 Ordering mode: 3 selectable cards (Customer only / Waiter only / Both) wi
 Step 3 Branding: logo upload, hero title/subtitle/image upload.
 Step 4 Theme: preset picker + full customizer (all colors with ColorPicker, button radius/style/shine, fonts, menu layout,
   hero style). RIGHT SIDE: live preview of the tenant site (hero + 2 categories + dish cards + cart button) rendered with
-  the same tenant components used in /_sites, updating instantly; desktop/mobile preview toggle; contrast warnings.
+  the same tenant components used in /sites, updating instantly; desktop/mobile preview toggle; contrast warnings.
 Step 5 Owner account: name, email, phone → on submit show the owner's temp password + site URL + "Download QR sheet later" note.
 Save as DRAFT or Publish (ACTIVE). Progress bar, back/next, validation per step, toast on success/error.
 ```
@@ -814,7 +823,7 @@ Read RENZA.md. Build /r/[restaurantId] pages (Owner/Manager; respect permissions
 
 **Prompt 18 — Tenant public site (customer QR ordering)**
 ```
-Read RENZA.md Parts 4 and 8. Build app/_sites/[slug]:
+Read RENZA.md Parts 4 and 8. Build app/sites/[slug]:
 - Layout: fetch public restaurant, inject theme tokens as CSS variables, load chosen Google fonts, themed Button (shine if enabled).
 - Home (/): hero per heroStyle, featured dishes, menu entry. If not reached via QR, show menu in browse mode with a
   "Scan the QR on your table to order" notice.
@@ -951,7 +960,7 @@ DATABASE_URL=postgresql://...-pooler.../renza?sslmode=require&connection_limit=5
 DIRECT_DATABASE_URL=postgresql://.../renza?sslmode=require
 JWT_ACCESS_SECRET=
 JWT_REFRESH_SECRET=
-COOKIE_DOMAIN=.localhost
+COOKIE_DOMAIN=                         # empty in dev (host-only cookies via the web proxy); .renza.in in production
 REDIS_URL=
 UPLOAD_DIR=./uploads
 UPLOAD_PUBLIC_URL=http://localhost:4000/uploads
@@ -961,11 +970,12 @@ SEED_DEMO_STAFF_PASSWORD=
 ```
 **apps/web/.env**
 ```
-NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
-NEXT_PUBLIC_SOCKET_URL=http://localhost:4000
+NEXT_PUBLIC_API_URL=/api/v1             # production: https://api.renza.in/api/v1
+NEXT_PUBLIC_SOCKET_URL=                 # empty = same origin (dev proxy); production: https://api.renza.in
 NEXT_PUBLIC_ROOT_DOMAIN=localhost:3000
 NEXT_PUBLIC_APP_HOST=app.localhost:3000
 NEXT_PUBLIC_SHOW_UI_KIT=false          # true = serve /ui-kit in a production build (staging only)
+API_INTERNAL_URL=http://localhost:4000  # server-only: session checks in layouts + the dev proxy
 ```
 
 ---

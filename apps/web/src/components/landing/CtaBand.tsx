@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
 import { demoHref } from '@/config/site';
 import { Reveal } from './Reveal';
 

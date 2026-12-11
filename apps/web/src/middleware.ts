@@ -1,0 +1,87 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { slugProblem } from '@renza/shared';
+import { publicEnv } from '@/lib/env';
+import { PATH_HEADER } from '@/lib/session';
+
+/**
+ * Host routing (RENZA.md Part 4):
+ *  - renza.in / www.renza.in      → marketing pages (dashboard paths redirect to app.renza.in)
+ *  - app.renza.in                 → dashboards; "/" goes to /home (sends each user to their start page)
+ *  - {slug}.renza.in              → rewritten to /sites/{slug}/… (tenant site)
+ * In dev the same rules run on localhost:3000, app.localhost:3000 and {slug}.localhost:3000.
+ * Custom domains (Restaurant.customDomain) come later; unknown hosts get the marketing site for now.
+ */
+
+/** Paths that only exist on the app host. */
+const APP_PATHS = [
+  '/login',
+  '/refresh',
+  '/home',
+  '/change-password',
+  '/select-restaurant',
+  '/account',
+  '/dashboard',
+  '/r',
+];
+const isAppPath = (p: string) => APP_PATHS.some((a) => p === a || p.startsWith(`${a}/`));
+
+const normalize = (host: string) => host.toLowerCase().replace(/^www\./, '');
+
+export function middleware(req: NextRequest) {
+  const { pathname, search } = req.nextUrl;
+
+  // Trailing-slash redirect (turned off globally in next.config.ts so socket.io polling works).
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    // A plain URL: NextURL would put the slash back when formatting.
+    const url = new URL(req.url);
+    url.pathname = pathname.replace(/\/+$/, '');
+    return NextResponse.redirect(url, 308);
+  }
+
+  const host = normalize(req.headers.get('host') ?? '');
+  const rootHost = normalize(publicEnv.rootDomain);
+  const appHost = normalize(publicEnv.appHost);
+
+  // The tenant folder is internal: only reachable through a subdomain rewrite.
+  const internalSites = pathname === '/sites' || pathname.startsWith('/sites/');
+
+  if (host === appHost) {
+    if (internalSites) return notFound(req);
+    if (pathname === '/') return NextResponse.redirect(new URL('/home', req.url));
+    const headers = new Headers(req.headers);
+    headers.set(PATH_HEADER, pathname + search);
+    return NextResponse.next({ request: { headers } });
+  }
+
+  const sub = subdomainOf(host, rootHost);
+  if (sub) {
+    if (slugProblem(sub)) return notFound(req); // bad format, or reserved (www, api, admin…)
+    const url = req.nextUrl.clone();
+    url.pathname = `/sites/${sub}${pathname === '/' ? '' : pathname}`;
+    return NextResponse.rewrite(url);
+  }
+
+  // Marketing host (and unknown hosts until custom domains exist).
+  if (internalSites) return notFound(req);
+  if (isAppPath(pathname)) {
+    return NextResponse.redirect(new URL(pathname + search, publicEnv.appUrl));
+  }
+  return NextResponse.next();
+}
+
+/** "demo" for demo.renza.in (or demo.localhost:3000); null for the root host itself or other hosts. */
+function subdomainOf(host: string, rootHost: string): string | null {
+  if (!host.endsWith(`.${rootHost}`)) return null;
+  const sub = host.slice(0, -(rootHost.length + 1));
+  return sub.includes('.') ? null : sub;
+}
+
+/** Render the app's 404 page (no route lives at this path). */
+function notFound(req: NextRequest) {
+  return NextResponse.rewrite(new URL('/__not-found', req.url));
+}
+
+export const config = {
+  // Skip Next internals, the API proxy paths and static files with an extension (favicon, images).
+  matcher: ['/((?!_next/|api/|socket/|uploads/|.*\\.[a-zA-Z0-9]+$).*)'],
+};

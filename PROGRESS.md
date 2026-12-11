@@ -3,8 +3,8 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 14
-**Last updated:** 2026-12-10
+**Current prompt:** 15
+**Last updated:** 2026-12-11
 
 ---
 
@@ -26,7 +26,7 @@
 ## Phase C — Frontend
 - [x] Prompt 12 — Frontend foundation & design system
 - [x] Prompt 13 — Landing page
-- [ ] Prompt 14 — Auth pages & dashboard shell
+- [x] Prompt 14 — Auth pages & dashboard shell
 - [ ] Prompt 15 — Super Admin / Admin / Sales screens
 - [ ] Prompt 16 — "Add Website" wizard with live theme customizer
 - [ ] Prompt 17 — Restaurant dashboard: menu, tables, staff
@@ -407,6 +407,55 @@
   lead endpoint); copy only claims what the product does (pay at counter, regenerable QR, sold-out live updates);
   tried Next's experimental `inlineCss` — no measurable gain, reverted.
 
+### Prompt 14 — Auth pages & dashboard shell — 2026-12-11
+- No schema change (`User.mustChangePassword` and `/auth/me`'s flag already existed). No API code change.
+- **Dev topology change (needs your `.env`s — I already updated both):** browsers treat every `*.localhost` host as
+  a separate site, so cookies the API set on `localhost:4000` never reached `app.localhost:3000` (checked in Chrome:
+  a `Domain=.localhost` cookie is not sent to `app.localhost`). The browser now calls the API through the Next
+  server: `apps/web/.env` → `NEXT_PUBLIC_API_URL=/api/v1`, `NEXT_PUBLIC_SOCKET_URL=` (empty), new
+  `API_INTERNAL_URL=http://localhost:4000`; `apps/api/.env` → `COOKIE_DOMAIN=` (empty). Production is unchanged in
+  shape (`https://api.renza.in`, `COOKIE_DOMAIN=.renza.in`).
+- Files changed — web: `src/middleware.ts` (new); `next.config.ts` (dev proxy for `/api/v1`, `/socket/`, `/uploads`;
+  `skipTrailingSlashRedirect` because socket.io polls `/socket/?…`); `src/lib/{session.ts, server-session.ts}` (new),
+  `lib/auth.tsx` (`AuthProvider initialUser`, `signOut()`), `lib/env.ts` (relative API URL, same-origin socket);
+  `src/app/(auth)/{layout, login/{page,LoginForm}, refresh/{page,RefreshSession}, home/page, change-password/{page,
+  ChangePasswordForm}, select-restaurant/page, account/page, error}.tsx`; `src/app/(platform)/{error.tsx,
+  dashboard/{layout, page, [...section]/page}.tsx}`; `src/app/(restaurant)/{error.tsx, r/[restaurantId]/{layout, page,
+  [...section]/page}.tsx}`; `src/app/sites/[slug]/page.tsx` (placeholder until Prompt 18);
+  `src/components/auth/{AuthCard, PasswordInput, SignOutButton}.tsx`; `src/components/dashboard/{nav.ts,
+  DashboardShell, Breadcrumbs, UserMenu, ComingSoon, RouteError}.tsx`; `src/components/ui/Menu.tsx` (+ barrel);
+  landing components now import UI by file (barrel was pulling the dashboard UI into the landing bundle). Deps:
+  react-hook-form, @hookform/resolvers, zod (web). Shared: `tsup.config.ts` no longer cleans `dist/` in watch mode
+  (the API crashed at `npm run dev` start with "Cannot find module …/shared/dist/index.js" — an existing race).
+  Env/docs: `apps/web/.env.example`, `apps/api/.env.example`, RENZA.md Parts 4, 9, 11, apps/web README.
+- How to test (`npm run dev`):
+  1. http://app.localhost:3000 → `/home` → `/refresh` → `/login`. A wrong password shows a toast and clears the field.
+  2. Log in as the seeded super admin → `/dashboard`: sidebar shows Overview, Restaurants, Leads, Admins & sales,
+     Activity log. Collapse the sidebar and reload: it stays collapsed. Account menu (top right) works with the keyboard.
+  3. Log in as `owner@demo.renza.in` → `/r/{demo id}` (Overview, Live orders, Tables, Kitchen, Menu, Tables & QR,
+     Staff, Settings). `waiter@demo.renza.in` → straight to Tables; on a phone-width window a bottom bar shows Tables,
+     My orders and Account; `/r/{id}/staff` says "You don't have access"; `/dashboard` sends them back.
+     `chef@demo.renza.in` → Kitchen.
+  4. A user created with a temporary password (Prompt 5/7 APIs) is sent to "Choose a new password" and can't open any
+     other page until they change it.
+  5. http://localhost:3000/dashboard redirects to the app host; http://demo.localhost:3000 shows the tenant placeholder;
+     http://localhost:3000/sites/demo is a 404.
+  Section pages are placeholders ("This screen is on its way"); Prompts 15, 17 and 19 replace them.
+- Verified: typecheck, lint, prettier, 129/129 tests, `next build` (landing first-load JS **124 kB**, down from 129 kB).
+  With throwaway `@test.renza.local` users (created and deleted by a scratch script; seeded passwords never typed): admin,
+  owner, waiter, chef+manager in two restaurants, a must-change-password user and a user with no restaurant — login
+  redirects, picker, "No restaurant yet", forced password change (mismatch error, then success → continues), role
+  menus, 403 and 404 cases, logout (`/auth/me` → 401), the refresh-cookie path (no access cookie → `/refresh` →
+  `/auth/refresh` 200 → page 200), `?next=//evil.example` ignored, cookies host-only on `app.localhost`, socket.io
+  polling **and** WebSocket through the proxy (authenticated connect), drawer menu and bottom bar at 375 px, sidebar at
+  1280 px, no horizontal scroll.
+- Decisions: tenant folder `app/sites/[slug]` (open question 8); guards are server-side in layouts *and* pages
+  (pages re-check the section's permission because a layout doesn't know which child is rendering); users without
+  access to a restaurant get a 404, not a 403, so restaurant ids can't be probed; a section the role can't use shows
+  "You don't have access" (same matrix as the API); waiter/chef index pages redirect to their own screen; nav labels
+  "Tables" (waiter app) vs "Tables & QR" (management) — rename later if confusing; the user menu offers "Switch
+  restaurant" only when the user has more than one place to go.
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 
@@ -439,9 +488,8 @@
 5. **Admin in restaurant flows**: Part 5 says Super Admin/Admin cannot take orders or update item status, but `requireRestaurantRole` lets them pass. *Assumption: they pass the role guard but `requirePermission` still blocks those actions.*
 6. **Sales Exec "view restaurants they onboarded"** (Part 1) has no row in the permission matrix and no `onboardedBy` link except via `Lead.assignedToId → Restaurant.leadId`. *Assumption: derived through the converted lead.*
 7. **Uploads location vs PM2 cluster / multi-VPS (Setup C)**: `/uploads` on local disk won't be shared between two app VPS. *Fine for Setup A/B; Setup C needs S3/R2 or a shared volume — decide before Prompt 21.*
-8. **`_sites` folder name**: in the Next.js App Router, folders starting with `_` are *private* and never become routes,
-   so `middleware.ts` cannot rewrite to `/_sites/{slug}`. *Proposed: name it `app/sites/[slug]` (still only reachable
-   through the subdomain rewrite; middleware blocks direct `/sites/*` hits). Decide before Prompt 14.*
+8. ✅ **Decided 2026-12-11 (Prompt 14): `app/sites/[slug]`.** Next.js treats `_`-folders as private, so `_sites` can't
+   be a route. Only reachable through the subdomain rewrite; direct `/sites/*` hits are a 404. RENZA.md updated.
 9. **Prisma version**: *pinned to Prisma 6* — Prisma 7 drops `url`/`directUrl` in `datasource` (Part 6 uses both).
 10. **Test database**: tests run against the same Neon DB as development (they create and delete `@test.renza.local`
     users). *Recommended: create a Neon branch `test` and put its two URLs in `apps/api/.env.test`; tests pick it up

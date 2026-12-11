@@ -5,8 +5,18 @@ and every restaurant's public site. Full spec: `RENZA.md` (Parts 3, 4 and 8).
 
 ## Run
 
-From the repo root: `npm run dev` (shared + API + web). The web app is on http://localhost:3000 and talks to the API
-at `NEXT_PUBLIC_API_URL` (see `.env.example`; copy it to `.env`).
+From the repo root: `npm run dev` (shared + API + web). Hosts in dev (all port 3000, no hosts-file edits needed):
+
+| Host | What |
+|---|---|
+| http://localhost:3000 | Landing page (dashboard paths redirect to the app host) |
+| http://app.localhost:3000 | Login, dashboards (`/` → `/home` → your start page) |
+| http://{slug}.localhost:3000 | A restaurant's public site (rewritten to `app/sites/[slug]`) |
+
+The browser calls the API through the Next server (`NEXT_PUBLIC_API_URL=/api/v1`, proxied to `API_INTERNAL_URL` by
+`next.config.ts`), so the API's httpOnly cookies belong to the page's host — `*.localhost` hosts are separate sites
+to the browser and would never see cookies set by `localhost:4000`. The API's `COOKIE_DOMAIN` must be **empty** in dev.
+Copy `.env.example` to `.env`.
 
 - `npm run typecheck -w @renza/web` · `npm run lint -w @renza/web`
 - `next build` uses the same `.next` folder as `next dev`: **stop dev before building**, and delete `apps/web/.next`
@@ -26,11 +36,29 @@ production build serves it only with `NEXT_PUBLIC_SHOW_UI_KIT=true`).
 | `Modal`, `Drawer` | Native `<dialog>` + `showModal()`: focus trap, Esc, inert page, scroll lock, focus returns to the trigger. Focus starts on `[data-autofocus]` or the first form field. |
 | `ConfirmDialog`, `useConfirm()` | `if (await confirm({ title, description, danger: true })) …` — focus starts on Cancel. |
 | `Tabs` | WAI-ARIA tabs (arrow keys, Home/End). |
+| `Menu` | Dropdown menu button (WAI-ARIA menu pattern): items are links or actions; ↑/↓/Home/End, Esc returns focus. |
 | `DataTable` | Typed `columns`; client-side sort + pagination by default; pass `pagination` and `sort` to let the API do it (server mode). `aria-sort` on headers, horizontal scroll and `hideOnMobile` columns on phones. |
 | `ColorPicker` | Colour well + hex field + swatches; `contrastWith` shows the WCAG ratio (warns under 4.5:1). Always emits `#RRGGBB`. |
 
 Tokens (`brand-50…950`, `surface`, `ink`, `muted`, `line`, `danger`…, `font-heading`) are in `src/app/globals.css`.
 **White text goes on brand-700 or darker** — brand-500/600 fail 4.5:1 and are for accents only.
+
+## Auth & dashboard shell — `src/middleware.ts`, `src/app/(auth)`, `(platform)`, `(restaurant)`
+
+- `middleware.ts`: host routing (above), trailing-slash redirect, and the `x-renza-path` header guards use for `?next=`.
+- Guards run in layouts/pages on the server: `requireUser()` from `lib/server-session.ts` (`/auth/me` with the
+  cookie; no/expired token → `/refresh`, rejected → `/login`, `mustChangePassword` → `/change-password`).
+  `homePathFor(me)` (`lib/session.ts`): platform team → `/dashboard`; one restaurant → `/r/{id}`; several or none →
+  `/select-restaurant`. Restaurant pages allow members plus Super Admin / Admin; others get a 404.
+- `components/dashboard/nav.ts` lists every section with the permission that shows it (Part 5 matrix via
+  `canAny`); the same list drives the sidebar, the waiter/chef bottom bar, breadcrumbs and the server-side 403 in the
+  `[...section]` placeholder pages. A real page added later (e.g. `r/[restaurantId]/menu/page.tsx`) replaces the
+  placeholder automatically — guard it with `restaurantAccess` + `canSee` the same way.
+- `DashboardShell`: collapsible sidebar (state in the `renza_sidebar` cookie, so the first paint is right), drawer
+  menu below 1024 px, account `Menu` in the top bar. Wrap the shell in `<AuthProvider initialUser={me}>`.
+- Logging out: `signOut()` from `lib/auth.tsx` (calls the API, then a full reload on `/login`).
+- Import UI components on the landing page by file (`@/components/ui/Button`), not from the barrel: the barrel pulls
+  every component into the landing bundle.
 
 ## Landing page — `src/app/(marketing)`, `src/components/landing`
 

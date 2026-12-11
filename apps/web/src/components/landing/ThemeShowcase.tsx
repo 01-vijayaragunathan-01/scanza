@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Leaf } from 'lucide-react';
 import { readableTextOn } from '@renza/shared/color';
-import { Button, ColorPicker } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
+import { ColorPicker } from '@/components/ui/ColorPicker';
 import { cn } from '@/lib/cn';
 import { DosaPlate } from './art/FoodArt';
 import { Reveal } from './Reveal';

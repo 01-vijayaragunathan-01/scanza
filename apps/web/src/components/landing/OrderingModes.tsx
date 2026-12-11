@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { BellRing, Check, Plus, X } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { PhoneFrame } from './PhoneFrame';
 import { Reveal } from './Reveal';

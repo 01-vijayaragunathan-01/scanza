@@ -42,9 +42,21 @@ async function fetchMe(): Promise<AuthMe | null> {
  * Who is signed in, from GET /auth/me (cookies). Mounted by the dashboard layouts, not the root layout,
  * so public tenant sites never call /auth/me.
  */
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({
+  children,
+  initialUser,
+}: {
+  children: ReactNode;
+  /** The user the server layout already loaded (no loading flash, no second /auth/me call). */
+  initialUser?: AuthMe;
+}) {
   const qc = useQueryClient();
-  const me = useQuery({ queryKey: meQueryKey, queryFn: fetchMe, staleTime: 5 * 60_000 });
+  const me = useQuery({
+    queryKey: meQueryKey,
+    queryFn: fetchMe,
+    staleTime: 5 * 60_000,
+    initialData: initialUser,
+  });
 
   const login = useCallback(
     async (input: LoginInput) => {
@@ -79,6 +91,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [me, login, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+/**
+ * Log out and reload on /login (a full page load drops every cached query, socket room and form state).
+ * Works with or without <AuthProvider>.
+ */
+export async function signOut(): Promise<void> {
+  try {
+    await apiPost('/auth/logout', undefined, { skipAuthRedirect: true });
+  } catch {
+    // Cookies are cleared server-side when the call succeeds; either way, leave the dashboard.
+  } finally {
+    disconnectSocket();
+    window.location.assign('/login');
+  }
 }
 
 export function useAuth(): AuthContextValue {

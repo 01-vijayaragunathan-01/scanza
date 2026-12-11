@@ -7,8 +7,10 @@ const protocol = /^(localhost|127\.0\.0\.1|[^/]*\.localhost)(:\d+)?$/.test(rootD
   : 'https';
 
 export const publicEnv = {
-  apiUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1',
-  socketUrl: process.env.NEXT_PUBLIC_SOCKET_URL ?? 'http://localhost:4000',
+  /** Relative (/api/v1) in dev: the Next server proxies it to the API, see next.config.ts. */
+  apiUrl: process.env.NEXT_PUBLIC_API_URL || '/api/v1',
+  /** undefined = same origin as the page (through the dev proxy). */
+  socketUrl: process.env.NEXT_PUBLIC_SOCKET_URL || undefined,
   rootDomain,
   appHost,
   /** Marketing site origin, e.g. https://renza.in */
