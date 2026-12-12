@@ -558,7 +558,8 @@ pills or decorative divider lines; no invented testimonials or stats.
    (in dev, browsers reject `.localhost` cookies, so the landing always shows the signed-out navbar).
 2. **Hero** — headline in the centre ("Scan Discover Dine", no full stops, rises word by word), large square 1:1
    food photo cards floating on the left and right (xl+, width scales with the screen, scroll parallax); below xl
-   they drift past in a strip under the text. No word-separator dots anywhere on the landing page.
+   they drift past in a strip under the text. A faint 56 px grid (`.hero-grid`, ~6–7 % opacity, radial fade) sits
+   behind it in both themes. No word-separator dots anywhere on the landing page.
 3. **Marquee** and **Statement** (words light up one by one with scroll).
 4. **How it works** (`landing/Journey.tsx`, `#how-it-works`) — an S-shaped path that starts inside card 1, passes
    cards 2 and 3 and ends inside card 4 (Scan → Discover → Dine → Pay). The path is a free-hand S, not a

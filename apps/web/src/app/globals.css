@@ -272,6 +272,20 @@ dialog::backdrop {
 }
 
 /* ---------- Landing page (components/landing) ---------- */
+/* Hero grid (components/landing/Hero.tsx): thin lines every 56px at low opacity, faded out by a radial mask. */
+.hero-grid {
+  --grid-line: rgb(7 26 28 / 0.07);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 56px 56px;
+  background-position: center top;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 40%, #000 35%, transparent 100%);
+}
+[data-theme='dark'] .hero-grid {
+  --grid-line: rgb(255 255 255 / 0.06);
+}
+
 /* Hero entrance: CSS only, so it plays at first paint without waiting for JS. --i = order. */
 @keyframes hero-word-in {
   from {

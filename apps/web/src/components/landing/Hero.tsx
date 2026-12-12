@@ -100,6 +100,8 @@ export function Hero() {
       aria-labelledby="hero-title"
       className="relative isolate overflow-hidden pb-16 pt-14 sm:pt-20 xl:min-h-[max(calc(100svh-4rem),48rem)] xl:pb-24"
     >
+      {/* Faint grid behind everything, fading out towards the edges. */}
+      <div aria-hidden className="hero-grid pointer-events-none absolute inset-0 -z-10" />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-y-0 left-0 hidden w-[28%] xl:block"
