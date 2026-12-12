@@ -13,49 +13,54 @@ import tikkaNaan from '../../../public/landing/food/tikka-naan.webp';
 type Dish = {
   src: StaticImageData;
   alt: string;
-  /** Position inside its side column (%), size (rem), tilt (deg), parallax speed. */
+  /** Position inside its side column (%), tilt (deg), parallax speed. */
   top: number;
   inset: number;
-  size: number;
   tilt: number;
   speed: number;
+  /** Outer cards are large, inner ones (nearer the text) smaller. */
+  big: boolean;
 };
+
+/** Width grows with the screen; the inner cards stay clear of the text down to 1280 px. */
+const width = (big: boolean) =>
+  big ? 'clamp(10rem, 14.5vw, 19.5rem)' : 'clamp(8rem, 10.5vw, 14.5rem)';
 
 const left: Dish[] = [
   {
     src: dosa,
     alt: 'Masala dosa with chutneys',
-    top: 6,
-    inset: 10,
-    size: 11,
+    top: 3,
+    inset: 4,
     tilt: -6,
     speed: 0.18,
+    big: true,
   },
-  { src: curry, alt: 'Butter chicken', top: 30, inset: 58, size: 8, tilt: 5, speed: 0.32 },
-  { src: idli, alt: 'Idli with sambar', top: 50, inset: 6, size: 10, tilt: -3, speed: 0.1 },
+  { src: curry, alt: 'Butter chicken', top: 27, inset: 56, tilt: 5, speed: 0.32, big: false },
+  { src: idli, alt: 'Idli with sambar', top: 47, inset: 2, tilt: -3, speed: 0.1, big: true },
   {
     src: chai,
     alt: 'Chai poured into clay cups',
     top: 74,
-    inset: 50,
-    size: 10.5,
+    inset: 52,
     tilt: 4,
     speed: 0.26,
+    big: false,
   },
 ];
 const right: Dish[] = [
   {
     src: tikkaNaan,
     alt: 'Chicken tikka masala with naan',
-    top: 8,
-    inset: 46,
-    size: 10,
+    top: 5,
+    inset: 54,
     tilt: 5,
     speed: 0.24,
+    big: false,
   },
-  { src: momos, alt: 'Steamed momos', top: 30, inset: 6, size: 11, tilt: -4, speed: 0.12 },
-  { src: paneer, alt: 'Paneer tikka', top: 55, inset: 56, size: 8.5, tilt: 6, speed: 0.34 },
-  { src: tandoori, alt: 'Tandoori chicken', top: 72, inset: 8, size: 10.5, tilt: -5, speed: 0.16 },
+  { src: momos, alt: 'Steamed momos', top: 24, inset: 3, tilt: -4, speed: 0.12, big: true },
+  { src: paneer, alt: 'Paneer tikka', top: 52, inset: 56, tilt: 6, speed: 0.34, big: false },
+  { src: tandoori, alt: 'Tandoori chicken', top: 66, inset: 4, tilt: -5, speed: 0.16, big: true },
 ];
 
 function FoodCard({ dish, side, i }: { dish: Dish; side: 'left' | 'right'; i: number }) {
@@ -66,17 +71,17 @@ function FoodCard({ dish, side, i }: { dish: Dish; side: 'left' | 'right'; i: nu
       style={{
         top: `${dish.top}%`,
         [side]: `${dish.inset}%`,
-        width: `${dish.size}rem`,
+        width: width(dish.big),
       }}
     >
       <div
-        className="hero-float aspect-square overflow-hidden rounded-[1.4rem] shadow-[0_24px_50px_-20px_rgb(0_0_0/0.45)] ring-1 ring-black/5 transition-transform duration-500 hover:scale-105 dark:ring-white/10"
+        className="hero-float aspect-square overflow-hidden rounded-[1.75rem] shadow-[0_30px_60px_-24px_rgb(0_0_0/0.5)] ring-1 ring-black/5 transition-transform duration-500 hover:scale-105 dark:ring-white/10"
         style={{ '--i': i, rotate: `${dish.tilt}deg` } as React.CSSProperties}
       >
         <Image
           src={dish.src}
           alt={dish.alt}
-          sizes={`${dish.size}rem`}
+          sizes={dish.big ? '19.5rem' : '14.5rem'}
           className="size-full object-cover"
         />
       </div>
@@ -89,15 +94,15 @@ function FoodCard({ dish, side, i }: { dish: Dish; side: 'left' | 'right'; i: nu
  * same photos as a slow strip under the text. Headline words rise in with CSS, so nothing waits for JS.
  */
 export function Hero() {
-  const words = ['Scan.', 'Discover.', 'Dine.'];
+  const words = ['Scan', 'Discover', 'Dine'];
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative isolate overflow-hidden pb-16 pt-14 sm:pt-20 xl:min-h-[calc(100svh-4rem)] xl:pb-24"
+      className="relative isolate overflow-hidden pb-16 pt-14 sm:pt-20 xl:min-h-[max(calc(100svh-4rem),48rem)] xl:pb-24"
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 hidden w-[27%] xl:block"
+        className="pointer-events-none absolute inset-y-0 left-0 hidden w-[28%] xl:block"
       >
         {left.map((d, i) => (
           <FoodCard key={d.alt} dish={d} side="left" i={i} />
@@ -105,7 +110,7 @@ export function Hero() {
       </div>
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[27%] xl:block"
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[28%] xl:block"
       >
         {right.map((d, i) => (
           <FoodCard key={d.alt} dish={d} side="right" i={i + 0.5} />

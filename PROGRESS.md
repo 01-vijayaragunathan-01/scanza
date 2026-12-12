@@ -747,6 +747,22 @@ Not a numbered prompt; Current prompt stays 21 (deployment deferred by you until
   `.localhost` cookies) — role menus were checked with `linksFor()` for all 7 roles. The project folder is still
   named `Renza` (rename it yourself when no dev server is running). Existing DB data (emails etc.) is unchanged.
 
+### Landing page polish — 2026-12-12
+- **Fonts:** landing page only now uses Bricolage Grotesque (headings) + Geist (body); dashboards unchanged.
+- **No dots:** "Scan Discover Dine" without full stops; footer "Scan · Discover · Dine" line removed; OG image and
+  account menu no longer use "·".
+- **Hero:** food cards larger and sized with the screen (outer up to 19.5rem, inner up to 14.5rem).
+- **How it works:** S path spans the page width; portrait 3:4 cards (~360 × 480 at 1600 px) at the left and right
+  edges; thicker line, smoother scrub; glow replaced by a light sweep + running edge highlight ("shine").
+- **Features bento removed** ("Everything between the menu and the bill"); new **Places** section
+  (`landing/Places.tsx`) with five licensed Unsplash photos in `public/landing/places/` (credited).
+- **Smooth scrolling:** Lenis (new dependency, MIT) on desktop when motion is allowed; anchor links land below
+  the navbar.
+- **Checks:** typecheck, lint, prettier, `next build` OK; browser at 1600 px (light + dark) and 375 px: no overflow,
+  no errors except the expected signed-out `/auth/me` 401.
+- **How to test:** http://localhost:3000 → scroll with a mouse wheel (smooth); hero cards; S section (cards flip and
+  shine); hover the place photos; switch to dark mode and look at the card shine.
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 

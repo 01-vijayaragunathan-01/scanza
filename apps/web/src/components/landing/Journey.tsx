@@ -11,15 +11,15 @@ import thali from '../../../public/landing/thali.webp';
 import { SectionHeading } from './SectionHeading';
 
 /*
- * The S: two stacked circular bowls (r 260) in a 1000 × 1180 box, upper centred (500, 330), lower (500, 850).
- * It starts inside card 1 (upper bowl, 30°), passes cards 2 and 3 (the bowls' outer sides) and ends inside
- * card 4 (lower bowl, 210°).
+ * The S: two stacked half-ellipse bowls (rx 360, ry 260) across a 1000 × 1280 box, upper centred (500, 380), lower
+ * (500, 900). It starts in card 1 (right edge), passes card 2 (left) and card 3 (right) and ends in card 4 (left).
+ * Cards are 24 % of the box wide and 4:3 tall, so they sit against the left and right edges of the page.
  */
 const S_PATH =
-  'M 725 200 A 260 260 0 0 0 500 70 A 260 260 0 0 0 240 330 A 260 260 0 0 0 500 590 ' +
-  'A 260 260 0 0 1 760 850 A 260 260 0 0 1 500 1110 A 260 260 0 0 1 275 980';
-const VIEW = { w: 1000, h: 1180 };
-const CARD_W = 25; // % of the box width
+  'M 860 380 A 360 260 0 0 0 500 120 A 360 260 0 0 0 140 380 A 360 260 0 0 0 500 640 ' +
+  'A 360 260 0 0 1 860 900 A 360 260 0 0 1 500 1160 A 360 260 0 0 1 140 900';
+const VIEW = { w: 1000, h: 1280 };
+const CARD_W = 24; // % of the box width
 
 type Step = {
   title: string;
@@ -35,45 +35,53 @@ const steps: Step[] = [
     body: 'Guests scan the QR on their table. The menu opens in the browser: no app, no sign-up, table already picked.',
     image: diningRoom,
     alt: 'A restaurant dining room with set tables',
-    at: { x: 725, y: 200 },
+    at: { x: 860, y: 380 },
   },
   {
     title: 'Discover',
     body: 'They browse your dishes with photos, prices and veg marks. Anything sold out disappears at once.',
     image: thali,
     alt: 'A thali with several curries on a steel plate',
-    at: { x: 240, y: 330 },
+    at: { x: 140, y: 380 },
   },
   {
     title: 'Dine',
     body: 'The order lands on the kitchen screen and the waiters’ phones, tagged with the table.',
     image: chef,
     alt: 'A chef cooking over a flaming wok',
-    at: { x: 760, y: 850 },
+    at: { x: 860, y: 900 },
   },
   {
     title: 'Pay',
     body: 'Everything the table ordered adds up on one bill. Guests pay at the counter, as they do today.',
     image: plated,
     alt: 'A plated dish on a restaurant table',
-    at: { x: 275, y: 980 },
+    at: { x: 140, y: 900 },
   },
 ];
 
 /** Photo on the front, the step on the back. data-flipped="true" (the default, and without JS) shows the step. */
 function FlipCard({ step, index, className }: { step: Step; index: number; className?: string }) {
   return (
-    <div data-flip={index} data-flipped="true" className={cn('flip-card aspect-square', className)}>
+    <div data-flip={index} data-flipped="true" className={cn('flip-card aspect-[3/4]', className)}>
       <div className="flip-inner">
         <div className="flip-face overflow-hidden">
-          <Image src={step.image} alt={step.alt} fill sizes="18rem" className="object-cover" />
+          <Image
+            src={step.image}
+            alt={step.alt}
+            fill
+            sizes="(min-width: 1024px) 24vw, 24rem"
+            className="object-cover"
+          />
         </div>
-        <div className="flip-face flip-back flex flex-col justify-end bg-surface p-6">
-          <span className="font-heading text-sm font-bold text-brand-700 dark:text-brand-400">
-            {index + 1}
+        <div className="flip-face flip-back flex flex-col justify-between bg-surface p-7 xl:p-9">
+          <span className="font-heading text-6xl font-extrabold text-brand-600 dark:text-brand-500 xl:text-7xl">
+            {String(index + 1).padStart(2, '0')}
           </span>
-          <h3 className="mt-1 text-3xl font-extrabold tracking-tight text-ink">{step.title}</h3>
-          <p className="mt-2 text-[0.95rem] leading-relaxed text-muted">{step.body}</p>
+          <div>
+            <h3 className="text-3xl font-extrabold text-ink xl:text-4xl">{step.title}</h3>
+            <p className="mt-3 text-base leading-relaxed text-muted xl:text-lg">{step.body}</p>
+          </div>
         </div>
       </div>
     </div>
@@ -114,11 +122,11 @@ export function Journey() {
       gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
       const st = ScrollTrigger.create({
         trigger: box,
-        start: 'top 70%',
-        end: 'bottom 55%',
-        scrub: 0.6,
+        start: 'top 62%',
+        end: 'bottom 70%',
+        scrub: 1.2,
         animation: gsap.to(path, { strokeDashoffset: 0, ease: 'none' }),
-        onUpdate: (self) => cards.forEach((c, i) => setFlipped(c, self.progress >= at[i]!)),
+        onUpdate: (self) => cards.forEach((c, i) => setFlipped(c, self.progress >= at[i]! - 0.015)),
       });
       return () => {
         st.kill();
@@ -176,11 +184,13 @@ export function Journey() {
           align="center"
           className="mx-auto"
         />
+      </div>
 
-        {/* Desktop: the S */}
+      {/* Desktop: the S, edge to edge */}
+      <div className="mx-auto mt-20 hidden w-full max-w-[1680px] px-6 lg:block xl:px-10">
         <div
           data-s-box
-          className="relative mx-auto mt-16 hidden w-full lg:block"
+          className="relative w-full"
           style={{ aspectRatio: `${VIEW.w} / ${VIEW.h}` }}
         >
           <svg
@@ -192,7 +202,7 @@ export function Journey() {
               d={S_PATH}
               fill="none"
               stroke="var(--color-line)"
-              strokeWidth="12"
+              strokeWidth="16"
               strokeLinecap="round"
             />
             <path
@@ -200,7 +210,7 @@ export function Journey() {
               d={S_PATH}
               fill="none"
               className="stroke-brand-500"
-              strokeWidth="12"
+              strokeWidth="16"
               strokeLinecap="round"
             />
           </svg>
@@ -218,7 +228,9 @@ export function Journey() {
             </div>
           ))}
         </div>
+      </div>
 
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:hidden">
         {/* Phones and tablets: a rail */}
         <ol data-rail className="relative mx-auto mt-14 max-w-sm space-y-8 pl-8 lg:hidden">
           <span aria-hidden className="absolute bottom-6 left-1 top-6 w-1 rounded-full bg-line" />

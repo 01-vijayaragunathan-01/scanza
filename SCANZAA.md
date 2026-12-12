@@ -64,7 +64,7 @@ from one place.
 |---|---|
 | Frontend | **Next.js 15 (App Router) + TypeScript** |
 | Styling | **Tailwind CSS v4** (decided in Prompt 1; CSS-first config via `@theme` in `globals.css`) |
-| Animation | **GSAP** + `@gsap/react` (`useGSAP`), ScrollTrigger. Public pages load GSAP lazily on idle via `useIdleGsap` (`apps/web/src/lib/gsap.ts`) for mobile performance |
+| Animation | **GSAP** + `@gsap/react` (`useGSAP`), ScrollTrigger. Public pages load GSAP lazily on idle via `useIdleGsap` (`apps/web/src/lib/gsap.ts`) for mobile performance. Landing page smooth wheel scrolling: **Lenis** (MIT; desktop + motion allowed only) |
 | Notifications | **react-hot-toast** |
 | Forms / validation | react-hook-form + zod |
 | Data fetching | TanStack Query + axios |
@@ -516,7 +516,7 @@ SCANZAA.md); everything named Renza was renamed. Brand colour **#00D7BC** on whi
 | ink (text) / muted | `#071a1c` / `#5b6b70` | `#e9f5f3` / `#94a7ab` |
 | line | `#e1ebea` | `#1c2a2e` |
 | radius | `rounded-xl` cards, `rounded-full` pills | |
-| font | Plus Jakarta Sans (headings) + Inter (body) via `next/font` | |
+| font | Dashboards: Plus Jakarta Sans (headings) + Inter (body). **Landing page: Bricolage Grotesque (headings) + Geist (body)** (`.landing-fonts`, `app/fonts.ts`), all via `next/font` | |
 
 **Logo:** `apps/web/src/components/brand/Logo.tsx` (`<Logo size onDark>`, `<LogoMark>`), SVG paths traced from the
 supplied logo into `brand/logoPaths.ts` (use `fill-rule="evenodd"`). Favicon, apple icon and OG image use the mark on
@@ -556,14 +556,20 @@ pills or decorative divider lines; no invented testimonials or stats.
    Manager / Waiter / Chef: their restaurant pages. First 4 inline, the rest under "More"; account menu with
    Dashboard, Account, Log out. Needs `COOKIE_DOMAIN=.scanzaa.in` in production so the landing host sees the session
    (in dev, browsers reject `.localhost` cookies, so the landing always shows the signed-out navbar).
-2. **Hero** — headline in the centre ("Scan. Discover. Dine." rises word by word), square 1:1 food photo cards
-   floating on the left and right (xl+, scroll parallax); below xl they drift past in a strip under the text.
+2. **Hero** — headline in the centre ("Scan Discover Dine", no full stops, rises word by word), large square 1:1
+   food photo cards floating on the left and right (xl+, width scales with the screen, scroll parallax); below xl
+   they drift past in a strip under the text. No word-separator dots anywhere on the landing page.
 3. **Marquee** and **Statement** (words light up one by one with scroll).
 4. **How it works** (`landing/Journey.tsx`, `#how-it-works`) — an S-shaped path that starts inside card 1, passes
-   cards 2 and 3 and ends inside card 4 (Scan → Discover → Dine → Pay). The path draws with scroll; when it reaches
-   a card, the card flips from its photo to the step text and glows. Phones/tablets: a vertical rail, cards flip as
-   they reach the middle of the screen. Without JS or with reduced motion the cards show the text side.
-5. **Features** (bento cards with tilt), **Roles** (stacking cards), **Ordering modes**.
+   cards 2 and 3 and ends inside card 4 (Scan → Discover → Dine → Pay). The S spans the page width (up to 1680 px)
+   with the portrait (3:4) cards against the left and right edges. The path draws with scroll (smoothed scrub); when
+   it reaches a card, the card flips from its photo to the step text and **shines**: a band of light sweeps across
+   it and a highlight keeps running round its edge. Phones/tablets: a vertical rail, cards flip as they reach the
+   middle of the screen. Without JS or with reduced motion the cards show the text side.
+5. **Made for every kind of place** (`landing/Places.tsx`, replaced the Features bento on 2026-12-12) — five tall
+   photo panels (cafés, bars, family restaurants, fine dining, terraces); the chosen one opens wide (hover, focus,
+   click or arrow keys; ARIA tabs) and its text and suited ordering mode show underneath, not on the photo. Phones:
+   swipeable cards. Then **Roles** (stacking cards) and **Ordering modes**.
 6. **Team** (`landing/Team.tsx`) — round photos in a row; on desktop the section pins and the row scrolls sideways.
    Members come from `apps/web/src/config/team.ts` (currently **placeholders**: replace before launch).
 7. **FAQ**, **Demo** (`#demo`), **Footer** (dark, logo, CTA, giant wordmark fill). **Pricing removed** (2026-12-12).
@@ -575,7 +581,8 @@ de-duplicated; always answers `201 { received: true }`. Assigned to `PUBLIC_LEAD
 row (no actor, like guest QR orders). Toasts via react-hot-toast (`lib/toast.ts`).
 
 All motion runs inside `gsap.matchMedia('(prefers-reduced-motion: no-preference)')`; GSAP (with SplitText and
-MotionPathPlugin, `loadGsapExtras()`) loads when the browser is idle.
+MotionPathPlugin, `loadGsapExtras()`) loads when the browser is idle. Lenis smooths wheel scrolling and in-page
+anchor links (`LandingMotion`), feeding ScrollTrigger; it is off for touch screens and reduced motion.
 
 ### Tenant theme shape (`Restaurant.theme` JSON)
 ```ts

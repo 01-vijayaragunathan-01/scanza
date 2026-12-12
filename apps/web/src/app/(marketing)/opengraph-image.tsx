@@ -55,8 +55,10 @@ export default function OpengraphImage() {
         >
           Guests scan, order, and your kitchen sees it instantly.
         </div>
-        <div style={{ fontSize: 30, color: '#00d7bc', letterSpacing: 6 }}>
-          SCAN · DISCOVER · DINE
+        <div style={{ display: 'flex', gap: 40, fontSize: 30, color: '#00d7bc', letterSpacing: 6 }}>
+          <span>SCAN</span>
+          <span>DISCOVER</span>
+          <span>DINE</span>
         </div>
       </div>
     </div>,

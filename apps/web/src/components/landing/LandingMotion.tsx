@@ -20,6 +20,7 @@ import {
  *   [data-marquee]      skews with scroll speed
  *   [data-stack-card]   earlier cards shrink back as the next one stacks on top (md+)
  *   [data-footer-word]  the footer wordmark fills in from the left
+ * Also turns on smooth wheel scrolling (Lenis) on desktop.
  * GSAP loads when the browser is idle; until then (and with reduced motion) everything is simply visible.
  */
 export function LandingMotion({ children }: { children: ReactNode }) {
@@ -198,12 +199,39 @@ export function LandingMotion({ children }: { children: ReactNode }) {
         return () => offs.forEach((off) => off());
       });
 
+      // Smooth wheel scrolling (Lenis) for mouse/trackpad users who allow motion. Touch keeps native scrolling.
+      // Lenis drives the same native scroll position, so sticky elements and ScrollTrigger keep working.
+      let lenis: import('lenis').default | null = null;
+      let disposed = false;
+      const tick = (time: number) => lenis?.raf(time * 1000);
+      mm.add(`${MOTION_OK} and ${FINE_POINTER}`, () => {
+        void import('lenis').then(({ default: Lenis }) => {
+          if (disposed) return;
+          lenis = new Lenis({
+            lerp: 0.09,
+            wheelMultiplier: 0.9,
+            anchors: { offset: -16 },
+            autoRaf: false,
+          });
+          lenis.on('scroll', ScrollTrigger.update);
+          gsap.ticker.add(tick);
+          gsap.ticker.lagSmoothing(0);
+        });
+        return () => {
+          gsap.ticker.remove(tick);
+          gsap.ticker.lagSmoothing(500, 33);
+          lenis?.destroy();
+          lenis = null;
+        };
+      });
+
       // Fonts and lazy images change heights; re-measure once things settle.
       const refresh = () => ScrollTrigger.refresh();
       window.addEventListener('load', refresh);
       void document.fonts?.ready.then(refresh);
 
       return () => {
+        disposed = true;
         window.removeEventListener('load', refresh);
         splits.forEach((s) => s.revert());
         mm.revert();

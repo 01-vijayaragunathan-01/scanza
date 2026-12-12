@@ -21,3 +21,8 @@ no attribution required (credited here anyway). Downloaded 2026-12-12 as WebP, c
 | food/idli.webp | @vathikulam | https://unsplash.com/photos/H0_rN4gHc4k |
 | food/paneer.webp | Viktor Forgacs (@sonance) | https://unsplash.com/photos/WmKXu-bzygo |
 | food/tandoori.webp | Nathan Dumlao (@nate_dumlao) | https://unsplash.com/photos/8Uv6eanQWzY |
+| places/cafe.webp | Clifford (@cyzx) | https://unsplash.com/photos/VobvKmG-StA |
+| places/bar.webp | Khanh Do (@donguyenkhanhs) | https://unsplash.com/photos/zKyNdc5ECEA |
+| places/family.webp | Sebastian Coman Photography (@sebastiancoman) | https://unsplash.com/photos/nQqNjfOVvrs |
+| places/fine-dining.webp | Tanja Tepavac (@ttepavac) | https://unsplash.com/photos/jSH-7IjJVsQ |
+| places/terrace.webp | David Emrich (@davidemrich) | https://unsplash.com/photos/RE9v_pcMc5k |

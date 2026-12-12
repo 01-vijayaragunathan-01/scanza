@@ -51,9 +51,6 @@ export function Footer() {
           <div>
             <Logo onDark size="md" />
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-white/65">{site.tagline}</p>
-            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.35em] text-brand-400">
-              Scan · Discover · Dine
-            </p>
           </div>
           <nav aria-label="Account">
             <h2 className="text-sm font-semibold text-white">Account</h2>

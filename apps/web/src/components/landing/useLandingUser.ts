@@ -70,7 +70,7 @@ export function roleLabel(me: AuthMe): string {
   if (me.platformRole) return PLATFORM_ROLE_LABEL[me.platformRole];
   if (me.memberships.length === 1) {
     const m = me.memberships[0]!;
-    return `${RESTAURANT_ROLE_LABEL[m.role]} · ${m.restaurantName}`;
+    return `${RESTAURANT_ROLE_LABEL[m.role]}, ${m.restaurantName}`;
   }
   return me.memberships.length > 1 ? `${me.memberships.length} restaurants` : 'No restaurant yet';
 }
