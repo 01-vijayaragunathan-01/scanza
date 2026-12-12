@@ -21,6 +21,7 @@ const S_PATH =
   'C 578 1118, 40 1000, 250 1210';
 const VIEW = { w: 1000, h: 1400 };
 const CARD_W = 24; // % of the box width
+const STROKE = 22; // line width, viewBox units
 
 type Step = {
   title: string;
@@ -107,36 +108,73 @@ export function Journey() {
       const len = path.getTotalLength();
       const cards = steps.map((_, i) => box.querySelector(`[data-flip="${i}"]`));
 
-      // Where along the line (0–1) each card's centre sits.
-      const at = steps.map(({ at: p }) => {
-        let best = 0;
-        let bestD = Infinity;
-        for (let i = 0; i <= 400; i++) {
-          const pt = path.getPointAtLength((len * i) / 400);
-          const d = (pt.x - p.x) ** 2 + (pt.y - p.y) ** 2;
-          if (d < bestD) [best, bestD] = [i / 400, d];
+      // How far along the line (0–1) its drawn edge first touches each card: the card's box (in viewBox units,
+      // 3:4) grown by half the stroke width. Card 1 holds the start of the line, so it is touched at once.
+      const half = {
+        w: (CARD_W / 100) * VIEW.w * 0.5 + STROKE / 2,
+        h: (CARD_W / 100) * VIEW.w * (2 / 3) + STROKE / 2,
+      };
+      const touch = steps.map(({ at: c }) => {
+        for (let i = 0; i <= 800; i++) {
+          const pt = path.getPointAtLength((len * i) / 800);
+          if (Math.abs(pt.x - c.x) <= half.w && Math.abs(pt.y - c.y) <= half.h) return i / 800;
         }
-        return best;
+        return 1;
       });
+
+      // Cards glide in from their own side (right-hand cards from the right) as they scroll into view.
+      const slides = gsap.utils.toArray<HTMLElement>('[data-journey-in]', box).map((el) =>
+        gsap.fromTo(
+          el,
+          {
+            x: Number(el.dataset.journeyIn) * 280,
+            rotate: Number(el.dataset.journeyIn) * 5,
+            autoAlpha: 0,
+          },
+          {
+            x: 0,
+            rotate: 0,
+            autoAlpha: 1,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: el, start: 'top 95%', end: 'top 62%', scrub: 1 },
+          },
+        ),
+      );
 
       cards.forEach((c) => setFlipped(c, false));
       gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
       const st = ScrollTrigger.create({
         trigger: box,
-        start: 'top 62%',
+        start: 'top 55%',
         end: 'bottom 70%',
         scrub: 1.2,
         animation: gsap.to(path, { strokeDashoffset: 0, ease: 'none' }),
-        onUpdate: (self) => cards.forEach((c, i) => setFlipped(c, self.progress >= at[i]! - 0.015)),
+        // The card turns the moment the line touches it (and turns back if you scroll the line away again).
+        onUpdate: (self) =>
+          cards.forEach((c, i) => setFlipped(c, self.progress > Math.max(touch[i]!, 0.002))),
       });
       return () => {
         st.kill();
+        slides.forEach((t) => t.scrollTrigger?.kill());
         cards.forEach((c) => setFlipped(c, true));
       };
     });
 
     mm.add(`${MOTION_OK} and (max-width: 1023px)`, () => {
       const cards = gsap.utils.toArray<HTMLElement>('[data-rail] [data-flip]', root);
+      // Phones: cards slide in from alternate sides, then flip when the rail line reaches them.
+      cards.forEach((c, i) =>
+        gsap.fromTo(
+          c,
+          { x: i % 2 ? 90 : -90, autoAlpha: 0 },
+          {
+            x: 0,
+            autoAlpha: 1,
+            ease: 'power3.out',
+            scrollTrigger: { trigger: c, start: 'top 98%', end: 'top 72%', scrub: 0.8 },
+          },
+        ),
+      );
       const triggers = cards.map((c) => {
         setFlipped(c, false);
         return ScrollTrigger.create({
@@ -204,7 +242,7 @@ export function Journey() {
               fill="none"
               stroke="var(--color-line)"
               strokeOpacity="0.6"
-              strokeWidth="22"
+              strokeWidth={STROKE}
               strokeLinecap="round"
             />
             <path
@@ -212,7 +250,7 @@ export function Journey() {
               d={S_PATH}
               fill="none"
               className="stroke-brand-500"
-              strokeWidth="22"
+              strokeWidth={STROKE}
               strokeLinecap="round"
             />
           </svg>
@@ -226,7 +264,9 @@ export function Journey() {
                 width: `${CARD_W}%`,
               }}
             >
-              <FlipCard step={s} index={i} />
+              <div data-journey-in={s.at.x > VIEW.w / 2 ? 1 : -1}>
+                <FlipCard step={s} index={i} />
+              </div>
             </div>
           ))}
         </div>

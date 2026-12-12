@@ -1,6 +1,8 @@
 import { Check, Minus, NotebookPen, Smartphone, Users } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { SectionHeading } from './SectionHeading';
+import waiter from '../../../public/landing/waiter.webp';
+import { SectionPhoto } from './SectionPhoto';
 
 const modes = [
   {
@@ -31,7 +33,8 @@ const modes = [
 /** The three ordering modes. A restaurant can switch at any time. */
 export function OrderingModes() {
   return (
-    <section aria-labelledby="modes-title" className="relative py-24 sm:py-32">
+    <section aria-labelledby="modes-title" className="relative isolate py-24 sm:py-32">
+      <SectionPhoto src={waiter} position="center 30%" />
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           id="modes-title"

@@ -565,8 +565,8 @@ pills or decorative divider lines; no invented testimonials or stats.
    cards 2 and 3 and ends inside card 4 (Scan → Discover → Dine → Pay). The path is a free-hand S, not a
    geometric one: smooth cubic curves (matching tangents at each card) that swoop out and back between portrait (3:4)
    cards stepping down the page on alternating sides, across the page width (up to 1680 px), with a thick round-capped
-   line. The path draws with scroll (smoothed scrub); when
-   it reaches a card, the card flips from its photo to the step text and **shines**: a band of light sweeps across
+   line. Each card glides in from its own side (right-hand cards from the right) as it scrolls into view. The path
+   draws with scroll (smoothed scrub); the moment its drawn edge first touches a card's box, the card flips from its photo to the step text and **shines**: a band of light sweeps across
    it and a highlight keeps running round its edge. Phones/tablets: a vertical rail, cards flip as they reach the
    middle of the screen. Without JS or with reduced motion the cards show the text side.
 5. **Roles** (stacking cards) and **Ordering modes**. (The Features bento and a later "Made for every kind of
@@ -584,6 +584,8 @@ row (no actor, like guest QR orders). Toasts via react-hot-toast (`lib/toast.ts`
 **Backdrop** (`landing/LandingBackground.tsx`): one fixed layer behind every section — three soft radial lights
 (teal, sky, mint; ~10–20 % opacity) that drift slowly and travel across the page with scroll, plus a fine grain texture
 (~5–7 %). Sections stay transparent so it shows through everywhere; cards keep their own surface.
+**Section photos** (`landing/SectionPhoto.tsx`): a few sections only carry a washed-out photo (8 % light, 9 % dark,
+faded top and bottom, slow parallax): Statement (chef), Ordering modes (waiter), FAQ (thali).
 
 All motion runs inside `gsap.matchMedia('(prefers-reduced-motion: no-preference)')`; GSAP (with SplitText and
 MotionPathPlugin, `loadGsapExtras()`) loads when the browser is idle. Lenis smooths wheel scrolling and in-page

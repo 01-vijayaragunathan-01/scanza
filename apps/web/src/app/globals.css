@@ -341,6 +341,11 @@ dialog::backdrop {
   }
 }
 
+/* Faint section photos (components/landing/SectionPhoto.tsx): faded at the top and bottom into the backdrop. */
+.section-photo {
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+}
+
 /* Hero grid (components/landing/Hero.tsx): thin lines every 56px at low opacity, faded out by a radial mask. */
 .hero-grid {
   --grid-line: rgb(7 26 28 / 0.07);

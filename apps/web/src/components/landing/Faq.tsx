@@ -1,5 +1,7 @@
 import { Plus } from 'lucide-react';
 import { SectionHeading } from './SectionHeading';
+import thali from '../../../public/landing/thali.webp';
+import { SectionPhoto } from './SectionPhoto';
 
 /** Answers describe what the product does today (SCANZAA.md Part 1). */
 export const faqs = [
@@ -35,7 +37,12 @@ export const faqs = [
 
 export function Faq() {
   return (
-    <section aria-labelledby="faq-title" id="faq" className="scroll-mt-20 py-24 sm:py-32">
+    <section
+      aria-labelledby="faq-title"
+      id="faq"
+      className="relative isolate scroll-mt-20 py-24 sm:py-32"
+    >
+      <SectionPhoto src={thali} />
       <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.5fr] lg:px-8">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <SectionHeading
