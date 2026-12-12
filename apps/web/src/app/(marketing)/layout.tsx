@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Footer } from '@/components/landing/Footer';
+import { LandingBackground } from '@/components/landing/LandingBackground';
 import { LandingMotion } from '@/components/landing/LandingMotion';
 import { Navbar } from '@/components/landing/Navbar';
 import { themeScript } from '@/components/landing/theme';
@@ -20,6 +21,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
         </a>
         <Navbar />
         <LandingMotion>
+          <LandingBackground />
           <main id="main">{children}</main>
           <Footer />
         </LandingMotion>

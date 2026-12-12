@@ -581,6 +581,10 @@ de-duplicated; always answers `201 { received: true }`. Assigned to `PUBLIC_LEAD
 → else the Sales Exec with the fewest open leads → else the oldest active Super Admin (503 if none). No ActivityLog
 row (no actor, like guest QR orders). Toasts via react-hot-toast (`lib/toast.ts`).
 
+**Backdrop** (`landing/LandingBackground.tsx`): one fixed layer behind every section — three soft radial lights
+(teal, sky, mint; ~10–20 % opacity) that drift slowly and travel across the page with scroll, plus a fine grain texture
+(~5–7 %). Sections stay transparent so it shows through everywhere; cards keep their own surface.
+
 All motion runs inside `gsap.matchMedia('(prefers-reduced-motion: no-preference)')`; GSAP (with SplitText and
 MotionPathPlugin, `loadGsapExtras()`) loads when the browser is idle. Lenis smooths wheel scrolling and in-page
 anchor links (`LandingMotion`), feeding ScrollTrigger; it is off for touch screens and reduced motion.

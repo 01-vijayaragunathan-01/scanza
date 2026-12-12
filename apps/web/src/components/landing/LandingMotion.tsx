@@ -20,6 +20,7 @@ import {
  *   [data-marquee]      skews with scroll speed
  *   [data-stack-card]   earlier cards shrink back as the next one stacks on top (md+)
  *   [data-footer-word]  the footer wordmark fills in from the left
+ *   [data-bg-orb]       backdrop lights travel across the page with scroll (LandingBackground)
  * Also turns on smooth wheel scrolling (Lenis) on desktop.
  * GSAP loads when the browser is idle; until then (and with reduced motion) everything is simply visible.
  */
@@ -197,6 +198,30 @@ export function LandingMotion({ children }: { children: ReactNode }) {
           });
         });
         return () => offs.forEach((off) => off());
+      });
+
+      // Backdrop lights travel across the page as you scroll, each on its own route (LandingBackground).
+      mm.add(MOTION_OK, () => {
+        const routes = [
+          { x: 0.42, y: 0.55 },
+          { x: -0.5, y: 0.25 },
+          { x: 0.3, y: -0.6 },
+        ];
+        q('[data-bg-orb]').forEach((orb) => {
+          const r = routes[Number(orb.dataset.bgOrb)] ?? routes[0]!;
+          gsap.to(orb, {
+            x: () => r.x * window.innerWidth,
+            y: () => r.y * window.innerHeight,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: root,
+              start: 'top top',
+              end: 'bottom bottom',
+              scrub: 1.5,
+              invalidateOnRefresh: true,
+            },
+          });
+        });
       });
 
       // Smooth wheel scrolling (Lenis) for mouse/trackpad users who allow motion. Touch keeps native scrolling.
