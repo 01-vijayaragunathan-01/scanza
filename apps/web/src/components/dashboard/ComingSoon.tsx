@@ -16,9 +16,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="font-heading text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-          {title}
-        </h1>
+        <h1 className="font-heading text-3xl text-ink sm:text-4xl">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -31,7 +29,7 @@ export function ComingSoon({ title, description }: { title: string; description?
   return (
     <>
       <PageHeader title={title} description={description} />
-      <div className="rounded-2xl border border-dashed border-line bg-white">
+      <div className="rounded-2xl border border-dashed border-line bg-card">
         <EmptyState
           icon={<Construction />}
           title="This screen is on its way"
@@ -45,7 +43,7 @@ export function ComingSoon({ title, description }: { title: string; description?
 /** A section the user's role can't open (the API refuses it too). */
 export function NoAccess() {
   return (
-    <div className="rounded-2xl border border-line bg-white">
+    <div className="rounded-2xl border border-line bg-card">
       <EmptyState
         icon={<ShieldX />}
         title="You don’t have access to this page"

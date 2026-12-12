@@ -52,9 +52,7 @@ export function PlatformOverview() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-heading text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            Hello, {first}
-          </h1>
+          <h1 className="font-heading text-3xl text-ink sm:text-4xl">Hello, {first}</h1>
           <p className="mt-1 text-sm text-muted">
             {user?.platformRole ? PLATFORM_ROLE_LABEL[user.platformRole] : ''}
             {isSales
@@ -70,7 +68,7 @@ export function PlatformOverview() {
       </div>
 
       {overview.isError ? (
-        <div className="rounded-2xl border border-line bg-white">
+        <div className="rounded-2xl border border-line bg-card">
           <EmptyState
             title="Couldn’t load the numbers"
             description="Check your connection and try again."
@@ -138,7 +136,7 @@ export function PlatformOverview() {
       {canSeeActivity && (
         <section
           aria-labelledby="recent-title"
-          className="rounded-2xl border border-line bg-white shadow-card"
+          className="rounded-2xl border border-line bg-card shadow-card"
         >
           <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
             <div>
@@ -170,7 +168,7 @@ export function PlatformOverview() {
                 >
                   <span className="min-w-0">
                     <span className="font-medium text-ink">{a.actor.name}</span>{' '}
-                    <span className="text-slate-700">{actionLabel(a.action).toLowerCase()}</span>
+                    <span className="text-ink/80">{actionLabel(a.action).toLowerCase()}</span>
                   </span>
                   <time dateTime={a.createdAt} className="shrink-0 text-xs text-muted">
                     {formatRelative(a.createdAt)}

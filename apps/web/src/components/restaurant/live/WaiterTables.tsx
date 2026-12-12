@@ -103,7 +103,7 @@ export function WaiterTables({ restaurantId }: { restaurantId: string }) {
         <>
           <p className="mb-3 text-sm text-muted" aria-live="polite">
             {counts.attention > 0 && (
-              <span className="font-medium text-amber-800">
+              <span className="font-medium text-amber-800 dark:text-amber-300">
                 {counts.attention} need attention ·{' '}
               </span>
             )}
@@ -123,15 +123,17 @@ export function WaiterTables({ restaurantId }: { restaurantId: string }) {
                     aria-label={`${t.label}: ${STATE_LABEL[state]}${calling ? ', calling a waiter' : ''}${ready ? `, ${plural(ready, 'order')} ready` : ''}`}
                     className={cn(
                       'h-28 w-full flex-col items-start justify-between rounded-2xl p-3 text-left',
-                      state === 'attention' && 'border-amber-400 bg-amber-50 hover:bg-amber-100',
-                      state === 'occupied' && 'border-brand-300 bg-brand-50/60',
+                      state === 'attention' &&
+                        'border-amber-400 bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/15 dark:hover:bg-amber-500/20',
+                      state === 'occupied' &&
+                        'border-brand-300 bg-brand-50/60 dark:border-brand-500/40 dark:bg-brand-500/15',
                     )}
                   >
                     <span className="flex w-full items-start justify-between gap-2">
                       <span className="text-2xl font-bold">{t.label}</span>
                       {calling && (
                         <BellRing
-                          className="size-5 text-amber-700 motion-safe:animate-bounce"
+                          className="size-5 text-amber-700 motion-safe:animate-bounce dark:text-amber-300"
                           aria-hidden
                         />
                       )}
@@ -140,8 +142,8 @@ export function WaiterTables({ restaurantId }: { restaurantId: string }) {
                       <span
                         className={cn(
                           'font-semibold',
-                          state === 'attention' && 'text-amber-800',
-                          state === 'occupied' && 'text-brand-800',
+                          state === 'attention' && 'text-amber-800 dark:text-amber-300',
+                          state === 'occupied' && 'text-brand-800 dark:text-brand-300',
                           state === 'free' && 'text-muted',
                         )}
                       >
@@ -194,7 +196,7 @@ export function WaiterTables({ restaurantId }: { restaurantId: string }) {
         }
       >
         {open && called.has(open.id) && (
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 text-amber-900">
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-amber-50 px-4 py-3 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
             <span className="flex items-center gap-2 font-medium">
               <BellRing className="size-5" aria-hidden /> Guests are calling a waiter
             </span>

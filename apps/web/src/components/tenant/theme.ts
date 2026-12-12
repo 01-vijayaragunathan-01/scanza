@@ -61,6 +61,9 @@ export function tenantRootProps(theme: TenantTheme): {
     '--t-card-radius': theme.button.radius === 'full' ? '1.25rem' : RADIUS[theme.button.radius],
     '--t-font-heading': FONT_STACK[theme.font.heading],
     '--t-font-body': FONT_STACK[theme.font.body],
+    // Inside a restaurant site (or its preview in a dashboard) the platform font tokens are the restaurant's own.
+    '--font-heading': FONT_STACK[theme.font.heading],
+    '--font-sans': FONT_STACK[theme.font.body],
   };
   return {
     style: vars as CSSProperties,

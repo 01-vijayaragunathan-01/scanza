@@ -264,7 +264,7 @@ export function TablesManager({ restaurantId }: { restaurantId: string }) {
       />
 
       {list.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 shadow-card">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 shadow-card">
           <p className="text-sm text-muted" aria-live="polite">
             <span className="font-semibold text-ink">{occupied}</span> of {active.length} tables
             occupied
@@ -417,9 +417,9 @@ function TableCard({
   return (
     <article
       className={cn(
-        'flex h-full flex-col gap-3 rounded-2xl border bg-white p-4 shadow-card transition-colors',
-        selected ? 'border-brand-500 ring-2 ring-brand-200' : 'border-line',
-        calling && 'border-amber-400 ring-2 ring-amber-200',
+        'flex h-full flex-col gap-3 rounded-2xl border bg-card p-4 shadow-card transition-colors',
+        selected ? 'border-brand-500 ring-2 ring-brand-200 dark:ring-brand-500/30' : 'border-line',
+        calling && 'border-amber-400 ring-2 ring-amber-200 dark:ring-amber-500/30',
         !t.isActive && 'bg-surface',
       )}
       aria-labelledby={`table-${t.id}`}

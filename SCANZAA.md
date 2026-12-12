@@ -522,7 +522,17 @@ SCANZAA.md); everything named Renza was renamed. Brand colour **#00D7BC** on whi
 supplied logo into `brand/logoPaths.ts` (use `fill-rule="evenodd"`). Favicon, apple icon and OG image use the mark on
 `#060b0d`. **Dark mode:** `data-theme="dark"` on `<html>` re-points the tokens (`@custom-variant dark`); the marketing
 layout sets it before paint from `localStorage['scanzaa-theme']` (default: system), toggled by
-`components/landing/ThemeToggle.tsx`. Dashboards stay light for now.
+`components/brand/ThemeToggle.tsx`.
+
+**Platform-wide (2026-12-12):** the same fonts, colours and light/dark theme apply to every Scanzaa page — landing,
+sign-in/account pages, platform and restaurant dashboards, waiter app. `components/brand/ScanzaaTheme.tsx` (in each
+Scanzaa layout) runs before paint: it sets `data-theme` from `localStorage['scanzaa-theme']` (default: system) and adds
+`scanzaa-ui` + the font variables to `<html>`, so toasts, menus and dialogs match. The toggle sits in the dashboard top
+bar and on the sign-in pages (one setting for the whole platform). Tokens: `background`, `surface` (dashboard page),
+`card` (panels: #fff / #111d21), `ink`, `muted`, `line`; status tints get `dark:` variants (`…-500/15` fills, `…-300`
+text). The kitchen display is always dark (`data-theme="dark"` on its root). Printing always uses light colours.
+Restaurant sites never get the Scanzaa theme or fonts: `TenantRoot` re-points `--font-*` to the restaurant's fonts,
+also inside dashboard previews.
 
 Implementation (Prompt 12): the tokens live in `apps/web/src/app/globals.css` (`@theme static`, Tailwind v4) as
 `brand-50…950`, `background`, `surface`, `ink`, `muted`, `line`, `success`, `warning`, `danger`, `font-sans` (Inter),

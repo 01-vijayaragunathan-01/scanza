@@ -44,7 +44,7 @@ export const controlBase =
   'w-full rounded-lg border border-line bg-background px-3 text-sm text-ink placeholder:text-muted/70 dark:border-white/15 dark:bg-surface ' +
   'transition-colors focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-100 dark:focus:ring-brand-900 ' +
   'disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted ' +
-  'aria-invalid:border-danger aria-invalid:focus:ring-red-100';
+  'aria-invalid:border-danger aria-invalid:focus:ring-red-100 dark:aria-invalid:focus:ring-red-500/20';
 
 export function describedBy(id: string, error?: string, hint?: ReactNode) {
   return error ? `${id}-error` : hint ? `${id}-hint` : undefined;

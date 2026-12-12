@@ -177,7 +177,7 @@ export function RestaurantsList() {
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          'inline-flex max-w-full min-w-0 items-center gap-1 rounded text-sm text-brand-700 hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600',
+          'inline-flex max-w-full min-w-0 items-center gap-1 rounded text-sm text-brand-700 hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-brand-300 dark:hover:text-brand-300',
           className,
         )}
       >
@@ -233,7 +233,7 @@ export function RestaurantsList() {
       header: 'Tables · dishes · staff',
       hideOnMobile: true,
       cell: (r) => (
-        <span className="text-sm tabular-nums text-slate-700">
+        <span className="text-sm tabular-nums text-ink/80">
           {r.counts.tables} · {r.counts.dishes} · {r.counts.staff}
         </span>
       ),
@@ -242,7 +242,7 @@ export function RestaurantsList() {
       id: 'created',
       header: 'Created',
       hideOnMobile: true,
-      cell: (r) => <span className="text-sm text-slate-700">{formatDate(r.createdAt)}</span>,
+      cell: (r) => <span className="text-sm text-ink/80">{formatDate(r.createdAt)}</span>,
     },
     {
       id: 'actions',
@@ -300,7 +300,7 @@ export function RestaurantsList() {
         <div
           role="group"
           aria-label="View"
-          className="inline-flex rounded-lg border border-line bg-white p-0.5"
+          className="inline-flex rounded-lg border border-line bg-card p-0.5"
         >
           {(
             [
@@ -315,7 +315,11 @@ export function RestaurantsList() {
               aria-pressed={view === o.v}
               leftIcon={o.icon}
               onClick={() => chooseView(o.v)}
-              className={cn('h-9', view === o.v && 'bg-brand-50 text-brand-800')}
+              className={cn(
+                'h-9',
+                view === o.v &&
+                  'bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300',
+              )}
             >
               {o.label}
             </Button>
@@ -350,7 +354,7 @@ export function RestaurantsList() {
           ))}
         </ul>
       ) : rows.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-white">
+        <div className="rounded-2xl border border-line bg-card">
           <EmptyState
             icon={<Store />}
             title={
@@ -377,7 +381,7 @@ export function RestaurantsList() {
             {rows.map((r) => (
               <li
                 key={r.id}
-                className="flex flex-col rounded-2xl border border-line bg-white p-5 shadow-card"
+                className="flex flex-col rounded-2xl border border-line bg-card p-5 shadow-card"
               >
                 <div className="flex items-start gap-3">
                   <Avatar name={r.name} src={r.logoUrl ?? undefined} />

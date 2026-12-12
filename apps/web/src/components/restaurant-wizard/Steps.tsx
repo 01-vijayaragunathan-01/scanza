@@ -62,11 +62,11 @@ function ChoiceCards<T extends string>({
           <label
             key={o.value}
             className={cn(
-              'relative flex cursor-pointer flex-col gap-1 rounded-xl border bg-white p-4 transition-colors',
+              'relative flex cursor-pointer flex-col gap-1 rounded-xl border bg-card p-4 transition-colors',
               'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600',
               value === o.value
-                ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600'
-                : 'border-line hover:border-brand-300',
+                ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600 dark:bg-brand-500/15'
+                : 'border-line hover:border-brand-300 dark:hover:border-brand-500/40',
             )}
           >
             <input
@@ -77,7 +77,11 @@ function ChoiceCards<T extends string>({
               onChange={() => onChange(o.value)}
               className="sr-only"
             />
-            {o.icon && <span className="mb-1 text-brand-700 [&_svg]:size-6">{o.icon}</span>}
+            {o.icon && (
+              <span className="mb-1 text-brand-700 [&_svg]:size-6 dark:text-brand-300">
+                {o.icon}
+              </span>
+            )}
             <span className="font-medium text-ink">{o.label}</span>
             {o.description && <span className="text-sm text-muted">{o.description}</span>}
           </label>
@@ -344,7 +348,7 @@ export function StepTheme() {
         {warnings.length > 0 && (
           <div
             role="status"
-            className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+            className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
           >
             <p className="flex items-center gap-2 font-medium">
               <AlertTriangle className="size-4 shrink-0" aria-hidden /> Some text may be hard to
@@ -355,7 +359,7 @@ export function StepTheme() {
                 <li key={w.pair}>{w.message}</li>
               ))}
             </ul>
-            <p className="mt-1.5 text-amber-900">
+            <p className="mt-1.5 text-amber-900 dark:text-amber-200">
               You can still save; guests with low vision may struggle.
             </p>
           </div>

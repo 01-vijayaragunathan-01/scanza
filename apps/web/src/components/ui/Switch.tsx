@@ -44,7 +44,7 @@ export function Switch({
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600',
           'disabled:cursor-not-allowed disabled:opacity-50',
           sm ? 'h-5 w-9' : 'h-6 w-11',
-          checked ? 'bg-brand-700' : 'bg-slate-300',
+          checked ? 'bg-brand-700' : 'bg-ink/15',
         )}
       >
         <span

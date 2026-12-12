@@ -49,6 +49,7 @@
 
   --color-background: #ffffff;
   --color-surface: #f6faf9;
+  --color-card: #ffffff; /* cards and panels on the surface */
   --color-ink: #071a1c;
   --color-muted: #5b6b70;
   --color-line: #e1ebea;
@@ -93,13 +94,15 @@
 }
 
 /*
- * Landing-page dark theme: the same semantic tokens, re-pointed. Components use bg-background / text-ink /
- * text-muted / border-line, so they follow without dark: variants. Dashboards never set data-theme.
+ * Scanzaa dark theme (landing, sign-in, dashboards; set by ScanzaaTheme / ThemeToggle): the same semantic tokens,
+ * re-pointed. Components use bg-background / text-ink / text-muted / border-line, so they follow without dark:
+ * variants. Restaurant sites never set data-theme.
  */
 [data-theme='dark'] {
   color-scheme: dark;
   --color-background: #060b0d;
   --color-surface: #0d1619;
+  --color-card: #111d21;
   --color-ink: #e9f5f3;
   --color-muted: #94a7ab; /* 7.2:1 on surface */
   --color-line: #1c2a2e;
@@ -107,21 +110,37 @@
   --shadow-pop: 0 10px 30px -10px rgb(0 0 0 / 0.7);
 }
 
-/* Landing page fonts (app/(marketing)/layout.tsx): Bebas Neue display headings (stand-in for Franchise), Rubik body.
-   The display face has one weight, so no faux bold; it is condensed caps, so it gets a little air and tight lines. */
+/* Printing (bills, QR sheets) always uses the light colours, whatever the screen theme. */
+@media print {
+  [data-theme='dark'] {
+    color-scheme: light;
+    --color-background: #ffffff;
+    --color-surface: #f6faf9;
+    --color-card: #ffffff;
+    --color-ink: #071a1c;
+    --color-muted: #5b6b70;
+    --color-line: #e1ebea;
+  }
+}
+
+/* The Scanzaa look (components/brand/ScanzaaTheme.tsx adds .scanzaa-ui + the font variables to <html> on Scanzaa
+   pages only: landing, sign-in, dashboards): Bebas Neue display headings (stand-in for Franchise) and Rubik text.
+   Restaurant sites never get it, and TenantRoot re-points --font-* to the restaurant's own fonts. */
 @layer base {
-  .landing-fonts {
+  .scanzaa-ui {
     --font-sans: 'Scanzaa Rupee', var(--font-rubik), ui-sans-serif, system-ui, sans-serif;
     --font-heading:
       'Scanzaa Rupee', var(--font-display), var(--font-rubik), ui-sans-serif, sans-serif;
-    font-family: var(--font-sans);
   }
 }
-.landing-fonts :is(h1, h2, h3, .font-heading) {
+/* The display face has one weight (no faux bold) and is condensed caps (a little air). Not inside restaurant
+   previews ([data-btn-style] = TenantRoot). The landing page also sets its h3 card titles in it. */
+.scanzaa-ui :is(h1, h2, .font-heading):not([data-btn-style] *),
+.landing-fonts h3 {
   font-weight: 400;
   font-synthesis: none;
-  letter-spacing: 0.01em;
-  line-height: 1;
+  letter-spacing: 0.015em;
+  line-height: 1.05;
 }
 
 @layer base {
@@ -339,6 +358,19 @@ dialog::backdrop {
   100% {
     transform: translate(-5vmax, 5vmax) scale(0.94);
   }
+}
+
+/* Dashboards (DashboardShell): a faint, fixed brand glow in the top corner, like the landing backdrop but still. */
+.app-glow {
+  background-image:
+    radial-gradient(60rem 36rem at 100% 0%, rgb(0 215 188 / 0.08), transparent 70%),
+    radial-gradient(44rem 30rem at 0% 100%, rgb(56 189 248 / 0.05), transparent 70%);
+  background-attachment: fixed;
+}
+[data-theme='dark'] .app-glow {
+  background-image:
+    radial-gradient(60rem 36rem at 100% 0%, rgb(0 215 188 / 0.1), transparent 70%),
+    radial-gradient(44rem 30rem at 0% 100%, rgb(56 189 248 / 0.06), transparent 70%);
 }
 
 /* Faint section photos (components/landing/SectionPhoto.tsx): faded at the top and bottom into the backdrop. */

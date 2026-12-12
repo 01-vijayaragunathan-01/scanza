@@ -26,7 +26,7 @@ export function RangePicker({
     <div
       role="group"
       aria-label={label}
-      className={cn('inline-flex rounded-lg border border-line bg-white p-0.5', className)}
+      className={cn('inline-flex rounded-lg border border-line bg-card p-0.5', className)}
     >
       {STATS_RANGES.map((r) => (
         <Button

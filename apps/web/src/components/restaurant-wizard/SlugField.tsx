@@ -80,7 +80,7 @@ export function SlugField({
         <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> Checking…
       </span>
     ) : shown.state === 'available' ? (
-      <span className="inline-flex items-center gap-1.5 text-green-800">
+      <span className="inline-flex items-center gap-1.5 text-green-800 dark:text-green-300">
         <CheckCircle2 className="size-4" aria-hidden /> Available
         {shown.siteUrl && (
           <span className="text-muted"> · {shown.siteUrl.replace(/^https?:\/\//, '')}</span>

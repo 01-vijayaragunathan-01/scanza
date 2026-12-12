@@ -415,7 +415,7 @@ function DishTile({
   menu: MenuItem[];
 }) {
   return (
-    <article className="flex h-full flex-col gap-3 rounded-2xl border border-line bg-white p-3 shadow-card">
+    <article className="flex h-full flex-col gap-3 rounded-2xl border border-line bg-card p-3 shadow-card">
       <div className="flex gap-3">
         <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-surface">
           {d.imageUrl ? (

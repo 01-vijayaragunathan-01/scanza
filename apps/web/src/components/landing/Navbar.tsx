@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn';
 import { publicEnv } from '@/lib/env';
 import { loadGsap, MOTION_OK, whenIdle } from '@/lib/gsap';
 import { Logo } from '@/components/brand/Logo';
-import { ThemeToggle } from './ThemeToggle';
+import { ThemeToggle } from '@/components/brand/ThemeToggle';
 import { homeHref, linksFor, roleLabel, useLandingUser } from './useLandingUser';
 
 /** Inline links before the rest go into "More" (desktop). */

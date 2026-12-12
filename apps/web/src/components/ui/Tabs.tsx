@@ -77,7 +77,7 @@ export function Tabs({ items, value, defaultValue, onValueChange, className, lab
                 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600',
                 'disabled:cursor-not-allowed disabled:opacity-50',
                 active
-                  ? 'border-brand-600 text-brand-800'
+                  ? 'border-brand-600 text-brand-800 dark:text-brand-300'
                   : 'border-transparent text-muted hover:border-line hover:text-ink',
               )}
             >

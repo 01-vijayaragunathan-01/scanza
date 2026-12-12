@@ -136,7 +136,9 @@ export function Menu({
   const itemClass = (danger?: boolean) =>
     cn(
       'h-10 w-full justify-start gap-3 px-3 font-normal',
-      danger ? 'text-danger hover:bg-red-50 hover:text-danger' : 'text-ink',
+      danger
+        ? 'text-danger hover:bg-red-50 hover:text-danger dark:hover:bg-red-500/15'
+        : 'text-ink',
     );
 
   return (
@@ -168,7 +170,7 @@ export function Menu({
           onKeyDown={onMenuKeyDown}
           style={pos}
           className={cn(
-            'fixed z-50 w-64 max-w-[calc(100vw-1rem)] rounded-xl border border-line bg-white p-1.5 shadow-pop',
+            'fixed z-50 w-64 max-w-[calc(100vw-1rem)] rounded-xl border border-line bg-card p-1.5 shadow-pop',
             'animate-pop-in motion-reduce:animate-none',
             align === 'end' ? 'origin-top-right' : 'origin-top-left',
           )}

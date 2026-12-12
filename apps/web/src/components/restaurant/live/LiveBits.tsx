@@ -18,8 +18,8 @@ export function LiveBadge({ connected, dark }: { connected: boolean; dark?: bool
             ? 'bg-emerald-500/15 text-emerald-300'
             : 'bg-amber-500/20 text-amber-200'
           : connected
-            ? 'bg-emerald-50 text-emerald-800'
-            : 'bg-amber-50 text-amber-900',
+            ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
+            : 'bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200',
       )}
     >
       <span
@@ -89,11 +89,11 @@ export function Elapsed({
     mins > 20
       ? dark
         ? 'bg-red-500/20 text-red-200'
-        : 'bg-red-50 text-red-800'
+        : 'bg-red-50 text-red-800 dark:bg-red-500/15 dark:text-red-300'
       : mins > 10
         ? dark
           ? 'bg-amber-500/20 text-amber-200'
-          : 'bg-amber-50 text-amber-900'
+          : 'bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200'
         : dark
           ? 'bg-slate-700/60 text-slate-200'
           : 'bg-surface text-muted';

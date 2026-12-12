@@ -104,7 +104,7 @@ export function ActivityLog() {
         <time
           dateTime={a.createdAt}
           title={formatDateTime(a.createdAt)}
-          className="whitespace-nowrap text-sm text-slate-700"
+          className="whitespace-nowrap text-sm text-ink/80"
         >
           {formatRelative(a.createdAt)}
         </time>
@@ -140,7 +140,7 @@ export function ActivityLog() {
       header: 'Restaurant',
       hideOnMobile: true,
       cell: (a) => (
-        <span className="text-sm text-slate-700">{restaurantName(a.restaurantId) ?? '—'}</span>
+        <span className="text-sm text-ink/80">{restaurantName(a.restaurantId) ?? '—'}</span>
       ),
     },
     {
@@ -169,7 +169,7 @@ export function ActivityLog() {
         {isSuper && (
           <p className="flex items-center gap-2 text-sm text-muted" aria-live="polite">
             <span
-              className={cn('size-2 rounded-full', live ? 'bg-green-600' : 'bg-slate-300')}
+              className={cn('size-2 rounded-full', live ? 'bg-green-600' : 'bg-ink/15')}
               aria-hidden
             />
             {live ? 'Live' : 'Connecting…'}
@@ -177,7 +177,7 @@ export function ActivityLog() {
         )}
       </div>
 
-      <fieldset className="mb-4 grid gap-3 rounded-2xl border border-line bg-white p-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_9.5rem_9.5rem_auto]">
+      <fieldset className="mb-4 grid gap-3 rounded-2xl border border-line bg-card p-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_9.5rem_9.5rem_auto]">
         <legend className="sr-only">Filters</legend>
         {isSuper && (
           <Select
@@ -238,7 +238,7 @@ export function ActivityLog() {
 
       {pending > 0 && (
         <div
-          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm text-brand-900"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm text-brand-900 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-200"
           role="status"
         >
           {pending === 1 ? '1 new action' : `${pending} new actions`} since you loaded this page.

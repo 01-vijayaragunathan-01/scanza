@@ -83,7 +83,10 @@ export function WaiterOrders({ restaurantId }: { restaurantId: string }) {
           </Button>
         ))}
         {readyCount > 0 && (
-          <span className="ml-auto text-sm font-medium text-emerald-800" aria-live="polite">
+          <span
+            className="ml-auto text-sm font-medium text-emerald-800 dark:text-emerald-300"
+            aria-live="polite"
+          >
             {readyCount} ready to serve
           </span>
         )}

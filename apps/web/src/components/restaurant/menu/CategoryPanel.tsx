@@ -81,7 +81,7 @@ export function CategoryPanel({
   return (
     <section
       aria-labelledby="categories-title"
-      className="rounded-2xl border border-line bg-white p-3 shadow-card"
+      className="rounded-2xl border border-line bg-card p-3 shadow-card"
     >
       <h2 id="categories-title" className="px-2 pt-1 pb-2 font-heading text-base font-semibold">
         Categories

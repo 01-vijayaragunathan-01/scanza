@@ -295,7 +295,7 @@ export function WebsiteEditor({ restaurant }: { restaurant: RestaurantDetailDto 
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(22rem,30rem)_1fr]">
-      <div className="min-w-0 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+      <div className="min-w-0 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-5">
         <Tabs
           label="Website editor"
           value={tab}
@@ -317,7 +317,7 @@ export function WebsiteEditor({ restaurant }: { restaurant: RestaurantDetailDto 
           <div
             role="group"
             aria-label="Preview size"
-            className="inline-flex rounded-lg border border-line bg-white p-0.5"
+            className="inline-flex rounded-lg border border-line bg-card p-0.5"
           >
             {(
               [
@@ -399,7 +399,7 @@ export function WebsiteEditor({ restaurant }: { restaurant: RestaurantDetailDto 
           <div
             role="region"
             aria-label="Unsaved changes"
-            className="mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border border-line bg-white p-3 shadow-pop sm:flex-row sm:items-center sm:justify-between sm:pl-5"
+            className="mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border border-line bg-card p-3 shadow-pop sm:flex-row sm:items-center sm:justify-between sm:pl-5"
           >
             <div className="text-sm">
               <p className="font-medium text-ink">

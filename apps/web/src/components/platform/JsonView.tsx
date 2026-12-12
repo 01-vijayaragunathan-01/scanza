@@ -29,26 +29,26 @@ function highlight(text: string): ReactNode[] {
     const [whole, str, colon, literal, num] = m;
     if (str && colon) {
       out.push(
-        <span key={i++} className="text-brand-800">
+        <span key={i++} className="text-brand-800 dark:text-brand-300">
           {str}
         </span>,
         colon,
       );
     } else if (str) {
       out.push(
-        <span key={i++} className="text-green-800">
+        <span key={i++} className="text-green-800 dark:text-green-300">
           {str}
         </span>,
       );
     } else if (literal) {
       out.push(
-        <span key={i++} className="text-purple-800">
+        <span key={i++} className="text-purple-800 dark:text-purple-300">
           {literal}
         </span>,
       );
     } else if (num) {
       out.push(
-        <span key={i++} className="text-amber-800">
+        <span key={i++} className="text-amber-800 dark:text-amber-300">
           {num}
         </span>,
       );

@@ -40,7 +40,7 @@ export function TempPasswordModal({
       <div className="flex flex-col gap-4">
         <CopyField label="Email" value={email} mono={false} />
         <CopyField label="Temporary password" value={password} />
-        <p className="flex items-start gap-2 rounded-lg bg-brand-50 p-3 text-sm text-brand-900">
+        <p className="flex items-start gap-2 rounded-lg bg-brand-50 p-3 text-sm text-brand-900 dark:bg-brand-500/15 dark:text-brand-200">
           <KeyRound className="mt-0.5 size-4 shrink-0" aria-hidden />
           They’ll be asked to choose their own password when they first log in.
         </p>

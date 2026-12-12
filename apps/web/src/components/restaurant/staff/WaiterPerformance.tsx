@@ -43,7 +43,7 @@ export function WaiterPerformance({
         <RangePicker value={range} onChange={setRange} label="Performance period" />
       </div>
       {waiters.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line bg-white p-6 text-center text-sm text-muted">
+        <p className="rounded-2xl border border-dashed border-line bg-card p-6 text-center text-sm text-muted">
           No active waiters yet. Add one to see how their shifts go.
         </p>
       ) : (
@@ -52,7 +52,7 @@ export function WaiterPerformance({
             const s = stats[i]?.data;
             const failed = stats[i]?.isError;
             return (
-              <li key={w.id} className="rounded-2xl border border-line bg-white p-4 shadow-card">
+              <li key={w.id} className="rounded-2xl border border-line bg-card p-4 shadow-card">
                 <div className="mb-3 flex items-center gap-3">
                   <Avatar name={w.name} size="sm" />
                   <p className="min-w-0 truncate font-medium">{w.name}</p>

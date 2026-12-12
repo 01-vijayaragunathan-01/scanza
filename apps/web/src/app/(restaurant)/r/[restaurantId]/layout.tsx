@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { ScanzaaTheme } from '@/components/brand/ScanzaaTheme';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { restaurantAccess, SIDEBAR_COOKIE } from '@/components/dashboard/nav';
 import { AuthProvider } from '@/lib/auth';
@@ -33,6 +34,7 @@ export default async function RestaurantLayout({
 
   return (
     <AuthProvider initialUser={me}>
+      <ScanzaaTheme />
       <DashboardShell
         scope={{ kind: 'restaurant', restaurantId, restaurantName, role: access.role }}
         defaultCollapsed={collapsed}

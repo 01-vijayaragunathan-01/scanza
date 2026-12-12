@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { ScanzaaTheme } from '@/components/brand/ScanzaaTheme';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { SIDEBAR_COOKIE } from '@/components/dashboard/nav';
 import { AuthProvider } from '@/lib/auth';
@@ -21,6 +22,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
 
   return (
     <AuthProvider initialUser={me}>
+      <ScanzaaTheme />
       <DashboardShell scope={{ kind: 'platform' }} defaultCollapsed={collapsed}>
         {children}
       </DashboardShell>

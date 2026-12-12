@@ -429,8 +429,8 @@ export function RestaurantWizard({
           className={cn(
             'mb-4 rounded-xl border px-4 py-2.5 text-sm',
             lead.state === 'error'
-              ? 'border-red-200 bg-red-50 text-red-800'
-              : 'border-brand-200 bg-brand-50 text-brand-900',
+              ? 'border-red-200 bg-red-50 text-red-800 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300'
+              : 'border-brand-200 bg-brand-50 text-brand-900 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-200',
           )}
         >
           {lead.state === 'loading'
@@ -450,7 +450,7 @@ export function RestaurantWizard({
           aria-valuemax={steps.length}
           aria-valuenow={step + 1}
           aria-valuetext={`Step ${step + 1} of ${steps.length}: ${current.label}`}
-          className="mb-3 h-1.5 overflow-hidden rounded-full bg-brand-50"
+          className="mb-3 h-1.5 overflow-hidden rounded-full bg-brand-50 dark:bg-brand-500/15"
         >
           <div
             className="h-full rounded-full bg-brand-600 transition-[width] duration-300 motion-reduce:transition-none"
@@ -469,7 +469,11 @@ export function RestaurantWizard({
                   disabled={!reachable || busy}
                   aria-current={i === step ? 'step' : undefined}
                   onClick={() => void jump(i)}
-                  className={cn('gap-2', i === step && 'bg-brand-50 text-brand-800')}
+                  className={cn(
+                    'gap-2',
+                    i === step &&
+                      'bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300',
+                  )}
                 >
                   <span
                     aria-hidden
@@ -478,7 +482,7 @@ export function RestaurantWizard({
                       i === step
                         ? 'bg-brand-700 text-white'
                         : done && reachable
-                          ? 'bg-brand-100 text-brand-800'
+                          ? 'bg-brand-100 text-brand-800 dark:bg-brand-500/20 dark:text-brand-300'
                           : 'bg-surface text-muted',
                     )}
                   >
@@ -511,7 +515,7 @@ export function RestaurantWizard({
             ref={panel}
             tabIndex={-1}
             aria-label={`Step ${step + 1} of ${steps.length}: ${current.label}`}
-            className="scroll-mt-24 rounded-2xl border border-line bg-white p-5 shadow-card outline-none sm:p-6"
+            className="scroll-mt-24 rounded-2xl border border-line bg-card p-5 shadow-card outline-none sm:p-6"
           >
             {current.id === 'basics' && (
               <StepBasics
@@ -607,7 +611,7 @@ export function RestaurantWizard({
               <div
                 role="group"
                 aria-label="Preview size"
-                className="inline-flex rounded-lg border border-line bg-white p-0.5"
+                className="inline-flex rounded-lg border border-line bg-card p-0.5"
               >
                 {(
                   [
@@ -622,7 +626,10 @@ export function RestaurantWizard({
                     aria-pressed={device === o.v}
                     leftIcon={o.icon}
                     onClick={() => setDevice(o.v)}
-                    className={cn(device === o.v && 'bg-brand-50 text-brand-800')}
+                    className={cn(
+                      device === o.v &&
+                        'bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300',
+                    )}
                   >
                     {o.label}
                   </Button>

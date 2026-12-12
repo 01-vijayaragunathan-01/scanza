@@ -23,9 +23,9 @@ export function RefreshSession({ next }: { next: string }) {
   return (
     <div
       role="status"
-      className="flex flex-col items-center gap-3 rounded-2xl border border-brand-100 bg-white p-10 text-sm text-muted shadow-card"
+      className="flex flex-col items-center gap-3 rounded-2xl border border-brand-100 bg-card p-10 text-sm text-muted shadow-card dark:border-brand-500/20"
     >
-      <Spinner className="size-6 text-brand-600" />
+      <Spinner className="size-6 text-brand-600 dark:text-brand-400" />
       Checking your session…
     </div>
   );

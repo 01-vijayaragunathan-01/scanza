@@ -60,7 +60,7 @@ export function UserMenu({
         <>
           <p className="truncate text-sm font-medium text-ink">{user.name}</p>
           <p className="truncate text-xs text-muted">{user.email}</p>
-          <p className="mt-1 text-xs font-medium text-brand-800">{roleLabel}</p>
+          <p className="mt-1 text-xs font-medium text-brand-800 dark:text-brand-300">{roleLabel}</p>
         </>
       }
       items={items}

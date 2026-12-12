@@ -174,7 +174,7 @@ export function UiKit() {
               kitchen sees it instantly.{' '}
               <Link
                 href="#"
-                className="font-medium text-brand-700 underline-offset-4 hover:underline"
+                className="font-medium text-brand-700 underline-offset-4 hover:underline dark:text-brand-300"
               >
                 A text link
               </Link>

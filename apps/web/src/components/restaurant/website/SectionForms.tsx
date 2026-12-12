@@ -134,7 +134,9 @@ function DetailsForm(p: Props<'details'>) {
                 className={cn(
                   'flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm',
                   'has-focus-visible:outline-2 has-focus-visible:outline-brand-600',
-                  on ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-line',
+                  on
+                    ? 'border-brand-600 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300'
+                    : 'border-line',
                 )}
               >
                 <input

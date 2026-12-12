@@ -100,28 +100,28 @@ export function KitchenBoard({ restaurantId }: { restaurantId: string }) {
   return (
     <div
       ref={boardRef}
+      // The kitchen screen is always dark (easy on the eyes by the stove): Scanzaa dark tokens whatever the theme.
+      data-theme="dark"
       className={cn(
-        'flex flex-col overflow-hidden bg-slate-950 text-slate-100',
+        'flex flex-col overflow-hidden bg-background text-ink',
         full ? 'h-dvh' : 'min-h-[calc(100dvh-8.5rem)] rounded-2xl',
       )}
     >
-      <header className="flex flex-wrap items-center gap-3 border-b border-slate-800 px-4 py-3">
+      <header className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
         <ChefHat className="size-6 text-brand-400" aria-hidden />
-        <h1 className="mr-auto font-heading text-xl font-semibold">Kitchen</h1>
+        <h1 className="mr-auto font-heading text-3xl">Kitchen</h1>
         <LiveBadge connected={connected} dark />
         <SoundToggle
           soundOn={soundOn}
           soundWanted={soundWanted}
           setSound={(on) => void setSound(on)}
-          className={
-            soundOn ? 'border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800' : ''
-          }
+          className={soundOn ? 'border-ink/15 bg-card text-ink hover:bg-ink/10' : ''}
         />
         {canSoldOut && (
           <Button
             size="sm"
             variant="outline"
-            className="border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800"
+            className="border-ink/15 bg-card text-ink hover:bg-ink/10"
             leftIcon={<Soup />}
             onClick={() => setSoldOutOpen(true)}
           >
@@ -131,7 +131,7 @@ export function KitchenBoard({ restaurantId }: { restaurantId: string }) {
         <Button
           size="icon"
           variant="ghost"
-          className="size-9 text-slate-200 hover:bg-slate-800"
+          className="size-9 text-ink/90 hover:bg-ink/10"
           onClick={toggleFull}
           aria-label={full ? 'Exit full screen' : 'Full screen'}
           title={full ? 'Exit full screen' : 'Full screen'}
@@ -142,7 +142,7 @@ export function KitchenBoard({ restaurantId }: { restaurantId: string }) {
 
       {/* Phones: one column at a time */}
       <div
-        className="flex gap-1 border-b border-slate-800 p-2 md:hidden"
+        className="flex gap-1 border-b border-line p-2 md:hidden"
         role="group"
         aria-label="Column"
       >
@@ -156,7 +156,7 @@ export function KitchenBoard({ restaurantId }: { restaurantId: string }) {
               aria-pressed={mobileCol === c.id}
               onClick={() => setMobileCol(c.id)}
               className={cn(
-                'flex-1 text-slate-300 hover:bg-slate-800',
+                'flex-1 text-ink/75 hover:bg-ink/10',
                 mobileCol === c.id && 'bg-brand-700 text-white hover:bg-brand-700',
               )}
             >
@@ -169,7 +169,7 @@ export function KitchenBoard({ restaurantId }: { restaurantId: string }) {
       {query.isPending ? (
         <div className="grid flex-1 gap-4 p-4 md:grid-cols-3">
           {COLUMNS.map((c) => (
-            <Skeleton key={c.id} className="h-64 bg-slate-800" />
+            <Skeleton key={c.id} className="h-64 bg-ink/10" />
           ))}
         </div>
       ) : (
@@ -181,22 +181,22 @@ export function KitchenBoard({ restaurantId }: { restaurantId: string }) {
                 key={c.id}
                 aria-labelledby={`col-${c.id}`}
                 className={cn(
-                  'min-h-0 flex-col rounded-xl bg-slate-900/60 md:flex',
+                  'min-h-0 flex-col rounded-xl bg-surface md:flex',
                   mobileCol === c.id ? 'flex' : 'hidden',
                 )}
               >
                 <h2
                   id={`col-${c.id}`}
-                  className="flex items-center justify-between px-3 pt-3 pb-2 text-sm font-semibold tracking-wide text-slate-300 uppercase"
+                  className="flex items-center justify-between px-3 pt-3 pb-2 text-sm font-semibold tracking-wide text-ink/75 uppercase"
                 >
                   {c.title}
-                  <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs tabular-nums">
+                  <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs tabular-nums">
                     {list.length}
                   </span>
                 </h2>
                 <ol className="flex-1 space-y-3 overflow-y-auto px-3 pb-3">
                   {list.length === 0 && (
-                    <li className="rounded-lg border border-dashed border-slate-700 px-3 py-8 text-center text-sm text-slate-400">
+                    <li className="rounded-lg border border-dashed border-ink/15 px-3 py-8 text-center text-sm text-muted">
                       {c.id === 'new'
                         ? 'No new orders'
                         : c.id === 'preparing'
@@ -265,21 +265,21 @@ function TicketCard({
     <article
       aria-labelledby={`t-${o.id}`}
       className={cn(
-        'rounded-lg border bg-slate-900 p-3 shadow-sm',
+        'rounded-lg border bg-card p-3 shadow-sm',
         o.status === 'READY'
           ? 'border-emerald-600/60'
           : awaiting
-            ? 'border-slate-700 border-dashed'
-            : 'border-slate-700',
+            ? 'border-ink/15 border-dashed'
+            : 'border-ink/15',
       )}
     >
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 id={`t-${o.id}`} className="text-lg leading-tight font-bold">
             {o.table.label}
-            <span className="ml-2 text-sm font-medium text-slate-400">#{o.orderNumber}</span>
+            <span className="ml-2 text-sm font-medium text-muted">#{o.orderNumber}</span>
           </h3>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-muted">
             {o.source === 'CUSTOMER_QR' ? 'QR order' : (o.waiter?.name ?? 'Waiter')} ·{' '}
             {plural(count, 'item')}
           </p>
@@ -291,7 +291,7 @@ function TicketCard({
           “{o.note}”
         </p>
       )}
-      {awaiting && <p className="mt-2 text-sm text-slate-300">Waiting for a manager to accept.</p>}
+      {awaiting && <p className="mt-2 text-sm text-ink/75">Waiting for a manager to accept.</p>}
 
       <ul className="mt-3 space-y-1.5">
         {o.items.map((i) => {
@@ -301,10 +301,7 @@ function TicketCard({
               <span className="w-7 shrink-0 text-right font-bold tabular-nums">{i.quantity}×</span>
               <span className="min-w-0 flex-1 text-left">
                 <span
-                  className={cn(
-                    'font-medium',
-                    i.status === 'READY' && 'text-slate-400 line-through',
-                  )}
+                  className={cn('font-medium', i.status === 'READY' && 'text-muted line-through')}
                 >
                   {i.name}
                 </span>
@@ -315,7 +312,7 @@ function TicketCard({
                   'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold',
                   i.status === 'READY' && 'bg-emerald-500/20 text-emerald-200',
                   i.status === 'PREPARING' && 'bg-amber-500/20 text-amber-100',
-                  i.status === 'PENDING' && 'bg-slate-700 text-slate-200',
+                  i.status === 'PENDING' && 'bg-ink/15 text-ink/90',
                 )}
               >
                 {i.status === 'READY' ? (
@@ -332,7 +329,7 @@ function TicketCard({
               {itemsEditable && next ? (
                 <Button
                   variant="ghost"
-                  className="h-auto min-h-11 w-full justify-start gap-2 px-2 py-1.5 text-left whitespace-normal text-slate-100 hover:bg-slate-800"
+                  className="h-auto min-h-11 w-full justify-start gap-2 px-2 py-1.5 text-left whitespace-normal text-ink hover:bg-ink/10"
                   onClick={() => onItem(i)}
                   loading={busy.has(i.id)}
                   aria-label={`${i.quantity} × ${i.name}: ${ITEM_STATUS_LABEL[i.status]}. Mark ${ITEM_STATUS_LABEL[next].toLowerCase()}`}

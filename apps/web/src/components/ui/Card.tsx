@@ -3,10 +3,7 @@ import { cn } from '@/lib/cn';
 
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div
-      className={cn('rounded-xl border border-line bg-white shadow-card', className)}
-      {...rest}
-    />
+    <div className={cn('rounded-xl border border-line bg-card shadow-card', className)} {...rest} />
   );
 }
 

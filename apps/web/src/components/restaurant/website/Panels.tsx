@@ -112,7 +112,9 @@ export function DesignPanel({ theme, set }: { theme: SiteTheme; set: ThemeSetter
                   </span>
                 </span>
                 <span className="flex items-center gap-1.5 font-medium text-ink">
-                  {active && <Check className="size-4 text-brand-700" aria-hidden />}
+                  {active && (
+                    <Check className="size-4 text-brand-700 dark:text-brand-300" aria-hidden />
+                  )}
                   {t.name}
                 </span>
                 <span className="text-xs font-normal text-muted">{t.description}</span>
@@ -125,7 +127,7 @@ export function DesignPanel({ theme, set }: { theme: SiteTheme; set: ThemeSetter
       {warnings.length > 0 && (
         <div
           role="status"
-          className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+          className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
         >
           <p className="flex items-center gap-2 font-medium">
             <AlertTriangle className="size-4 shrink-0" aria-hidden /> Some text may be hard to read

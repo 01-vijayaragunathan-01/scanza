@@ -6,10 +6,7 @@ export function Skeleton({ className, ...rest }: HTMLAttributes<HTMLDivElement>)
   return (
     <div
       aria-hidden
-      className={cn(
-        'animate-pulse rounded-md bg-slate-200/80 motion-reduce:animate-none',
-        className,
-      )}
+      className={cn('animate-pulse rounded-md bg-ink/10 motion-reduce:animate-none', className)}
       {...rest}
     />
   );

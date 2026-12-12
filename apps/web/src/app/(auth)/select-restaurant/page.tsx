@@ -18,7 +18,7 @@ const statusBadge: Record<RestaurantStatus, { label: string; tone: BadgeProps['t
 };
 
 const rowClass =
-  'group flex items-center gap-3 rounded-xl border border-line bg-white p-4 transition-colors hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600';
+  'group flex items-center gap-3 rounded-xl border border-line bg-card p-4 transition-colors hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:hover:border-brand-500/40 dark:hover:bg-brand-500/15';
 
 export default async function SelectRestaurantPage() {
   const me = await requireUser();
@@ -44,7 +44,7 @@ export default async function SelectRestaurantPage() {
         {platformRole && (
           <li>
             <Link href="/dashboard" className={rowClass}>
-              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
                 <LayoutDashboard className="size-5" aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
@@ -53,7 +53,10 @@ export default async function SelectRestaurantPage() {
                   {PLATFORM_ROLE_LABEL[platformRole]}
                 </span>
               </span>
-              <ChevronRight className="size-5 text-muted group-hover:text-brand-700" aria-hidden />
+              <ChevronRight
+                className="size-5 text-muted group-hover:text-brand-700 dark:group-hover:text-brand-300"
+                aria-hidden
+              />
             </Link>
           </li>
         )}
@@ -62,7 +65,7 @@ export default async function SelectRestaurantPage() {
           return (
             <li key={m.restaurantId}>
               <Link href={`/r/${m.restaurantId}`} className={rowClass}>
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
+                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
                   <Store className="size-5" aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -73,7 +76,7 @@ export default async function SelectRestaurantPage() {
                   </span>
                 </span>
                 <ChevronRight
-                  className="size-5 text-muted group-hover:text-brand-700"
+                  className="size-5 text-muted group-hover:text-brand-700 dark:group-hover:text-brand-300"
                   aria-hidden
                 />
               </Link>

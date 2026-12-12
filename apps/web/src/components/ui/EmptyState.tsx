@@ -22,7 +22,7 @@ export function EmptyState({
         className,
       )}
     >
-      <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-700 [&_svg]:size-6">
+      <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-700 [&_svg]:size-6 dark:bg-brand-500/15 dark:text-brand-300">
         {icon ?? <Inbox aria-hidden />}
       </div>
       <h3 className="text-base font-semibold text-ink">{title}</h3>

@@ -17,11 +17,11 @@ export function AuthCard({
     <section
       aria-labelledby="auth-card-title"
       className={cn(
-        'rounded-2xl border border-brand-100 bg-white p-6 shadow-pop sm:p-8',
+        'rounded-2xl border border-brand-100 bg-card p-6 shadow-pop sm:p-8 dark:border-brand-500/20',
         className,
       )}
     >
-      <h1 id="auth-card-title" className="font-heading text-2xl font-bold tracking-tight text-ink">
+      <h1 id="auth-card-title" className="font-heading text-4xl text-ink">
         {title}
       </h1>
       {description && <p className="mt-1.5 text-sm text-muted">{description}</p>}

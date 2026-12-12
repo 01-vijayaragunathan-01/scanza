@@ -20,6 +20,7 @@ import { cn } from '@/lib/cn';
 import { PLATFORM_ROLE_LABEL, RESTAURANT_ROLE_LABEL } from '@/lib/session';
 import { Breadcrumbs } from './Breadcrumbs';
 import { platformNav, restaurantNav, SIDEBAR_COOKIE, visibleItems, type NavItem } from './nav';
+import { ThemeToggle } from '@/components/brand/ThemeToggle';
 import { UserMenu } from './UserMenu';
 
 export type ShellScope =
@@ -103,8 +104,8 @@ export function DashboardShell({
                 'relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
                 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600',
                 isActive
-                  ? 'bg-brand-50 text-brand-800 before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-brand-600'
-                  : 'text-slate-700 hover:bg-surface hover:text-ink',
+                  ? 'bg-brand-50 text-brand-800 before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-brand-600 dark:bg-brand-500/15 dark:text-brand-300'
+                  : 'text-ink/80 hover:bg-surface hover:text-ink',
                 compact && 'justify-center px-0',
               )}
             >
@@ -125,7 +126,7 @@ export function DashboardShell({
             href="/dashboard"
             title={compact ? 'Platform dashboard' : undefined}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded text-xs font-medium text-brand-700 hover:text-brand-800 focus-visible:outline-2 focus-visible:outline-brand-600',
+              'inline-flex items-center gap-1.5 rounded text-xs font-medium text-brand-700 hover:text-brand-800 focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-brand-300 dark:hover:text-brand-300',
             )}
           >
             <ArrowLeft className="size-3.5" aria-hidden />
@@ -133,7 +134,7 @@ export function DashboardShell({
           </Link>
         )}
         {!compact && (
-          <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-3">
+          <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-3 dark:border-brand-500/20 dark:bg-brand-500/15">
             <p className="truncate text-sm font-semibold text-ink" title={scope.restaurantName}>
               {scope.restaurantName}
             </p>
@@ -146,10 +147,10 @@ export function DashboardShell({
     ) : null;
 
   return (
-    <div className="min-h-dvh bg-surface">
+    <div className="app-glow min-h-dvh bg-surface">
       <a
         href="#main"
-        className="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-medium text-brand-800 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        className="sr-only z-50 rounded-lg bg-card px-4 py-2 text-sm font-medium text-brand-800 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4 dark:text-brand-300"
       >
         Skip to content
       </a>
@@ -157,7 +158,7 @@ export function DashboardShell({
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-white transition-[width] duration-200 motion-reduce:transition-none lg:flex',
+          'fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-card transition-[width] duration-200 motion-reduce:transition-none lg:flex',
           collapsed ? 'w-[4.5rem]' : 'w-64',
         )}
       >
@@ -214,7 +215,7 @@ export function DashboardShell({
           collapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-64',
         )}
       >
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-white/90 px-3 backdrop-blur sm:gap-3 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-card/90 px-3 backdrop-blur sm:gap-3 sm:px-6">
           <Button
             variant="ghost"
             size="icon"
@@ -228,6 +229,7 @@ export function DashboardShell({
           <div className="min-w-0 flex-1">
             <Breadcrumbs basePath={basePath} baseLabel={baseLabel} items={allItems} />
           </div>
+          <ThemeToggle />
           <UserMenu roleLabel={roleLabel} inRestaurant={inRestaurant} />
         </header>
 
@@ -239,7 +241,7 @@ export function DashboardShell({
       {bottomNav && (
         <nav
           aria-label="Quick"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
         >
           <ul className="flex">
             {[...items, { key: 'account', label: 'Account', segment: '', icon: UserRound }].map(
@@ -255,10 +257,15 @@ export function DashboardShell({
                       className={cn(
                         'flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium',
                         'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600',
-                        isActive ? 'text-brand-800' : 'text-slate-600 hover:text-ink',
+                        isActive
+                          ? 'text-brand-800 dark:text-brand-300'
+                          : 'text-muted hover:text-ink',
                       )}
                     >
-                      <Icon className={cn('size-6', isActive && 'text-brand-700')} aria-hidden />
+                      <Icon
+                        className={cn('size-6', isActive && 'text-brand-700 dark:text-brand-300')}
+                        aria-hidden
+                      />
                       {item.label}
                     </Link>
                   </li>

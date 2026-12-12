@@ -27,8 +27,10 @@ export function OrderCard({
     <article
       aria-labelledby={`oc-${o.id}`}
       className={cn(
-        'flex h-full flex-col rounded-2xl border bg-white p-4 shadow-card',
-        highlight ? 'border-emerald-400 bg-emerald-50/60 ring-2 ring-emerald-300' : 'border-line',
+        'flex h-full flex-col rounded-2xl border bg-card p-4 shadow-card',
+        highlight
+          ? 'border-emerald-400 bg-emerald-50/60 ring-2 ring-emerald-300 dark:bg-emerald-500/15 dark:ring-emerald-500/40'
+          : 'border-line',
       )}
     >
       <header className="flex items-start justify-between gap-2">
@@ -51,7 +53,9 @@ export function OrderCard({
         </div>
       </header>
       {o.note && (
-        <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1 text-sm text-amber-900">“{o.note}”</p>
+        <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1 text-sm text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
+          “{o.note}”
+        </p>
       )}
       <ul className="mt-3 flex-1 space-y-1 text-sm">
         {o.items.map((i) => (
@@ -64,7 +68,9 @@ export function OrderCard({
               <span
                 className={cn(
                   'shrink-0 text-xs',
-                  i.status === 'READY' ? 'font-medium text-emerald-700' : 'text-muted',
+                  i.status === 'READY'
+                    ? 'font-medium text-emerald-700 dark:text-emerald-300'
+                    : 'text-muted',
                 )}
               >
                 {ITEM_STATUS_LABEL[i.status]}

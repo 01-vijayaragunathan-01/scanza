@@ -189,7 +189,7 @@ export function TeamManager() {
       hideOnMobile: true,
       cell: (u) =>
         u.lastLoginAt ? (
-          <time dateTime={u.lastLoginAt} className="text-sm text-slate-700">
+          <time dateTime={u.lastLoginAt} className="text-sm text-ink/80">
             {formatRelative(u.lastLoginAt)}
           </time>
         ) : (

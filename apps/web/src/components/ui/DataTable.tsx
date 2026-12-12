@@ -116,7 +116,7 @@ export function DataTable<T>({
   const to = Math.min(page * size, total);
 
   return (
-    <div className={cn('overflow-hidden rounded-xl border border-line bg-white', className)}>
+    <div className={cn('overflow-hidden rounded-xl border border-line bg-card', className)}>
       <div className="overflow-x-auto">
         <table className="w-full min-w-max border-collapse text-sm">
           {caption && <caption className="sr-only">{caption}</caption>}
@@ -150,7 +150,7 @@ export function DataTable<T>({
                         onClick={() => toggleSort(c.id)}
                         className={cn(
                           '-mx-2 h-7 px-2 text-xs uppercase tracking-wide',
-                          active ? 'text-brand-800' : 'text-muted',
+                          active ? 'text-brand-800 dark:text-brand-300' : 'text-muted',
                         )}
                         rightIcon={
                           <Icon className={cn('size-3.5!', !active && 'opacity-50')} aria-hidden />

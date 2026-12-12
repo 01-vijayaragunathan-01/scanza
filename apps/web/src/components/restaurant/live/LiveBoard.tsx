@@ -307,7 +307,7 @@ export function LiveBoard({ restaurantId }: { restaurantId: string }) {
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="text-danger hover:bg-red-50"
+                              className="text-danger hover:bg-red-50 dark:hover:bg-red-500/15"
                               disabled={isBusy}
                               onClick={() => {
                                 setReason('');
@@ -330,7 +330,7 @@ export function LiveBoard({ restaurantId }: { restaurantId: string }) {
         {/* Waiter activity */}
         <aside
           aria-labelledby="waiters-title"
-          className="rounded-2xl border border-line bg-white p-5 shadow-card"
+          className="rounded-2xl border border-line bg-card p-5 shadow-card"
         >
           <h2 id="waiters-title" className="font-heading text-lg font-semibold">
             Waiters today
@@ -348,7 +348,7 @@ export function LiveBoard({ restaurantId }: { restaurantId: string }) {
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate font-medium">{a.waiter.name}</span>
                     {a.ready > 0 && (
-                      <span className="shrink-0 text-xs font-semibold text-emerald-700">
+                      <span className="shrink-0 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                         {a.ready} ready
                       </span>
                     )}
@@ -366,7 +366,7 @@ export function LiveBoard({ restaurantId }: { restaurantId: string }) {
             </ul>
           )}
           {unassigned > 0 && canSeeStaff && (
-            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
               {plural(unassigned, 'order')} without a waiter.
             </p>
           )}

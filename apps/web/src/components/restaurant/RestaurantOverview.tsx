@@ -150,7 +150,7 @@ export function RestaurantOverview({ restaurantId }: { restaurantId: string }) {
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <section
           aria-labelledby="top-dishes"
-          className="rounded-2xl border border-line bg-white p-5 shadow-card"
+          className="rounded-2xl border border-line bg-card p-5 shadow-card"
         >
           <h2 id="top-dishes" className="font-heading text-lg font-semibold">
             Top dishes
@@ -194,7 +194,7 @@ export function RestaurantOverview({ restaurantId }: { restaurantId: string }) {
 
         <section
           aria-labelledby="live-feed"
-          className="rounded-2xl border border-line bg-white p-5 shadow-card"
+          className="rounded-2xl border border-line bg-card p-5 shadow-card"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="live-feed" className="font-heading text-lg font-semibold">
@@ -229,7 +229,7 @@ export function RestaurantOverview({ restaurantId }: { restaurantId: string }) {
                   key={o.id}
                   className={`flex items-center gap-3 py-3 ${fresh.has(o.id) ? 'motion-safe:animate-pop-in' : ''}`}
                 >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 font-heading text-sm font-bold text-brand-800">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 font-heading text-sm font-bold text-brand-800 dark:bg-brand-500/15 dark:text-brand-300">
                     #{o.orderNumber}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -287,7 +287,7 @@ function Tile({
     <>
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-medium text-muted">{label}</p>
-        <span className="grid size-9 place-items-center rounded-lg bg-brand-50 text-brand-700">
+        <span className="grid size-9 place-items-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
           <Icon className="size-5" aria-hidden />
         </span>
       </div>
@@ -299,11 +299,11 @@ function Tile({
       {note && <p className="mt-2 text-sm text-muted">{note}</p>}
     </>
   );
-  const cls = 'block rounded-2xl border border-line bg-white p-5 shadow-card';
+  const cls = 'block rounded-2xl border border-line bg-card p-5 shadow-card';
   return href ? (
     <Link
       href={href}
-      className={`${cls} transition-colors hover:border-brand-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600`}
+      className={`${cls} transition-colors hover:border-brand-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:hover:border-brand-500/40`}
     >
       {body}
     </Link>

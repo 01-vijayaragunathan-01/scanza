@@ -64,7 +64,7 @@ export function Breadcrumbs({
               {i > 0 && (
                 <ChevronRight
                   className={cn(
-                    'size-4 shrink-0 text-slate-400',
+                    'size-4 shrink-0 text-muted/80',
                     i === crumbs.length - 2 && 'max-sm:hidden',
                   )}
                   aria-hidden
@@ -77,7 +77,7 @@ export function Breadcrumbs({
               ) : (
                 <Link
                   href={c.href}
-                  className="truncate rounded text-muted hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+                  className="truncate rounded text-muted hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600 dark:hover:text-brand-300"
                 >
                   {c.label}
                 </Link>

@@ -776,6 +776,19 @@ Not a numbered prompt; Current prompt stays 21 (deployment deferred by you until
 - Dev fix: Plus Jakarta Sans now loads as the variable font. With fixed weights Google answered with "kit" font URLs
   that Turbopack dev could not parse ("next/font/google queries have exactly one entry"), so every page returned 500.
 
+### Scanzaa look across the whole platform — 2026-12-12
+- Fonts (Bebas Neue display + Rubik), colours and the light/dark toggle now apply to sign-in pages, both dashboards,
+  waiter app and kitchen display, not only the landing page (`components/brand/ScanzaaTheme.tsx`, `theme.ts`,
+  `ThemeToggle.tsx` moved to `components/brand`).
+- 50 components converted from hard-coded greys/white/status tints to themed tokens (+ new `card` token); kitchen
+  display always dark; printing always light; dashboards get a faint brand glow; sign-in pages get the landing
+  backdrop + grid.
+- Restaurant sites are untouched (checked Demo Bistro: own fonts, no theme).
+- **Checks:** typecheck, lint, prettier; Playwright e2e (admin → owner → guest QR order → chef → waiter) passed on
+  dev. Production build not run (your dev server was running).
+- **How to test:** sign in at http://app.localhost:3000/login, use the sun/moon button in the top bar, open a few
+  dashboard pages, the waiter app and the kitchen screen.
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 

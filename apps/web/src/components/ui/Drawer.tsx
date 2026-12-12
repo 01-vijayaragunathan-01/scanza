@@ -42,7 +42,7 @@ export function Drawer({
       aria-labelledby={`${id}-title`}
       aria-describedby={description ? `${id}-desc` : undefined}
       className={cn(
-        'fixed inset-y-0 m-0 h-dvh max-h-none w-full max-w-full bg-white p-0 text-ink shadow-pop open:flex open:flex-col',
+        'fixed inset-y-0 m-0 h-dvh max-h-none w-full max-w-full bg-card p-0 text-ink shadow-pop open:flex open:flex-col',
         side === 'right'
           ? 'left-auto right-0 open:animate-slide-in-right'
           : 'left-0 right-auto open:animate-slide-in-left',

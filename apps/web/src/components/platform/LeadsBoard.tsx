@@ -180,7 +180,7 @@ export function LeadsBoard() {
 
       {board.data?.truncated && (
         <p
-          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200"
           role="status"
         >
           Showing the {leads.length} most recent leads. Search or filter to find older ones.
@@ -188,7 +188,7 @@ export function LeadsBoard() {
       )}
       {board.isError && (
         <p
-          className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800"
+          className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300"
           role="alert"
         >
           Couldn’t load leads.{' '}
@@ -221,7 +221,9 @@ export function LeadsBoard() {
                 onDrop={(e) => onDrop(e, status)}
                 className={cn(
                   'flex min-h-64 flex-col rounded-2xl border bg-surface p-3 transition-colors',
-                  dropTarget === status ? 'border-brand-500 bg-brand-50' : 'border-line',
+                  dropTarget === status
+                    ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/15'
+                    : 'border-line',
                 )}
               >
                 <header className="mb-3 flex items-center justify-between gap-2 px-1">
@@ -261,7 +263,7 @@ export function LeadsBoard() {
                             setDropTarget(null);
                           }}
                           className={cn(
-                            'group cursor-grab rounded-xl border border-line bg-white p-3 shadow-card active:cursor-grabbing',
+                            'group cursor-grab rounded-xl border border-line bg-card p-3 shadow-card active:cursor-grabbing',
                             dragId === lead.id && 'opacity-50',
                           )}
                         >

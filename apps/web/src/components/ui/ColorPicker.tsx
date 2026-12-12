@@ -71,7 +71,7 @@ export function ColorPicker({
           value={HEX.test(value) ? value.toLowerCase() : '#000000'}
           disabled={disabled}
           onChange={(e) => onChange(e.target.value.toUpperCase())}
-          className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-white p-1 disabled:cursor-not-allowed [&::-moz-color-swatch]:rounded-md [&::-webkit-color-swatch]:rounded-md [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
+          className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-card p-1 disabled:cursor-not-allowed [&::-moz-color-swatch]:rounded-md [&::-webkit-color-swatch]:rounded-md [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
         />
         <input
           id={`${id}-hex`}
@@ -91,7 +91,7 @@ export function ColorPicker({
             if (hex) onChange(hex);
             else setText(value);
           }}
-          className="h-10 w-full min-w-0 rounded-lg border border-line bg-white px-3 font-mono text-sm uppercase text-ink focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-100 aria-invalid:border-danger"
+          className="h-10 w-full min-w-0 rounded-lg border border-line bg-card px-3 font-mono text-sm uppercase text-ink focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-100 aria-invalid:border-danger dark:focus:ring-brand-500/20"
         />
       </div>
       {swatches && swatches.length > 0 && (

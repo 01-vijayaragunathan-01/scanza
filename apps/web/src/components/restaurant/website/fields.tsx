@@ -156,8 +156,8 @@ export function OptionPicker<T extends string>({
               'cursor-pointer rounded-lg border px-3 py-1.5 text-sm transition-colors',
               'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600',
               value === o.value
-                ? 'border-brand-600 bg-brand-50 font-medium text-brand-800'
-                : 'border-line bg-white text-ink hover:border-brand-300',
+                ? 'border-brand-600 bg-brand-50 font-medium text-brand-800 dark:bg-brand-500/15 dark:text-brand-300'
+                : 'border-line bg-card text-ink hover:border-brand-300 dark:hover:border-brand-500/40',
             )}
           >
             <input
@@ -199,7 +199,7 @@ export function SectionCard({
 }) {
   const bodyId = useId();
   return (
-    <div className="rounded-xl border border-line bg-white shadow-xs">
+    <div className="rounded-xl border border-line bg-card shadow-xs">
       <div className="flex items-center gap-2 p-2 pr-3">
         {leading}
         <button

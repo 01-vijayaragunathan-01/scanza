@@ -194,7 +194,7 @@ export function StaffManager({ restaurantId }: { restaurantId: string }) {
             <section
               key={g.role}
               aria-labelledby={`group-${g.role}`}
-              className="rounded-2xl border border-line bg-white shadow-card"
+              className="rounded-2xl border border-line bg-card shadow-card"
             >
               <h2
                 id={`group-${g.role}`}

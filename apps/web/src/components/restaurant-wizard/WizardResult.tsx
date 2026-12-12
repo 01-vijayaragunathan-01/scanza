@@ -40,9 +40,9 @@ export function WizardResult({
   return (
     <section
       aria-labelledby="result-title"
-      className="mx-auto max-w-2xl rounded-2xl border border-line bg-white p-6 shadow-card sm:p-8"
+      className="mx-auto max-w-2xl rounded-2xl border border-line bg-card p-6 shadow-card sm:p-8"
     >
-      <CheckCircle2 className="size-10 text-green-700" aria-hidden />
+      <CheckCircle2 className="size-10 text-green-700 dark:text-green-300" aria-hidden />
       <h2 id="result-title" tabIndex={-1} className="mt-3 font-heading text-2xl font-bold text-ink">
         {live ? `${r.name} is live` : `${r.name} saved as a draft`}
       </h2>
@@ -57,7 +57,7 @@ export function WizardResult({
       {uploadFailed.length > 0 && (
         <p
           role="alert"
-          className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+          className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
         >
           The {uploadFailed.join(' and ')} couldn’t be uploaded. Open “Edit theme &amp; details” to
           try again.
@@ -75,12 +75,12 @@ export function WizardResult({
             </p>
           </>
         ) : (
-          <p className="rounded-lg bg-surface p-3 text-sm text-slate-700">
+          <p className="rounded-lg bg-surface p-3 text-sm text-ink/80">
             {result.owner.name} already has a Scanzaa account: they sign in with their current
             password and now see this restaurant too.
           </p>
         )}
-        <p className="flex items-start gap-2 rounded-lg bg-brand-50 p-3 text-sm text-brand-900">
+        <p className="flex items-start gap-2 rounded-lg bg-brand-50 p-3 text-sm text-brand-900 dark:bg-brand-500/15 dark:text-brand-200">
           <QrCode className="mt-0.5 size-4 shrink-0" aria-hidden />
           QR codes come later: add tables in the restaurant dashboard (Tables &amp; QR) and download
           the QR sheet there.
