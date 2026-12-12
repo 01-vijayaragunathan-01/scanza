@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 20
+**Current prompt:** 21
 **Last updated:** 2026-12-12
 
 ---
@@ -34,7 +34,7 @@
 - [x] Prompt 19 — Waiter app, Kitchen Display & live order board
 
 ## Phase D — Hardening & deployment
-- [ ] Prompt 20 — Testing, security & performance pass
+- [x] Prompt 20 — Testing, security & performance pass
 - [ ] Prompt 21 — Deployment to Hostinger VPS with load balancing
 
 ---
@@ -679,6 +679,47 @@
   `e2e-site` restaurant with generated images, all 4 templates at 1280 px and phone width, editor save, error
   list for a bad link, discard. Test data, uploads and the test password file deleted. Image upload from the
   editor reuses the existing upload endpoint but was not clicked through (the pane can't pick files).
+
+### Prompt 20 — Testing, security & performance pass — 2026-12-12
+- Routes: middleware from factories is now named (`utils/named.ts`: validate / validateParams, guards, rateLimit) and
+  `routes.ts` mounts from one `MOUNTS` table. New `test/routes.test.ts` reads every route's chain and fails on a route
+  without validation, sign-in, a role/permission guard, the Rule 14 order, guards before body checks, or (public) its
+  own rate limit; then calls every non-public route without a session (401) and every `/restaurants/:rid/*` route as
+  another restaurant's owner (403). Found and fixed: `PATCH /restaurants/:rid`, `/theme`, `/status` and
+  `DELETE /restaurants/:rid` validated the body before the guards (strangers got 400 instead of 403); public
+  restaurant + menu reads had no per-route limit → 120/min per IP **and** restaurant, and the tenant site now forwards
+  the guest's `X-Forwarded-For` on its fresh reads (cached menu refreshes don't, so they can't split Next's cache).
+- New `test/hardening.test.ts`: disabled vs deleted accounts, a disabled member losing access at once, forged tokens
+  (`alg: none`, wrong audience, non-access type), no stack/SQL in errors, the full 7×7 order-status matrix through the
+  API plus the role table, real foreign ids through another restaurant (404, nothing changed), lists never mixing
+  restaurants, malformed/oversized guest orders, client prices and status ignored. 157/157 tests (was 138).
+- DB: EXPLAIN ANALYZE on 40k throwaway orders (4 `e2e-perf` restaurants, deleted afterwards). The order list sorted
+  every order of the restaurant for one page (2.5 ms at 10k, linear) and date-range stats filtered every order. Added
+  `Order @@index([restaurantId, createdAt])` and `@@index([createdAt])` (migration `20261212120000_…`, applied):
+  list page 1 → 0.07 ms, revenue range 1.8 → 1.1 ms, platform "orders today" 2.3 → 0.4 ms. Top dishes stays ~15 ms
+  (a hash join over all items is the planner's best at this size; it switches to the orderId index as data grows).
+- E2E: `apps/web/e2e/order-flow.spec.ts` + `playwright.config.ts` (`npm run e2e -w @renza/web`, dev servers running):
+  admin creates and publishes the site in the wizard → owner signs in with the temp password, sets a password, adds a
+  category and dish → guest on a phone opens the QR URL, adds the dish, places the order → owner accepts (guest sees
+  "Accepted" live) → chef Start all / All ready → waiter Mark served → guest sees "Served. Enjoy your meal!". Runs on the
+  installed Edge (no browser download); accounts from `apps/api/test/e2e-accounts.ts`, all deleted by teardown
+  (checked: 0 test users / restaurants left). Passed 4× (34–36 s; 2.6 min in dev when pages compile on first visit).
+  Note: Playwright's own role engine doesn't name native `<dialog>`s; Chromium does ("Add a dish"), so no a11y fix.
+- Lighthouse (mobile, production build): ₹ is in Google Fonts' latin-ext subset, so every price downloaded Inter's
+  83 KB latin-ext file (and Jakarta's) to draw one glyph. New `@font-face "Renza Rupee"` (U+20B9 only, local system
+  fonts) leads every font stack (globals.css, tenant FONT_STACK). Landing fonts 178 → 74 KB. Quiet machine (CPU
+  benchmark ~2700–3300): landing **93**, tenant menu **90** (was 86 / 84); accessibility, best practices, SEO 100,
+  CLS 0. Under load (benchmark ~1100, other apps busy) the same build scores 76–81 (TBT 400–600 ms). Tried dropping
+  the app-font preloads: no measurable gain, reverted. Re-check with PageSpeed Insights on the real server (Prompt 21).
+- Security: SECURITY.md (protections, test coverage, known gaps). Web now sends `nosniff`, `Referrer-Policy`,
+  `X-Frame-Options` / CSP `frame-ancestors 'self'`, `base-uri`, `object-src 'none'`, `Permissions-Policy`, no
+  `X-Powered-By`. `npm audit fix` updated `ws`; the remaining 7 (postcss in Next, deepmerge-ts/effect in the Prisma
+  CLI, esbuild's dev server) aren't in the runtime path and need major upgrades — listed in SECURITY.md. A web unit-test
+  runner was not added: the Playwright flow covers the web app's critical path.
+- How to test: `npm test` (157 pass). With `npm run dev` running: `npm run e2e -w @renza/web` (~1–3 min, Edge window
+  stays headless). Open any page and check the response headers. Read SECURITY.md.
+- Follow-ups (in SECURITY.md "Known gaps"): rate limits are per process (use Redis or one API process in Prompt 21);
+  nonce-based CSP; Origin check on mutating routes; 2FA for platform admins.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

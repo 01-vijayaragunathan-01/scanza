@@ -241,6 +241,8 @@ model Order {
   @@index([sessionId]) // + added
   @@index([restaurantId, waiterId, createdAt]) // + added (Prompt 7): waiter stats
   @@index([restaurantId, servedById, servedAt]) // + added (Prompt 7): waiter stats
+  @@index([restaurantId, createdAt]) // + added (Prompt 20): order list newest-first, analytics date ranges
+  @@index([createdAt]) // + added (Prompt 20): platform "orders today"
 }
 
 model OrderItem {

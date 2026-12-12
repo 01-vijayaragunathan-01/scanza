@@ -431,6 +431,8 @@ model Order {
   updatedAt     DateTime     @updatedAt
   @@index([restaurantId, status, createdAt])
   @@index([waiterId])
+  // + added (Prompt 20, from EXPLAIN ANALYZE): [restaurantId, createdAt] (order list newest-first, analytics
+  //   date ranges) and [createdAt] (platform "orders today"). See apps/api/prisma/schema.prisma for all indexes.
 }
 
 model OrderItem {
@@ -935,6 +937,12 @@ Read RENZA.md Rules and Part 12. Do a hardening pass:
 - Lighthouse on landing and tenant menu (mobile) ≥ 90; fix issues.
 - Produce a SECURITY.md summarizing protections and any known gaps.
 ```
+*Decisions (Prompt 20):* Playwright runs on the installed Microsoft Edge (`channel: 'msedge'`, no browser download)
+against the dev servers, with throwaway `@test.renza.local` accounts created and deleted by its global setup/teardown.
+Public restaurant and menu reads are limited to 120/min per IP **and** restaurant; the tenant site's server forwards the
+guest's `X-Forwarded-For` on its fresh reads. A tiny local `@font-face` ("Renza Rupee", U+20B9 only) leads every font
+stack so ₹ doesn't pull Google's latin-ext files. Route policy (validate, guards, order, public limits) is enforced by
+`apps/api/test/routes.test.ts`. See SECURITY.md.
 
 **Prompt 21 — Deployment to Hostinger VPS with load balancing**
 ```

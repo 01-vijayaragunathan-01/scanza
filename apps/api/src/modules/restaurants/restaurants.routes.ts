@@ -1,3 +1,4 @@
+import { publicReadLimit } from '../../middlewares/rateLimit';
 import { Permission } from '@renza/shared';
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/authenticate';
@@ -55,28 +56,32 @@ restaurantsRoutes.get(
 );
 restaurantsRoutes.patch(
   '/:rid',
-  validate({ params: restaurantParamSchema, body: updateRestaurantSchema }),
+  validate({ params: restaurantParamSchema }),
   requireRestaurantRole(),
   requirePermission(Permission.RESTAURANT_THEME_EDIT),
+  validate({ body: updateRestaurantSchema }),
   asyncHandler(ctrl.update),
 );
 restaurantsRoutes.patch(
   '/:rid/theme',
-  validate({ params: restaurantParamSchema, body: tenantThemeSchema }),
+  validate({ params: restaurantParamSchema }),
   requireRestaurantRole(),
   requirePermission(Permission.RESTAURANT_THEME_EDIT),
+  validate({ body: tenantThemeSchema }),
   asyncHandler(ctrl.updateTheme),
 );
 restaurantsRoutes.patch(
   '/:rid/status',
-  validate({ params: restaurantParamSchema, body: updateRestaurantStatusSchema }),
+  validate({ params: restaurantParamSchema }),
   requirePermission(Permission.RESTAURANT_SUSPEND),
+  validate({ body: updateRestaurantStatusSchema }),
   asyncHandler(ctrl.updateStatus),
 );
 restaurantsRoutes.delete(
   '/:rid',
-  validate({ params: restaurantParamSchema, query: deleteRestaurantQuerySchema }),
+  validate({ params: restaurantParamSchema }),
   requirePermission(Permission.RESTAURANT_CREATE_DELETE),
+  validate({ query: deleteRestaurantQuerySchema }),
   asyncHandler(ctrl.remove),
 );
 
@@ -85,6 +90,7 @@ export const publicRestaurantsRoutes: Router = Router();
 
 publicRestaurantsRoutes.get(
   '/:slug',
+  publicReadLimit,
   validate({ params: slugParamSchema }),
   asyncHandler(ctrl.getPublic),
 );

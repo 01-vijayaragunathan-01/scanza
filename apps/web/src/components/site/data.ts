@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { cache } from 'react';
 import type { PublicMenuDto, PublicRestaurantDto } from '@renza/shared';
 
@@ -23,9 +24,15 @@ export type PublicResult<T> =
 
 async function publicGet<T>(path: string, cacheFor: number | null): Promise<PublicResult<T>> {
   try {
+    // Fresh reads pass on the guest's address so the API's per-IP limits see the guest, not this server.
+    // Cached reads must not: Next keys its fetch cache on the headers, so it would cache once per visitor.
+    const forwardedFor = cacheFor === null ? (await headers()).get('x-forwarded-for') : null;
     const res = await fetch(`${API_BASE}${path}`, {
       ...(cacheFor === null ? { cache: 'no-store' as const } : { next: { revalidate: cacheFor } }),
-      headers: { accept: 'application/json' },
+      headers: {
+        accept: 'application/json',
+        ...(forwardedFor ? { 'x-forwarded-for': forwardedFor } : {}),
+      },
     });
     const body = (await res.json().catch(() => null)) as
       { success: true; data: T } | { success: false; error: { code: string } } | null;

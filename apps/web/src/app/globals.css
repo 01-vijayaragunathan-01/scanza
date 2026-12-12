@@ -5,6 +5,31 @@
  * every --color-* / --font-* / --radius-* below becomes a utility (bg-brand-500, text-muted, font-heading…).
  * Tenant sites use their own theme variables instead (Prompt 18).
  */
+/*
+ * ₹ (U+20B9) is in Google Fonts' "latin-ext" subset, so one price on a page made every phone download the whole
+ * latin-ext file of each font (Inter's is 83 KB) to draw a single glyph. This face covers only ₹ with a font the
+ * device already has; it comes first in every font stack (here and tenant/fonts.ts). If none of these local fonts
+ * exists the browser falls through to the web font, as before.
+ */
+@font-face {
+  font-family: 'Renza Rupee';
+  font-weight: 100 500;
+  font-display: swap;
+  src:
+    local('Segoe UI'), local('SegoeUI'), local('Roboto'), local('Roboto-Regular'),
+    local('Noto Sans'), local('NotoSans-Regular'), local('Arial'), local('ArialMT');
+  unicode-range: U+20B9;
+}
+@font-face {
+  font-family: 'Renza Rupee';
+  font-weight: 600 900;
+  font-display: swap;
+  src:
+    local('Segoe UI Bold'), local('SegoeUI-Bold'), local('Roboto Bold'), local('Roboto-Bold'),
+    local('Noto Sans Bold'), local('NotoSans-Bold'), local('Arial Bold'), local('Arial-BoldMT');
+  unicode-range: U+20B9;
+}
+
 @theme static {
   --color-brand-50: #ecfeff;
   --color-brand-100: #cffafe;
@@ -29,8 +54,9 @@
   --color-danger: #dc2626;
   --color-danger-hover: #b91c1c;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Renza Rupee', var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading:
+    'Renza Rupee', var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
   --shadow-pop: 0 10px 30px -10px rgb(15 23 42 / 0.25);

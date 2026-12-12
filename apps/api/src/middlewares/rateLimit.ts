@@ -1,10 +1,11 @@
 import { ipKeyGenerator, rateLimit, type Options } from 'express-rate-limit';
 import { env } from '../config/env';
+import { named } from '../utils/named';
 import { fail } from '../utils/response';
 
 /** Builds a rate limiter that answers with the unified error shape. Reused for per-route limits later. */
 export function createRateLimiter(options: Partial<Options> = {}) {
-  return rateLimit({
+  const limiter = rateLimit({
     windowMs: env.RATE_LIMIT_WINDOW_MS,
     limit: env.RATE_LIMIT_MAX,
     standardHeaders: 'draft-8',
@@ -14,7 +15,22 @@ export function createRateLimiter(options: Partial<Options> = {}) {
     },
     ...options,
   });
+  return named('rateLimit', limiter);
 }
+
+/**
+ * Public reads (restaurant + menu): 120 a minute per IP and restaurant. The tenant site's server forwards the
+ * guest's X-Forwarded-For on the restaurant read; its cached menu refreshes come from its own address, and
+ * keying by restaurant too keeps those (about two a minute per site) from sharing one bucket across all sites.
+ */
+export const publicReadLimit = createRateLimiter({
+  windowMs: 60_000,
+  limit: 120,
+  keyGenerator: (req) => {
+    const slug = typeof req.params.slug === 'string' ? req.params.slug.slice(0, 80) : '';
+    return `${ipKeyGenerator(req.ip ?? '')}|${slug}`;
+  },
+});
 
 /** Global per-IP limit. Health checks are exempt so uptime monitors never trip it. */
 export const globalRateLimit = createRateLimiter({

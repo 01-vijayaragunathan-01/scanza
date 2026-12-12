@@ -254,6 +254,15 @@ server {
 Tests create users with emails ending `@test.renza.local` and delete them (and their restaurants/logs) afterwards.
 Recommended: create a Neon **branch** named `test` and put its URLs in `.env.test`.
 
+- `test/routes.test.ts` (Prompt 20) reads every mounted router (`MOUNTS` in `src/routes.ts`) and fails when a route
+  lacks `validate()`, sign-in or a role/permission guard, checks a body before its guards, or is public without its own
+  rate limit; then calls every route as a stranger (401) and as another restaurant's owner (403). Middleware made by
+  factories is named with `utils/named.ts` so the test can read the chain: a new factory needs the same.
+- `test/hardening.test.ts`: forged tokens, disabled accounts, the full order-status matrix, foreign ids, public order
+  rules.
+- `test/e2e-accounts.ts` (`npm run e2e:accounts -w @renza/api -- create|cleanup`) makes/deletes the throwaway
+  accounts for the web Playwright flow. Security overview: `/SECURITY.md`.
+
 ## Structure
 
 ```

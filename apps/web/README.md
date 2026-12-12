@@ -19,6 +19,11 @@ to the browser and would never see cookies set by `localhost:4000`. The API's `C
 Copy `.env.example` to `.env`.
 
 - `npm run typecheck -w @renza/web` · `npm run lint -w @renza/web`
+- `npm run e2e -w @renza/web` (Prompt 20): Playwright drives the whole order flow (admin creates the website → owner
+  adds a dish → guest orders by QR on a phone → owner accepts → chef → waiter → guest sees "Served"). Start
+  `npm run dev` first. It uses the installed **Microsoft Edge** (`E2E_BROWSER_CHANNEL=chrome` for Chrome), so no
+  browser download; global setup creates throwaway `@test.renza.local` accounts and teardown deletes them with
+  everything they made. Failure traces go to `e2e/.results/` (git-ignored).
 - `npm run dev` uses **Turbopack** (`next dev --turbopack`): pages compile several times faster on first visit and
   edits rebuild less. `next build` still uses webpack. The first visit to a page in dev always compiles it once;
   production builds don't.

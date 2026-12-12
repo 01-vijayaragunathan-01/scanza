@@ -1,3 +1,4 @@
+import { publicReadLimit } from '../../middlewares/rateLimit';
 import { Permission } from '@renza/shared';
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/authenticate';
@@ -93,4 +94,9 @@ dishesRoutes.delete('/:id', ...item, manage, asyncHandler(ctrl.deleteDish));
 
 /** /public/restaurants/:slug/menu (no auth) */
 export const publicMenuRoutes: Router = Router({ mergeParams: true });
-publicMenuRoutes.get('/', validate({ params: slugParamSchema }), asyncHandler(ctrl.publicMenu));
+publicMenuRoutes.get(
+  '/',
+  publicReadLimit,
+  validate({ params: slugParamSchema }),
+  asyncHandler(ctrl.publicMenu),
+);

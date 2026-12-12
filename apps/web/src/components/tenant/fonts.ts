@@ -88,13 +88,13 @@ export const tenantFontClasses = [
 type FontName = (typeof HEADING_FONTS)[number] | (typeof BODY_FONTS)[number];
 
 export const FONT_STACK: Record<FontName, string> = {
-  Poppins: 'var(--tf-poppins), ui-sans-serif, system-ui, sans-serif',
-  'Playfair Display': 'var(--tf-playfair), ui-serif, Georgia, serif',
-  Inter: 'var(--tf-inter), ui-sans-serif, system-ui, sans-serif',
-  Lora: 'var(--tf-lora), ui-serif, Georgia, serif',
-  Montserrat: 'var(--tf-montserrat), ui-sans-serif, system-ui, sans-serif',
-  'Open Sans': 'var(--tf-open-sans), ui-sans-serif, system-ui, sans-serif',
-  Lato: 'var(--tf-lato), ui-sans-serif, system-ui, sans-serif',
-  'Cormorant Garamond': 'var(--tf-cormorant), ui-serif, Georgia, serif',
-  Oswald: 'var(--tf-oswald), Impact, ui-sans-serif, sans-serif',
+  Poppins: "'Renza Rupee', var(--tf-poppins), ui-sans-serif, system-ui, sans-serif",
+  'Playfair Display': "'Renza Rupee', var(--tf-playfair), ui-serif, Georgia, serif",
+  Inter: "'Renza Rupee', var(--tf-inter), ui-sans-serif, system-ui, sans-serif",
+  Lora: "'Renza Rupee', var(--tf-lora), ui-serif, Georgia, serif",
+  Montserrat: "'Renza Rupee', var(--tf-montserrat), ui-sans-serif, system-ui, sans-serif",
+  'Open Sans': "'Renza Rupee', var(--tf-open-sans), ui-sans-serif, system-ui, sans-serif",
+  Lato: "'Renza Rupee', var(--tf-lato), ui-sans-serif, system-ui, sans-serif",
+  'Cormorant Garamond': "'Renza Rupee', var(--tf-cormorant), ui-serif, Georgia, serif",
+  Oswald: "'Renza Rupee', var(--tf-oswald), Impact, ui-sans-serif, sans-serif",
 };

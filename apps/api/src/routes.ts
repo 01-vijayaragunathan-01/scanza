@@ -23,30 +23,33 @@ import { uploadsRoutes } from './modules/uploads/uploads.routes';
 import { usersRoutes } from './modules/users/users.routes';
 
 /**
- * Mounted at /api/v1. Each feature module exports a router from
- * modules/<name>/<name>.routes.ts and is mounted here.
+ * Every router and where it is mounted under /api/v1 (one table, so test/routes.test.ts can check each route's
+ * middleware chain). Order matters: restaurant sub-resources come before restaurantsRoutes so they don't fall
+ * through it. Public mounts (no sign-in) start with /public, /auth or /health.
  */
-export const apiRouter: Router = Router();
+export const MOUNTS: readonly (readonly [path: string, router: Router])[] = [
+  ['/health', healthRoutes],
+  ['/auth', authRoutes],
+  ['/platform/users', usersRoutes],
+  ['/platform/activity', activityRoutes],
+  ['/platform/overview', overviewRoutes],
+  ['/leads', leadsRoutes],
+  ['/restaurants/:rid/staff', staffRoutes],
+  ['/restaurants/:rid/categories', categoriesRoutes],
+  ['/restaurants/:rid/dishes', dishesRoutes],
+  ['/restaurants/:rid/tables/:id/close-session', closeSessionRoutes],
+  ['/restaurants/:rid/tables', tablesRoutes],
+  ['/restaurants/:rid/orders', ordersRoutes],
+  ['/restaurants/:rid/order-items', orderItemsRoutes],
+  ['/restaurants/:rid/analytics', analyticsRoutes],
+  ['/restaurants', restaurantsRoutes],
+  ['/public/restaurants/:slug/menu', publicMenuRoutes],
+  ['/public/restaurants', publicRestaurantsRoutes],
+  ['/public/tables/:qrToken', publicTableOrdersRoutes],
+  ['/public/tables', publicTablesRoutes],
+  ['/public/sessions', publicSessionsRoutes],
+  ['/uploads', uploadsRoutes],
+];
 
-apiRouter.use('/health', healthRoutes);
-apiRouter.use('/auth', authRoutes);
-apiRouter.use('/platform/users', usersRoutes);
-apiRouter.use('/platform/activity', activityRoutes);
-apiRouter.use('/platform/overview', overviewRoutes);
-apiRouter.use('/leads', leadsRoutes);
-// Restaurant sub-resources first, so they don't fall through restaurantsRoutes.
-apiRouter.use('/restaurants/:rid/staff', staffRoutes);
-apiRouter.use('/restaurants/:rid/categories', categoriesRoutes);
-apiRouter.use('/restaurants/:rid/dishes', dishesRoutes);
-apiRouter.use('/restaurants/:rid/tables/:id/close-session', closeSessionRoutes);
-apiRouter.use('/restaurants/:rid/tables', tablesRoutes);
-apiRouter.use('/restaurants/:rid/orders', ordersRoutes);
-apiRouter.use('/restaurants/:rid/order-items', orderItemsRoutes);
-apiRouter.use('/restaurants/:rid/analytics', analyticsRoutes);
-apiRouter.use('/restaurants', restaurantsRoutes);
-apiRouter.use('/public/restaurants/:slug/menu', publicMenuRoutes);
-apiRouter.use('/public/restaurants', publicRestaurantsRoutes);
-apiRouter.use('/public/tables/:qrToken', publicTableOrdersRoutes);
-apiRouter.use('/public/tables', publicTablesRoutes);
-apiRouter.use('/public/sessions', publicSessionsRoutes);
-apiRouter.use('/uploads', uploadsRoutes);
+export const apiRouter: Router = Router();
+for (const [path, router] of MOUNTS) apiRouter.use(path, router);

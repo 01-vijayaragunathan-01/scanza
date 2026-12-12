@@ -27,3 +27,7 @@ coverage/
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Playwright results (traces can hold short-lived test session cookies)
+apps/web/e2e/.results/
+playwright-report/
