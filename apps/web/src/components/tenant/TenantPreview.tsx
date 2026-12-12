@@ -107,13 +107,16 @@ export function TenantPreview({
 }
 
 /** Renders children at `width` px and scales them to fit the parent; the frame scrolls inside `maxHeight`. */
-function ScaledFrame({
+export function ScaledFrame({
   width,
   maxHeight,
+  visibleHeight,
   children,
 }: {
   width: number;
   maxHeight: number;
+  /** On-screen height in px (the frame then shows more of the page as it scales down). */
+  visibleHeight?: number;
   children: React.ReactNode;
 }) {
   const outer = useRef<HTMLDivElement>(null);
@@ -132,7 +135,7 @@ function ScaledFrame({
     <div ref={outer} className="flex w-full justify-center">
       <div
         className="overflow-hidden rounded-xl border border-line bg-white shadow-card"
-        style={{ width: width * scale, height: maxHeight * scale }}
+        style={{ width: width * scale, height: visibleHeight ?? maxHeight * scale }}
       >
         <div
           tabIndex={0}
@@ -141,7 +144,7 @@ function ScaledFrame({
           className="overflow-y-auto focus-visible:outline-2 focus-visible:outline-brand-600"
           style={{
             width,
-            height: maxHeight,
+            height: visibleHeight ? visibleHeight / scale : maxHeight,
             transform: `scale(${scale})`,
             transformOrigin: 'top left',
           }}

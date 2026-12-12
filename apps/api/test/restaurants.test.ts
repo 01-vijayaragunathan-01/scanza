@@ -1,5 +1,7 @@
 import {
+  applySiteTemplate,
   checkThemeContrast,
+  defaultSite,
   contrastRatio,
   THEME_PRESETS,
   tenantThemeSchema,
@@ -264,6 +266,56 @@ describe('managing a restaurant', () => {
       .set('Cookie', ownerCookie)
       .send({ status: 'ACTIVE' });
     expect(status.status).toBe(403);
+  });
+
+  it('owner saves website sections; a theme saved without them keeps them; bad sections are refused', async () => {
+    const site = defaultSite();
+    const about = site.sections.find((x) => x.type === 'about');
+    if (about?.type === 'about') about.body = 'Three generations of home-style cooking.';
+    const gallery = site.sections.find((x) => x.type === 'gallery');
+    if (gallery?.type === 'gallery') {
+      gallery.images = [{ url: 'https://example.com/a.webp', alt: 'Dining room' }];
+    }
+    const designed = applySiteTemplate({ ...theme, site }, 'fine-dining');
+    const saved = await request(app)
+      .patch(`/api/v1/restaurants/${rid}/theme`)
+      .set('Cookie', ownerCookie)
+      .send(designed);
+    expect(saved.status).toBe(200);
+    expect(saved.body.data.restaurant.theme.site.template).toBe('fine-dining');
+    expect(saved.body.data.restaurant.theme.font.heading).toBe('Cormorant Garamond');
+
+    // The Settings wizard sends the look only: the sections stay.
+    const lookOnly = await request(app)
+      .patch(`/api/v1/restaurants/${rid}/theme`)
+      .set('Cookie', ownerCookie)
+      .send({ ...theme });
+    expect(lookOnly.status).toBe(200);
+    const kept = lookOnly.body.data.restaurant.theme.site;
+    expect(kept.sections.find((x: { type: string }) => x.type === 'about').body).toContain(
+      'Three generations',
+    );
+
+    const twice = await request(app)
+      .patch(`/api/v1/restaurants/${rid}/theme`)
+      .set('Cookie', ownerCookie)
+      .send({ ...theme, site: { ...site, sections: [site.sections[0], site.sections[0]] } });
+    expect(twice.status).toBe(400);
+    const badHours = await request(app)
+      .patch(`/api/v1/restaurants/${rid}/theme`)
+      .set('Cookie', ownerCookie)
+      .send({
+        ...theme,
+        site: {
+          ...site,
+          sections: site.sections.map((x) =>
+            x.type === 'visit'
+              ? { ...x, hours: [{ closed: false, open: '9am', close: '23:00' }] }
+              : x,
+          ),
+        },
+      });
+    expect(badHours.status).toBe(400);
   });
 
   it('manager cannot edit the theme', async () => {

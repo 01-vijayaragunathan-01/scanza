@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { ShoppingBag, UtensilsCrossed } from 'lucide-react';
+import { ShoppingBag } from 'lucide-react';
 import type { PublicMenuDishDto, TenantTheme } from '@renza/shared';
 import { cn } from '@/lib/cn';
 import { TenantButton } from './TenantButton';
@@ -76,10 +76,13 @@ function DishImage({ dish, className }: { dish: PublicMenuDishDto; className?: s
           className="object-cover"
         />
       ) : (
-        <UtensilsCrossed
+        // Grid tiles keep their shape without a photo: the dish's initial on a soft wash.
+        <span
           aria-hidden
-          className="absolute inset-0 m-auto size-7 text-(--t-primary-soft-text) opacity-60"
-        />
+          className="absolute inset-0 grid place-items-center bg-linear-135 from-(--t-primary-soft) to-(--t-surface) font-(family-name:--t-font-heading) text-4xl font-bold text-(--t-primary-soft-text) opacity-80"
+        >
+          {dish.name.trim().charAt(0).toUpperCase()}
+        </span>
       )}
     </div>
   );
@@ -143,7 +146,7 @@ export function DishCard({
           <div className="mt-2">{price}</div>
         </div>
         <div className="flex shrink-0 flex-col items-center gap-2">
-          <DishImage dish={dish} className="size-20 rounded-(--t-card-radius)" />
+          {dish.imageUrl && <DishImage dish={dish} className="size-20 rounded-(--t-card-radius)" />}
           {add}
         </div>
       </article>
@@ -178,10 +181,12 @@ export function DishCard({
         soldOut && 'opacity-60',
       )}
     >
-      <DishImage
-        dish={dish}
-        className="size-24 shrink-0 rounded-[calc(var(--t-card-radius)*0.7)]"
-      />
+      {dish.imageUrl && (
+        <DishImage
+          dish={dish}
+          className="size-24 shrink-0 rounded-[calc(var(--t-card-radius)*0.7)]"
+        />
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
         {heading}
         {description}

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ExternalLink,
+  Globe,
   LayoutDashboard,
   LayoutGrid,
   List,
@@ -117,6 +118,7 @@ export function RestaurantsList() {
         icon: <Palette />,
         href: `/dashboard/restaurants/${r.id}/edit`,
       });
+      items.push({ label: 'Design website', icon: <Globe />, href: `/r/${r.id}/website` });
     }
     if (canSuspend) {
       if (r.status === 'DRAFT') {

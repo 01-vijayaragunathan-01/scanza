@@ -83,7 +83,8 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
 - `GET /restaurants` — admins: all; sales execs: restaurants created from their own leads. Search (name/slug), status, pagination.
 - `GET /restaurants/:rid` — any active member or platform admin. `PATCH /:rid` (info, ordering mode, tax) and
   `PATCH /:rid/theme` — OWNER + admins; only admins may change the slug (it breaks printed QR codes).
-  Theme saves always succeed and return contrast `warnings`.
+  Theme saves always succeed and return contrast `warnings`. The theme may carry `site` (website sections,
+  RENZA.md Part 8); a body without `site` keeps the stored one.
 - `PATCH /:rid/status` (DRAFT/ACTIVE/SUSPENDED) — admins. `DELETE /:rid` — admins, soft (SUSPENDED + deletedAt);
   `?hard=true&confirm=<slug>` — Super Admin only, removes everything except activity logs.
 - `GET /public/restaurants/:slug` — no auth; public fields + theme; `Cache-Control: public, max-age=60, swr=300`.

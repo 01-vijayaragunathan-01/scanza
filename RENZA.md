@@ -571,12 +571,42 @@ type TenantTheme = {
   colors: { primary: string; secondary: string; accent: string; background: string;
             surface: string; text: string; mutedText: string };
   button: { radius: "none"|"sm"|"md"|"lg"|"full"; style: "solid"|"outline"|"soft"; shine: boolean };
-  font: { heading: "Poppins"|"Playfair Display"|"Inter"|"Lora"|"Montserrat"; body: "Inter"|"Open Sans"|"Lato" };
+  font: { heading: "Poppins"|"Playfair Display"|"Inter"|"Lora"|"Montserrat"|"Cormorant Garamond"|"Oswald";
+          body: "Inter"|"Open Sans"|"Lato" };
   layout: { menuStyle: "grid"|"list"|"cards"; heroStyle: "image"|"split"|"minimal"; showVegFilter: boolean };
   hero: { title: string; subtitle: string; imageUrl?: string };
   logoUrl?: string;
+  site?: SiteContent; // the website's sections (below); absent = defaultSite()
 };
 ```
+
+**Website sections (`theme.site`, decided 2026-12-11).** The public home page is built from sections the owner
+(and the Renza team: `RESTAURANT_THEME_EDIT`) edits at `/r/{id}/website`. No Prisma change: it lives in the theme
+JSON, validated by `siteSchema` (`packages/shared/src/site.ts`).
+```ts
+type SiteContent = {
+  template?: "fine-dining"|"modern-cafe"|"street-food"|"traditional";
+  decor: "classic"|"elegant"|"airy"|"bold"|"warm";            // section-title style
+  navbar: { variant: "solid"|"transparent"|"centered"; showLinks: boolean; ctaLabel: string };
+  sections: Section[];                                       // order = page order, each type once
+  footer: { variant: "simple"|"columns"; tagline: string;
+            social: { instagram?, facebook?, youtube?, x?, google? } };
+};
+// every section: { type, enabled, title, subtitle, variant, ... }
+// details  (strip|cards):   cuisine, priceRange (₹…₹₹₹₹), highlights[] (pure-veg, parking, card-upi, …)
+// menu     (grid|carousel|list): source featured|all, limit 3–12 — dishes + photos come from the menu
+// about    (image-left|image-right|centered): body, imageUrl, signatureName, signatureRole
+// gallery  (grid|masonry|carousel): images [{ url, alt }] ≤ 24
+// reviews  (cards|carousel|quote): items [{ name, text, rating 1–5, source }] ≤ 12 — entered by the restaurant,
+//          never invented by Renza
+// visit    (split|stacked): hours (7 days, Monday first, close < open = past midnight), showMap, mapQuery,
+//          email, whatsapp — address and phone come from the restaurant
+```
+Disabled sections and sections with nothing to show (no photos, no story…) are not rendered. Templates
+(`SITE_TEMPLATES`, `applySiteTemplate`) set colours, fonts, buttons, hero/menu layout, decor, navbar/footer style
+and section variants, and keep all text and photos. `PATCH /restaurants/:id/theme` keeps the stored `site` when a
+body has none (the Settings wizard edits only the look).
+
 Theme presets in the wizard: *Cyan Fresh, Spice Red, Café Brown, Midnight Gold, Leaf Green, Minimal Mono*
 (`packages/shared/src/theme.ts` → `THEME_PRESETS`).
 Contrast check runs on save; warn if < 4.5:1 for text/background, text/surface, mutedText/background,

@@ -1,9 +1,11 @@
 import {
+  Cormorant_Garamond,
   Inter,
   Lato,
   Lora,
   Montserrat,
   Open_Sans,
+  Oswald,
   Playfair_Display,
   Poppins,
 } from 'next/font/google';
@@ -11,7 +13,7 @@ import type { BODY_FONTS, HEADING_FONTS } from '@renza/shared';
 
 /**
  * Every font a tenant theme can pick (RENZA.md Part 8). `preload: false`: a page only downloads the files its
- * theme actually uses (the @font-face rules are cheap), instead of preloading all seven.
+ * theme actually uses (the @font-face rules are cheap), instead of preloading all nine.
  */
 const poppins = Poppins({
   subsets: ['latin'],
@@ -53,8 +55,33 @@ const lato = Lato({
   preload: false,
 });
 
+const cormorant = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--tf-cormorant',
+  display: 'swap',
+  preload: false,
+});
+const oswald = Oswald({
+  subsets: ['latin'],
+  variable: '--tf-oswald',
+  display: 'swap',
+  preload: false,
+});
+
 /** Put on the tenant root so the font variables below exist. */
-export const tenantFontClasses = [poppins, playfair, inter, lora, montserrat, openSans, lato]
+export const tenantFontClasses = [
+  poppins,
+  playfair,
+  inter,
+  lora,
+  montserrat,
+  openSans,
+  lato,
+  cormorant,
+  oswald,
+]
   .map((f) => f.variable)
   .join(' ');
 
@@ -68,4 +95,6 @@ export const FONT_STACK: Record<FontName, string> = {
   Montserrat: 'var(--tf-montserrat), ui-sans-serif, system-ui, sans-serif',
   'Open Sans': 'var(--tf-open-sans), ui-sans-serif, system-ui, sans-serif',
   Lato: 'var(--tf-lato), ui-sans-serif, system-ui, sans-serif',
+  'Cormorant Garamond': 'var(--tf-cormorant), ui-serif, Georgia, serif',
+  Oswald: 'var(--tf-oswald), Impact, ui-sans-serif, sans-serif',
 };

@@ -76,6 +76,7 @@ export function applyPreset(current: TenantTheme, presetTheme: TenantTheme): Ten
     ...presetTheme,
     hero: current.hero,
     ...(current.logoUrl ? { logoUrl: current.logoUrl } : {}),
+    ...(current.site ? { site: current.site } : {}),
   };
 }
 

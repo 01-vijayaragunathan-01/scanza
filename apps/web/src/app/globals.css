@@ -172,6 +172,27 @@ dialog::backdrop {
   display: none;
 }
 
+/* Website sections fade up as they scroll in (browsers with scroll-driven animations; never with reduced motion). */
+@keyframes t-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .t-reveal {
+      animation: t-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+  }
+}
+
 /* Printing a bill (BillModal): only the portalled .print-bill copy is printed. */
 @media print {
   body:has(> .print-bill) > :not(.print-bill) {

@@ -323,13 +323,16 @@ export async function updateRestaurant(req: Request, id: string, input: UpdateRe
   return toDetail(updated);
 }
 
-/** Replaces the whole theme. Contrast problems are returned as warnings; saving still succeeds. */
+/** Replaces the whole theme (a missing `site` keeps the saved one). Contrast problems are returned as warnings; saving still succeeds. */
 export async function updateTheme(
   req: Request,
   id: string,
   theme: TenantTheme,
 ): Promise<ThemeUpdateResult> {
-  await findRestaurant(id);
+  const before = await findRestaurant(id);
+  // Screens that only edit the look (the Settings wizard) send no `site`: keep the website content.
+  const previousSite = (before.theme as TenantTheme | null)?.site;
+  if (!theme.site && previousSite) theme = { ...theme, site: previousSite };
   const updated = await prisma.$transaction(async (tx) => {
     await tx.restaurant.update({ where: { id }, data: { theme } });
     await logActivity(

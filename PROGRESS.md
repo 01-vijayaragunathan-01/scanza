@@ -4,7 +4,7 @@
 > Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
 
 **Current prompt:** 20
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-12
 
 ---
 
@@ -657,6 +657,28 @@
   "is live" + Open site works. Restaurants list: drafts show "not live yet" + Publish.
 - Verified: typecheck, lint, prettier, 137/137 tests, `next build`; browser pane with a throwaway admin and
   `e2e-draft` / `e2e-wizard` restaurants (deleted afterwards). The real `vijay-hotel` was left as a draft.
+
+### Feature — Professional restaurant websites with a section editor — 2026-12-12
+- Asked: more professional, attractive restaurant sites with dish photos, editable and designable by the
+  restaurant. Decided with you: section editor; sections Navbar, Restaurant details, Menu, About, Gallery, Hours /
+  location / contact, Reviews & highlights, Footer; editors = Renza team + owner; templates Fine dining, Modern cafe,
+  Street food, Traditional Indian. Not a numbered prompt; Current prompt stays 20.
+- Shared: `site.ts` (section schemas, defaults, `sectionHasContent`), `siteTemplates.ts` (4 templates,
+  `applySiteTemplate`, `siteOf`), `theme.site` optional, heading fonts + Cormorant Garamond and Oswald.
+- API: `updateTheme` keeps the stored `site` when the body has none; new test (sections saved, kept by a
+  look-only save, duplicates and bad hours refused).
+- Web (site): new navbar, hero (taller, label line, second button), details / menu highlights / about /
+  gallery + lightbox / reviews / visit (hours with "Open now", Google map, Call, WhatsApp, Directions), new
+  footer, scroll fade-in (off with reduced motion); menu page: no placeholder icon for dishes without photos.
+- Web (dashboard): Website page + nav item (`RESTAURANT_THEME_EDIT`), "Design website" in the restaurants list
+  menu. Dish photos were already supported (Menu → dish → Photo) and now lead the home page.
+- How to test: Restaurant dashboard → Website. Design → pick each template; Sections → add a story and photo,
+  gallery photos, hours, a real review; drag to reorder, switch one off; Save → open the live site on phone and
+  desktop. Menu → mark dishes Featured and add photos → they appear in "Our signature dishes".
+- Verified: prettier, typecheck, lint, 138/138 tests, `next build`; browser pane with a throwaway owner and an
+  `e2e-site` restaurant with generated images, all 4 templates at 1280 px and phone width, editor save, error
+  list for a bad link, discard. Test data, uploads and the test password file deleted. Image upload from the
+  editor reuses the existing upload endpoint but was not clicked through (the pane can't pick files).
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

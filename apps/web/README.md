@@ -82,9 +82,13 @@ Pages check the permission on the server (`requirePlatformPermission` in `lib/se
 `{slug}.localhost:3000` (prod `{slug}.renza.in`) is rewritten here by `middleware.ts`; `/sites/…` itself is a 404.
 
 - `layout.tsx`: restaurant via `getSiteRestaurant` (`site/data.ts`, read fresh each view — see RENZA.md Part 4),
-  theme on `<TenantRoot>` (CSS variables, fonts, `TenantButton` style + shine), header with the table chip, footer.
-  Unknown slug → 404; draft / suspended → "Temporarily unavailable".
-- `/` home: hero in the theme's style, featured dishes, "See the menu" (or "Order now · T4" at a table).
+  theme on `<TenantRoot>` (CSS variables, fonts, `TenantButton` style + shine), `SiteNavbar` (solid / transparent
+  over a photo hero / centred; phone menu; table chip) and `SiteFooter` (columns / simple; hours, contact, social).
+  Unknown slug → 404; draft → "Opening soon"; suspended → "Temporarily unavailable".
+- `/` home: `SiteHome` = hero + the sections of `theme.site` in order (`site/sections/*`: details, menu highlights,
+  about, gallery with lightbox, reviews, hours/map/contact). The same components render the editor's preview, so
+  they lay out by container width (`@3xl:`…), never by viewport. Sliders use `sections/Scroller`; "Open now" is
+  computed in IST after mount (`sections/hours.ts`).
 - `/menu`: server-rendered, then `SiteMenu` hydrates: sticky category tabs with scroll-spy, search, veg filter
   (when the theme enables it), `join:menu` for live sold-out, `DishSheet` (quantity + note) → `CartSheet`
   (`POST /public/tables/:qrToken/orders`) → toast → `/orders`.
@@ -97,6 +101,12 @@ Pages check the permission on the server (`requirePlatformPermission` in `lib/se
   `http://{slug}.localhost:3000/t/{qrToken}`, what the QR encodes).
 
 ## Restaurant dashboard — `src/app/(restaurant)/r/[restaurantId]`, `src/components/restaurant`
+
+- **Website** (`/website`, `components/restaurant/website`): tabs Sections (cover + drag-to-reorder sections with
+  on/off switch and per-section form, photo uploads straight to `POST /uploads/image`), Design (4 templates,
+  colours with contrast hints, fonts, buttons, title style, menu-page layout) and Header & footer (logo, navbar,
+  footer, social links). Live Desktop / Phone preview scrolls to the section being edited. Save validates with
+  `tenantThemeSchema` first and lists problems by section; it sends the whole theme (and the logo when it changed).
 
 - Pages check the nav item's permission server-side with `restaurantSection(id, segment)` (`lib/server-session.ts`):
   404 outside the restaurant, `<NoAccess />` without permission. Owner, manager and admins see everything; the

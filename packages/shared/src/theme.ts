@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { siteSchema } from './site';
 
 /** Tenant theme (RENZA.md Part 8) — stored in Restaurant.theme, injected as CSS variables. */
 
@@ -11,6 +12,8 @@ export const HEADING_FONTS = [
   'Inter',
   'Lora',
   'Montserrat',
+  'Cormorant Garamond',
+  'Oswald',
 ] as const;
 export const BODY_FONTS = ['Inter', 'Open Sans', 'Lato'] as const;
 
@@ -41,6 +44,8 @@ export const tenantThemeSchema = z.object({
     imageUrl: httpUrl.optional(),
   }),
   logoUrl: httpUrl.optional(),
+  /** Website sections, navbar and footer (section editor). Absent = defaultSite(). */
+  site: siteSchema.optional(),
 });
 export type TenantTheme = z.infer<typeof tenantThemeSchema>;
 

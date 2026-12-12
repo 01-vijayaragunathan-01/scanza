@@ -1,6 +1,7 @@
 import {
   ChefHat,
   ClipboardList,
+  Globe,
   History,
   LayoutDashboard,
   LayoutGrid,
@@ -134,6 +135,13 @@ export const restaurantNav: readonly NavItem[] = [
     segment: 'staff',
     icon: UsersRound,
     permission: Permission.STAFF_CREW_MANAGE,
+  },
+  {
+    key: 'website',
+    label: 'Website',
+    segment: 'website',
+    icon: Globe,
+    permission: Permission.RESTAURANT_THEME_EDIT,
   },
   {
     key: 'settings',
