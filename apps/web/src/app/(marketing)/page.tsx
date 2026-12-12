@@ -5,7 +5,6 @@ import { Hero } from '@/components/landing/Hero';
 import { Journey } from '@/components/landing/Journey';
 import { Marquee } from '@/components/landing/Marquee';
 import { OrderingModes } from '@/components/landing/OrderingModes';
-import { Places } from '@/components/landing/Places';
 import { Roles } from '@/components/landing/Roles';
 import { Statement } from '@/components/landing/Statement';
 import { Team } from '@/components/landing/Team';
@@ -48,7 +47,6 @@ export default function HomePage() {
       <Marquee />
       <Statement />
       <Journey />
-      <Places />
       <Roles />
       <OrderingModes />
       <Team />

@@ -366,19 +366,6 @@ html.lenis.lenis-stopped {
   overscroll-behavior: contain;
 }
 
-/* Places (components/landing/Places.tsx): the chosen place's text rises in when it changes. */
-@media (prefers-reduced-motion: no-preference) {
-  .place-swap {
-    animation: place-swap 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-}
-@keyframes place-swap {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-}
-
 /* Journey flip cards (components/landing/Journey.tsx): photo front, step back; data-flipped toggles.
    When a card turns, a band of light sweeps across it and a highlight keeps running around its edge. */
 @property --shine-angle {

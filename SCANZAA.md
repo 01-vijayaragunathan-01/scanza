@@ -568,10 +568,8 @@ pills or decorative divider lines; no invented testimonials or stats.
    it reaches a card, the card flips from its photo to the step text and **shines**: a band of light sweeps across
    it and a highlight keeps running round its edge. Phones/tablets: a vertical rail, cards flip as they reach the
    middle of the screen. Without JS or with reduced motion the cards show the text side.
-5. **Made for every kind of place** (`landing/Places.tsx`, replaced the Features bento on 2026-12-12) — five tall
-   photo panels (cafés, bars, family restaurants, fine dining, terraces); the chosen one opens wide (hover, focus,
-   click or arrow keys; ARIA tabs) and its text and suited ordering mode show underneath, not on the photo. Phones:
-   swipeable cards. Then **Roles** (stacking cards) and **Ordering modes**.
+5. **Roles** (stacking cards) and **Ordering modes**. (The Features bento and a later "Made for every kind of
+   place" section were both removed on 2026-12-12 at your request.)
 6. **Team** (`landing/Team.tsx`) — round photos in a row; on desktop the section pins and the row scrolls sideways.
    Members come from `apps/web/src/config/team.ts` (currently **placeholders**: replace before launch).
 7. **FAQ**, **Demo** (`#demo`), **Footer** (dark, logo, CTA, giant wordmark fill). **Pricing removed** (2026-12-12).

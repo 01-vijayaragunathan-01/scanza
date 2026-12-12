@@ -771,6 +771,11 @@ Not a numbered prompt; Current prompt stays 21 (deployment deferred by you until
   line (22 units, round caps).
 - **Checks:** typecheck, lint, prettier, `next build` OK; browser at 1600 px and 375 px, no overflow.
 
+### Remove "Made for every kind of place" — 2026-12-12
+- Section removed completely (`landing/Places.tsx`, `public/landing/places/*`, its CSS and credits).
+- Dev fix: Plus Jakarta Sans now loads as the variable font. With fixed weights Google answered with "kit" font URLs
+  that Turbopack dev could not parse ("next/font/google queries have exactly one entry"), so every page returned 500.
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 
