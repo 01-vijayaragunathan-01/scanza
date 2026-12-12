@@ -23,7 +23,7 @@ export function SectionHeading({
       <h2
         id={id}
         data-split
-        className="text-[clamp(2.1rem,4.8vw,3.6rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink"
+        className="text-[clamp(2.9rem,6.6vw,5.4rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink"
       >
         {title}
       </h2>

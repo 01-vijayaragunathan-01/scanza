@@ -516,7 +516,7 @@ SCANZAA.md); everything named Renza was renamed. Brand colour **#00D7BC** on whi
 | ink (text) / muted | `#071a1c` / `#5b6b70` | `#e9f5f3` / `#94a7ab` |
 | line | `#e1ebea` | `#1c2a2e` |
 | radius | `rounded-xl` cards, `rounded-full` pills | |
-| font | Dashboards: Plus Jakarta Sans (headings) + Inter (body). **Landing page: Bricolage Grotesque (headings) + Geist (body)** (`.landing-fonts`, `app/fonts.ts`), all via `next/font` | |
+| font | Dashboards: Plus Jakarta Sans (headings) + Inter (body). **Landing page: Franchise-style display headings + Rubik (body)** (`.landing-fonts`, `app/fonts.ts`), all via `next/font`. Requested display font is **Franchise** (Derek Weathersbee); its official source (Lost Type) sells personal-use licences only, so **Bebas Neue** (SIL OFL) stands in until licensed Franchise files are supplied (swap to `next/font/local`, same `--font-display` variable) | |
 
 **Logo:** `apps/web/src/components/brand/Logo.tsx` (`<Logo size onDark>`, `<LogoMark>`), SVG paths traced from the
 supplied logo into `brand/logoPaths.ts` (use `fill-rule="evenodd"`). Favicon, apple icon and OG image use the mark on
@@ -561,8 +561,10 @@ pills or decorative divider lines; no invented testimonials or stats.
    they drift past in a strip under the text. No word-separator dots anywhere on the landing page.
 3. **Marquee** and **Statement** (words light up one by one with scroll).
 4. **How it works** (`landing/Journey.tsx`, `#how-it-works`) — an S-shaped path that starts inside card 1, passes
-   cards 2 and 3 and ends inside card 4 (Scan → Discover → Dine → Pay). The S spans the page width (up to 1680 px)
-   with the portrait (3:4) cards against the left and right edges. The path draws with scroll (smoothed scrub); when
+   cards 2 and 3 and ends inside card 4 (Scan → Discover → Dine → Pay). The path is a free-hand S, not a
+   geometric one: smooth cubic curves (matching tangents at each card) that swoop out and back between portrait (3:4)
+   cards stepping down the page on alternating sides, across the page width (up to 1680 px), with a thick round-capped
+   line. The path draws with scroll (smoothed scrub); when
    it reaches a card, the card flips from its photo to the step text and **shines**: a band of light sweeps across
    it and a highlight keeps running round its edge. Phones/tablets: a vertical rail, cards flip as they reach the
    middle of the screen. Without JS or with reduced motion the cards show the text side.

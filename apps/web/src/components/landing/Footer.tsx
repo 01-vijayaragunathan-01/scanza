@@ -35,7 +35,7 @@ export function Footer() {
       />
       <div className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 lg:px-8">
         <div className="flex flex-col items-start justify-between gap-8 border-b border-white/10 pb-12 md:flex-row md:items-end">
-          <p className="max-w-xl font-heading text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+          <p className="max-w-xl font-heading text-5xl font-extrabold leading-tight tracking-tight sm:text-6xl">
             Ready when your first guest scans.{' '}
             <span className="text-brand-400">Let’s set up your tables.</span>
           </p>

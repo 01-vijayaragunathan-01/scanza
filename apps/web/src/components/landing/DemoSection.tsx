@@ -39,7 +39,7 @@ export function DemoSection() {
             <h2
               id="demo-title"
               data-split
-              className="text-[clamp(2.2rem,5vw,3.8rem)] font-extrabold leading-[1.02] tracking-[-0.03em]"
+              className="text-[clamp(3rem,6.6vw,5.4rem)] font-extrabold leading-[1.02] tracking-[-0.03em]"
             >
               See Scanzaa in your restaurant
             </h2>

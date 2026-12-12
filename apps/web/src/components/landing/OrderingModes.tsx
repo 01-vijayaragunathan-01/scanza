@@ -61,7 +61,7 @@ export function OrderingModes() {
                   )}
                   aria-hidden
                 />
-                <h3 className="mt-5 text-2xl font-extrabold">{m.label} mode</h3>
+                <h3 className="mt-5 text-4xl font-extrabold">{m.label} mode</h3>
                 <p className={cn('mt-2 leading-relaxed', m.featured ? 'opacity-80' : 'text-muted')}>
                   {m.summary}
                 </p>

@@ -88,7 +88,7 @@ export function Roles() {
                 </div>
                 <div className="flex flex-col justify-center p-7 sm:p-10">
                   <p className="font-semibold text-brand-700 dark:text-brand-400">{r.label}</p>
-                  <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+                  <h3 className="mt-3 text-5xl font-extrabold tracking-tight text-ink sm:text-6xl">
                     {r.lead}
                   </h3>
                   <ul className="mt-6 space-y-3">

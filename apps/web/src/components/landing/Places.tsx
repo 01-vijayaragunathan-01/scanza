@@ -165,7 +165,7 @@ export function Places() {
                 </span>
                 <span
                   className={cn(
-                    'mt-4 truncate font-heading text-lg font-bold transition-colors',
+                    'mt-4 truncate font-heading text-2xl font-bold transition-colors',
                     on ? 'text-ink' : 'text-muted',
                   )}
                 >
@@ -182,7 +182,7 @@ export function Places() {
           aria-labelledby={`${uid}-tab-${active}`}
           className="mt-10 grid grid-cols-[1fr_1.4fr] items-start gap-12"
         >
-          <h3 key={place.name} className="place-swap text-5xl font-extrabold text-ink xl:text-6xl">
+          <h3 key={place.name} className="place-swap text-7xl font-extrabold text-ink xl:text-8xl">
             {place.name}
           </h3>
           <div key={`${place.name}-text`} className="place-swap">
@@ -208,7 +208,7 @@ export function Places() {
                 className="object-cover"
               />
             </div>
-            <h3 className="mt-5 text-2xl font-extrabold text-ink">{p.name}</h3>
+            <h3 className="mt-5 text-4xl font-extrabold text-ink">{p.name}</h3>
             <p className="mt-2 leading-relaxed text-muted">{p.body}</p>
             <p className="mt-3 text-sm font-semibold text-brand-700 dark:text-brand-400">
               {p.orders}

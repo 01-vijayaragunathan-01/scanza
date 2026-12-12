@@ -3,14 +3,14 @@ import { Footer } from '@/components/landing/Footer';
 import { LandingMotion } from '@/components/landing/LandingMotion';
 import { Navbar } from '@/components/landing/Navbar';
 import { themeScript } from '@/components/landing/theme';
-import { bricolage, geist } from '../fonts';
+import { display, rubik } from '../fonts';
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
     <>
       {/* Sets the saved/system theme before the first paint (no flash). Static string, no user input. */}
       <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      <div className={`${bricolage.variable} ${geist.variable} landing-fonts`}>
+      <div className={`${display.variable} ${rubik.variable} landing-fonts`}>
         <div id="top" />
         <a
           href="#main"

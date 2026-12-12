@@ -107,19 +107,21 @@
   --shadow-pop: 0 10px 30px -10px rgb(0 0 0 / 0.7);
 }
 
-/* Landing page fonts (app/(marketing)/layout.tsx): Bricolage Grotesque headings, Geist body. In the base layer so
-   utility classes (tracking-*, font-*) still win. */
+/* Landing page fonts (app/(marketing)/layout.tsx): Bebas Neue display headings (stand-in for Franchise), Rubik body.
+   The display face has one weight, so no faux bold; it is condensed caps, so it gets a little air and tight lines. */
 @layer base {
   .landing-fonts {
-    --font-sans: 'Scanzaa Rupee', var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Scanzaa Rupee', var(--font-rubik), ui-sans-serif, system-ui, sans-serif;
     --font-heading:
-      'Scanzaa Rupee', var(--font-bricolage), var(--font-geist), ui-sans-serif, sans-serif;
+      'Scanzaa Rupee', var(--font-display), var(--font-rubik), ui-sans-serif, sans-serif;
     font-family: var(--font-sans);
   }
-  .landing-fonts :is(h1, h2, h3, .font-heading) {
-    font-variation-settings: 'opsz' 96;
-    letter-spacing: -0.035em;
-  }
+}
+.landing-fonts :is(h1, h2, h3, .font-heading) {
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+  line-height: 1;
 }
 
 @layer base {

@@ -763,6 +763,14 @@ Not a numbered prompt; Current prompt stays 21 (deployment deferred by you until
 - **How to test:** http://localhost:3000 → scroll with a mouse wheel (smooth); hero cards; S section (cards flip and
   shine); hover the place photos; switch to dark mode and look at the card shine.
 
+### Landing fonts + free-hand path — 2026-12-12
+- **Fonts:** Bricolage Grotesque / Geist removed. Body: **Rubik**. Headings: **Bebas Neue** standing in for
+  **Franchise** (licence blocker below); headings scaled up for the condensed caps, no faux bold.
+- **How it works path:** now a free-hand S like your reference: one flowing curve that starts in card 1 (top right),
+  swoops left into card 2, sweeps right into card 3 and ends in card 4; cards step down on alternating sides; thicker
+  line (22 units, round caps).
+- **Checks:** typecheck, lint, prettier, `next build` OK; browser at 1600 px and 375 px, no overflow.
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 
@@ -777,6 +785,10 @@ Not a numbered prompt; Current prompt stays 21 (deployment deferred by you until
 - [ ] **GitHub repo** URL for the Actions deploy workflow + deploy SSH key as a repo secret *(before Prompt 21)*.
 - [ ] **Landing page content**: contact email (placeholder `hello@scanzaa.in`), phone / WhatsApp and social links
   (empty = hidden) in `apps/web/src/config/site.ts`.
+- [ ] **Franchise font licence**: the landing headings should use Franchise (Derek Weathersbee). Lost Type, its
+  official source, offers only a personal-use licence ("Commercial Licensing is not currently available"). Get a
+  commercial / web licence (or written permission) and send the font files; until then Bebas Neue (free, similar) is
+  used. Swap point: `display` in `apps/web/src/app/fonts.ts`.
 - [ ] **Team section**: names, roles and square photos of the Scanzaa team for `apps/web/src/config/team.ts`
   (currently six "Team member" placeholders — replace before launch, or tell me to hide the section).
 - [x] **Demo requests**: done 2026-12-12 — the landing form creates a Lead via `POST /public/leads`. Optional: set

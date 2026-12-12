@@ -11,14 +11,15 @@ import thali from '../../../public/landing/thali.webp';
 import { SectionHeading } from './SectionHeading';
 
 /*
- * The S: two stacked half-ellipse bowls (rx 360, ry 260) across a 1000 × 1280 box, upper centred (500, 380), lower
- * (500, 900). It starts in card 1 (right edge), passes card 2 (left) and card 3 (right) and ends in card 4 (left).
- * Cards are 24 % of the box wide and 4:3 tall, so they sit against the left and right edges of the page.
+ * A free-hand S (not a geometric one): smooth cubic curves in a 1000 × 1400 box that start inside card 1 (top
+ * right), swoop out to the left and drop into card 2, sweep back across to card 3 and end inside card 4. The cards
+ * step down the page on alternating sides. Each join keeps the same tangent, so the line flows without kinks.
  */
 const S_PATH =
-  'M 860 380 A 360 260 0 0 0 500 120 A 360 260 0 0 0 140 380 A 360 260 0 0 0 500 640 ' +
-  'A 360 260 0 0 1 860 900 A 360 260 0 0 1 500 1160 A 360 260 0 0 1 140 900';
-const VIEW = { w: 1000, h: 1280 };
+  'M 800 190 C 610 40, 80 280, 220 520 ' +
+  'C 346 736, 1010 560, 770 870 ' +
+  'C 578 1118, 40 1000, 250 1210';
+const VIEW = { w: 1000, h: 1400 };
 const CARD_W = 24; // % of the box width
 
 type Step = {
@@ -35,28 +36,28 @@ const steps: Step[] = [
     body: 'Guests scan the QR on their table. The menu opens in the browser: no app, no sign-up, table already picked.',
     image: diningRoom,
     alt: 'A restaurant dining room with set tables',
-    at: { x: 860, y: 380 },
+    at: { x: 800, y: 190 },
   },
   {
     title: 'Discover',
     body: 'They browse your dishes with photos, prices and veg marks. Anything sold out disappears at once.',
     image: thali,
     alt: 'A thali with several curries on a steel plate',
-    at: { x: 140, y: 380 },
+    at: { x: 220, y: 520 },
   },
   {
     title: 'Dine',
     body: 'The order lands on the kitchen screen and the waiters’ phones, tagged with the table.',
     image: chef,
     alt: 'A chef cooking over a flaming wok',
-    at: { x: 860, y: 900 },
+    at: { x: 770, y: 870 },
   },
   {
     title: 'Pay',
     body: 'Everything the table ordered adds up on one bill. Guests pay at the counter, as they do today.',
     image: plated,
     alt: 'A plated dish on a restaurant table',
-    at: { x: 140, y: 900 },
+    at: { x: 250, y: 1210 },
   },
 ];
 
@@ -75,11 +76,11 @@ function FlipCard({ step, index, className }: { step: Step; index: number; class
           />
         </div>
         <div className="flip-face flip-back flex flex-col justify-between bg-surface p-7 xl:p-9">
-          <span className="font-heading text-6xl font-extrabold text-brand-600 dark:text-brand-500 xl:text-7xl">
+          <span className="font-heading text-7xl font-extrabold text-brand-600 dark:text-brand-500 xl:text-8xl">
             {String(index + 1).padStart(2, '0')}
           </span>
           <div>
-            <h3 className="text-3xl font-extrabold text-ink xl:text-4xl">{step.title}</h3>
+            <h3 className="text-5xl font-extrabold text-ink xl:text-6xl">{step.title}</h3>
             <p className="mt-3 text-base leading-relaxed text-muted xl:text-lg">{step.body}</p>
           </div>
         </div>
@@ -202,7 +203,8 @@ export function Journey() {
               d={S_PATH}
               fill="none"
               stroke="var(--color-line)"
-              strokeWidth="16"
+              strokeOpacity="0.6"
+              strokeWidth="22"
               strokeLinecap="round"
             />
             <path
@@ -210,7 +212,7 @@ export function Journey() {
               d={S_PATH}
               fill="none"
               className="stroke-brand-500"
-              strokeWidth="16"
+              strokeWidth="22"
               strokeLinecap="round"
             />
           </svg>

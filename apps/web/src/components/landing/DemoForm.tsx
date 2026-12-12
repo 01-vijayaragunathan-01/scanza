@@ -72,7 +72,7 @@ export function DemoForm() {
         <span className="flex size-16 items-center justify-center rounded-full bg-brand-500 text-brand-950">
           <CircleCheckBig className="size-8" aria-hidden />
         </span>
-        <h3 className="mt-6 text-2xl font-extrabold text-ink">Thank you, {sentTo.name}!</h3>
+        <h3 className="mt-6 text-4xl font-extrabold text-ink">Thank you, {sentTo.name}!</h3>
         <p className="mt-2 max-w-sm text-muted">
           Someone from the Scanzaa team will call you on {sentTo.phone} to set up your demo.
         </p>

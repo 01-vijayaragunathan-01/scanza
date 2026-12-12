@@ -120,7 +120,7 @@ export function Hero() {
       <div className="relative mx-auto flex max-w-2xl flex-col items-center px-5 text-center xl:pt-10">
         <h1
           id="hero-title"
-          className="text-[clamp(3.2rem,9vw,6.4rem)] font-extrabold leading-[0.92] tracking-[-0.045em] text-ink"
+          className="text-[clamp(4.6rem,12vw,9.6rem)] font-extrabold leading-[0.92] tracking-[-0.045em] text-ink"
         >
           {words.map((word, i) => (
             <span key={word} className="block overflow-hidden pb-[0.06em]">
