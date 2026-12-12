@@ -10,7 +10,7 @@ import {
   THEME_PRESETS,
   type OrderingMode,
   type TenantTheme,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { Button } from '@/components/ui/Button';
 import { ColorPicker } from '@/components/ui/ColorPicker';
 import { Input } from '@/components/ui/Input';
@@ -478,7 +478,7 @@ export function StepOwner() {
           type="email"
           required
           autoComplete="off"
-          hint="If this email already has a Renza account, they keep their password and get access to this restaurant."
+          hint="If this email already has a Scanzaa account, they keep their password and get access to this restaurant."
           error={errors.owner?.email?.message}
           {...register('owner.email')}
         />

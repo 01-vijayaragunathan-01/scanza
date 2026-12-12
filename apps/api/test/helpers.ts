@@ -1,11 +1,11 @@
-import type { PlatformRole, RestaurantRole } from '@renza/shared';
+import type { PlatformRole, RestaurantRole } from '@scanzaa/shared';
 import bcrypt from 'bcryptjs';
 import { nanoid } from 'nanoid';
 import type { Response } from 'supertest';
 import { prisma } from '../src/lib/prisma';
 
 /** Every user created by tests uses this domain, so cleanup can find them. */
-export const TEST_EMAIL_DOMAIN = '@test.renza.local';
+export const TEST_EMAIL_DOMAIN = '@test.scanzaa.local';
 export const TEST_PASSWORD = 'Test-password-123';
 
 let fastHash: Promise<string> | undefined;

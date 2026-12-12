@@ -4,7 +4,7 @@ import hotToast, { type ToastOptions } from 'react-hot-toast';
 import { getErrorMessage } from './api';
 
 /**
- * The only way to notify the user (RENZA.md Rule 19). Thin wrapper over react-hot-toast so the
+ * The only way to notify the user (SCANZAA.md Rule 19). Thin wrapper over react-hot-toast so the
  * library can change without touching call sites, and so errors always get a readable message.
  */
 export const toast = {

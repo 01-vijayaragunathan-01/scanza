@@ -3,9 +3,9 @@ export {
   idParamSchema,
   listPlatformUsersQuerySchema,
   updatePlatformUserSchema,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 export type {
   CreatePlatformUserInput,
   ListPlatformUsersQuery,
   UpdatePlatformUserInput,
-} from '@renza/shared';
+} from '@scanzaa/shared';

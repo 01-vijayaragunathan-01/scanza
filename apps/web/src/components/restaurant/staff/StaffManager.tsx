@@ -10,7 +10,7 @@ import {
   type CreateStaffResult,
   type StaffMemberDto,
   type UpdateStaffInput,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { TempPasswordModal } from '@/components/platform/TempPasswordModal';
 import { Avatar } from '@/components/ui/Avatar';
@@ -38,7 +38,7 @@ const ROLE_GROUP: Record<RestaurantRole, string> = {
   CHEF: 'Chefs',
 };
 
-/** /r/[restaurantId]/staff — the team by role, plus waiter performance (RENZA.md Prompt 17). */
+/** /r/[restaurantId]/staff — the team by role, plus waiter performance (SCANZAA.md Prompt 17). */
 export function StaffManager({ restaurantId }: { restaurantId: string }) {
   const qc = useQueryClient();
   const confirm = useConfirm();
@@ -97,7 +97,7 @@ export function StaffManager({ restaurantId }: { restaurantId: string }) {
         });
       else
         toast.success(
-          `${result.member.name} already had a Renza account and can now sign in to this restaurant`,
+          `${result.member.name} already had a Scanzaa account and can now sign in to this restaurant`,
         );
       setEditing(undefined);
       refresh();

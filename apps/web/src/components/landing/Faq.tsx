@@ -1,8 +1,7 @@
 import { Plus } from 'lucide-react';
-import { Reveal } from './Reveal';
 import { SectionHeading } from './SectionHeading';
 
-/** Answers describe what the product does today (RENZA.md Part 1). */
+/** Answers describe what the product does today (SCANZAA.md Part 1). */
 export const faqs = [
   {
     q: 'Do guests need to install an app or create an account?',
@@ -26,38 +25,46 @@ export const faqs = [
   },
   {
     q: 'Who builds the website?',
-    a: 'The Renza team creates your site with you: name, web address, colours, logo and ordering mode. After that, you manage the menu, tables and staff yourself.',
+    a: 'The Scanzaa team creates your site with you: name, web address, colours, logo and ordering mode. After that, you manage the menu, tables and staff yourself.',
   },
   {
     q: 'What is the web address of our site?',
-    a: 'Your site lives at yourname.renza.in, and each table’s QR code opens it with that table already selected.',
+    a: 'Your site lives at yourname.scanzaa.in, and each table’s QR code opens it with that table already selected.',
   },
 ];
 
 export function Faq() {
   return (
-    <section
-      aria-labelledby="faq-title"
-      id="faq"
-      className="scroll-mt-20 bg-surface py-20 sm:py-28"
-    >
-      <Reveal className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.6fr] lg:px-8">
-        <SectionHeading id="faq-title" title="Questions restaurants ask us" />
-        <div className="divide-y divide-line border-y border-line">
+    <section aria-labelledby="faq-title" id="faq" className="scroll-mt-20 py-24 sm:py-32">
+      <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.5fr] lg:px-8">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <SectionHeading
+            id="faq-title"
+            title="Questions restaurants ask us"
+            lead="Something else on your mind? Ask us in the demo form below."
+          />
+        </div>
+        <div className="faq space-y-3">
           {faqs.map((f) => (
-            <details key={f.q} data-reveal className="group py-1">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-lg py-4 text-left font-semibold text-ink marker:hidden focus-visible:outline-2 focus-visible:outline-brand-600 [&::-webkit-details-marker]:hidden">
+            <details
+              key={f.q}
+              data-reveal
+              className="group rounded-2xl border border-line bg-surface px-5 transition-colors open:border-brand-500/50 open:bg-background"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 rounded-lg py-5 text-left font-semibold text-ink marker:hidden focus-visible:outline-2 focus-visible:outline-brand-700 dark:focus-visible:outline-brand-400 [&::-webkit-details-marker]:hidden">
                 {f.q}
-                <Plus
-                  className="size-5 shrink-0 text-brand-700 transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none"
-                  aria-hidden
-                />
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-background ring-1 ring-line transition-colors group-open:bg-brand-500 group-open:ring-brand-500">
+                  <Plus
+                    className="size-4 text-brand-700 transition-transform duration-300 group-open:rotate-45 group-open:text-brand-950 motion-reduce:transition-none dark:text-brand-400"
+                    aria-hidden
+                  />
+                </span>
               </summary>
-              <p className="max-w-prose pb-5 leading-relaxed text-slate-600">{f.a}</p>
+              <p className="max-w-prose pb-5 leading-relaxed text-muted">{f.a}</p>
             </details>
           ))}
         </div>
-      </Reveal>
+      </div>
     </section>
   );
 }

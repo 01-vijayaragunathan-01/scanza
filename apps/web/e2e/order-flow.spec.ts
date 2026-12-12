@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
 
 /**
- * The whole money path, through the real UI (RENZA.md Prompt 20):
+ * The whole money path, through the real UI (SCANZAA.md Prompt 20):
  * admin creates the website → owner adds a dish → a guest scans the table's QR URL and orders →
  * the owner accepts → the chef marks it ready → the waiter marks it served → the guest sees "Served".
  */
@@ -60,11 +60,11 @@ test('admin creates a website → owner adds a dish → guest orders by QR → c
   const stamp = Date.now().toString(36);
   const slug = `e2e-${stamp}`;
   const name = `E2E Bistro ${stamp}`;
-  const ownerEmail = `e2e-owner-${stamp}@test.renza.local`;
+  const ownerEmail = `e2e-owner-${stamp}@test.scanzaa.local`;
   const ownerPassword = `E2e-${randomBytes(12).toString('base64url')}-9a`;
   const dish = 'E2E Paneer Tikka';
 
-  // 1. The Renza admin creates and publishes the website.
+  // 1. The Scanzaa admin creates and publishes the website.
   const admin = await newPage(browser);
   await logIn(admin, acc.admin.email, acc.admin.password);
   await admin.goto('/dashboard/restaurants/new');

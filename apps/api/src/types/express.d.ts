@@ -1,4 +1,4 @@
-import type { PlatformRole, RestaurantRole } from '@renza/shared';
+import type { PlatformRole, RestaurantRole } from '@scanzaa/shared';
 
 export type AuthContext = {
   userId: string;

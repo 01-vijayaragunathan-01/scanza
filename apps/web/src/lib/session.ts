@@ -1,14 +1,14 @@
-import type { AuthMe } from '@renza/shared';
+import type { AuthMe } from '@scanzaa/shared';
 
 /**
  * Session helpers shared by server pages and client forms (no server-only imports here).
  */
 
 /** Request header middleware.ts sets on the app host: the page path + query, for building ?next=. */
-export const PATH_HEADER = 'x-renza-path';
+export const PATH_HEADER = 'x-scanzaa-path';
 
 /**
- * Where a signed-in user starts (RENZA.md Prompt 14): platform team → /dashboard; restaurant staff with one
+ * Where a signed-in user starts (SCANZAA.md Prompt 14): platform team → /dashboard; restaurant staff with one
  * restaurant → /r/{id}; several restaurants (or none yet) → the picker, which also explains "no access".
  */
 export function homePathFor(me: AuthMe): string {

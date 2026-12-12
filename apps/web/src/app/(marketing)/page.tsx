@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
-import { CtaBand } from '@/components/landing/CtaBand';
+import { DemoSection } from '@/components/landing/DemoSection';
 import { Faq, faqs } from '@/components/landing/Faq';
 import { Features } from '@/components/landing/Features';
 import { Hero } from '@/components/landing/Hero';
-import { HowItWorks } from '@/components/landing/HowItWorks';
+import { Journey } from '@/components/landing/Journey';
+import { Marquee } from '@/components/landing/Marquee';
 import { OrderingModes } from '@/components/landing/OrderingModes';
-import { Pricing } from '@/components/landing/Pricing';
 import { Roles } from '@/components/landing/Roles';
-import { ThemeShowcase } from '@/components/landing/ThemeShowcase';
+import { Statement } from '@/components/landing/Statement';
+import { Team } from '@/components/landing/Team';
 import { site } from '@/config/site';
 
-const title = 'Renza: restaurant websites, QR table ordering and kitchen display';
+const title = 'Scanzaa: restaurant websites, QR table ordering and kitchen display';
 const description =
   'Give your restaurant its own website, a QR code on every table, a waiter app and a live kitchen screen, all managed from one dashboard.';
 
@@ -44,14 +45,15 @@ export default function HomePage() {
   return (
     <>
       <Hero />
+      <Marquee />
+      <Statement />
+      <Journey />
       <Features />
-      <HowItWorks />
-      <OrderingModes />
       <Roles />
-      <ThemeShowcase />
-      <Pricing />
+      <OrderingModes />
+      <Team />
       <Faq />
-      <CtaBand />
+      <DemoSection />
       <script
         type="application/ld+json"
         // Static, server-built JSON (no user input).

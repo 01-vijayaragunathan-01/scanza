@@ -1,4 +1,4 @@
-import { isOwnScoped, Permission, type ActivityDto } from '@renza/shared';
+import { isOwnScoped, Permission, type ActivityDto } from '@scanzaa/shared';
 import type { Prisma } from '@prisma/client';
 import type { AuthContext } from '../../types/express';
 import { pageArgs, pageMeta } from '../../utils/pagination';

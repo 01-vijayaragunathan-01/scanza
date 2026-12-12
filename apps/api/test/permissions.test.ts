@@ -1,7 +1,7 @@
-import { can, canAny, isOwnScoped, Permission, PERMISSIONS } from '@renza/shared';
+import { can, canAny, isOwnScoped, Permission, PERMISSIONS } from '@scanzaa/shared';
 import { describe, expect, it } from 'vitest';
 
-describe('permission matrix (RENZA.md Part 5)', () => {
+describe('permission matrix (SCANZAA.md Part 5)', () => {
   it('gives every permission at least one role', () => {
     for (const p of Object.values(Permission)) expect(PERMISSIONS[p].length).toBeGreaterThan(0);
   });

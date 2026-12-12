@@ -49,7 +49,7 @@ export function NoAccess() {
       <EmptyState
         icon={<ShieldX />}
         title="You don’t have access to this page"
-        description="Your role doesn’t include this. Ask your owner or a Renza admin if you need it."
+        description="Your role doesn’t include this. Ask your owner or a Scanzaa admin if you need it."
       />
     </div>
   );

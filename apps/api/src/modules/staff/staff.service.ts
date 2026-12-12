@@ -7,7 +7,7 @@ import {
   type RestaurantRole,
   type StaffMemberDto,
   type StaffStatsDto,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import type { Request } from 'express';
@@ -123,7 +123,7 @@ export async function listStaff(restaurantId: string, query: ListStaffQuery) {
 
 /**
  * Adds a member. New email → new account with a temp password (shown once).
- * Existing restaurant-only account → linked (no password change). Renza team / deleted / disabled
+ * Existing restaurant-only account → linked (no password change). Scanzaa team / deleted / disabled
  * accounts and existing members are refused.
  */
 export async function createStaff(
@@ -149,7 +149,7 @@ export async function createStaff(
   if (existing) {
     if (existing.deletedAt) throw AppError.conflict('This email belongs to a deleted account');
     if (existing.platformRole)
-      throw AppError.conflict('This email belongs to a Renza team account');
+      throw AppError.conflict('This email belongs to a Scanzaa team account');
     if (!existing.isActive) throw AppError.conflict('This account is disabled');
     const membership = existing.memberships[0];
     if (membership) {

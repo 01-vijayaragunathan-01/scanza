@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import type { PublicMenuDishDto, PublicMenuDto, PublicRestaurantDto } from '@renza/shared';
+import type { PublicMenuDishDto, PublicMenuDto, PublicRestaurantDto } from '@scanzaa/shared';
 import { CartBar, MenuSection, VegMark } from '@/components/tenant/MenuParts';
 import { TenantButton } from '@/components/tenant/TenantButton';
 import { cn } from '@/lib/cn';

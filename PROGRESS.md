@@ -1,7 +1,7 @@
-# Renza — Build Progress
+# Scanzaa — Build Progress
 
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
-> Build ONLY that prompt (full text is in RENZA.md → Part 9), then update this file and STOP.
+> Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
 **Current prompt:** 21
 **Last updated:** 2026-12-12
@@ -54,7 +54,7 @@
   `tsconfig.base.json` (strict + noUncheckedIndexedAccess); `packages/shared/` (tsup ESM+CJS+d.ts, `enums.ts` with all Part 6 enums,
   empty `permissions.ts`); `apps/api/` (Express 5 + TS, `GET /api/v1/health`, tsx watch dev, tsup build, `.env.example`);
   `apps/web/` (create-next-app@15: Next 15.5 App Router + TS + Tailwind v4 + ESLint + src/, default page, `.env.example`).
-  RENZA.md: Tailwind v4 decision recorded.
+  SCANZAA.md: Tailwind v4 decision recorded.
 - How to test: `npm install` → `npm run typecheck` → `npm run lint` → `npm run dev`, then open
   http://localhost:4000/api/v1/health (expect `{"success":true,"data":"ok"}`) and http://localhost:3000 (Next default page).
   `npm run build` also builds all three packages.
@@ -64,9 +64,9 @@
   `phase-a-foundation`; `main` has only the spec docs.
 
 ### Prompt 1 fix — folder skeleton & placeholder page — 2026-12-06
-- Added every folder from RENZA.md "Repo layout" (api: config, lib, middlewares, sockets, utils, modules/*;
+- Added every folder from SCANZAA.md "Repo layout" (api: config, lib, middlewares, sockets, utils, modules/*;
   web: (marketing), (auth)/login, (platform)/dashboard, (restaurant)/r/[restaurantId], components/{ui,landing,dashboard,tenant},
-  lib; deploy/{nginx,pm2,scripts}) with `.gitkeep`. Replaced the Next.js starter page with a small Renza placeholder at
+  lib; deploy/{nginx,pm2,scripts}) with `.gitkeep`. Replaced the Next.js starter page with a small Scanzaa placeholder at
   `app/(marketing)/page.tsx` and removed starter SVGs. `_sites` not created yet (see Open Question 8).
 
 ### Prompt 2 — Backend core — 2026-12-06
@@ -74,14 +74,14 @@
   `src/middlewares/{requestId,httpLogger,cors,rateLimit,materializeQuery,validate,notFound,errorHandler}.ts`,
   `src/utils/{AppError,asyncHandler,response}.ts`, `src/app.ts`, `src/server.ts`, `src/routes.ts`,
   `src/modules/health/{health.routes,health.controller}.ts`, `README.md`, `.env.example`, `package.json`.
-  RENZA.md Part 11: added LOG_LEVEL, TRUST_PROXY, RATE_LIMIT_WINDOW_MS, RATE_LIMIT_MAX.
+  SCANZAA.md Part 11: added LOG_LEVEL, TRUST_PROXY, RATE_LIMIT_WINDOW_MS, RATE_LIMIT_MAX.
 - Deps: helmet, cors, cookie-parser, hpp, pino, pino-http, express-rate-limit, zod 4, @prisma/client 6;
   dev: pino-pretty, prisma 6, @types/*.
 - How to test: `npm run dev`, then
   `curl http://localhost:4000/api/v1/health` → `{"success":true,"data":"ok"}`;
   `curl http://localhost:4000/api/v1/nope` → 404 `NOT_FOUND` with `requestId`;
   `curl -X POST -H "Content-Type: application/json" -d "{bad" http://localhost:4000/api/v1/health` → 400 `INVALID_JSON`;
-  `curl -I -H "Origin: https://demo.renza.in" http://localhost:4000/api/v1/health` → has `Access-Control-Allow-Origin`.
+  `curl -I -H "Origin: https://demo.scanzaa.in" http://localhost:4000/api/v1/health` → has `Access-Control-Allow-Origin`.
   Verified: all of the above, helmet headers, X-Request-Id echo, CORS rejecting `https://evil.com`, 429 `RATE_LIMITED`
   after the limit with health exempt, hpp with duplicate params, production build (`npm run build`).
 - Notes / follow-ups: DB/JWT/Redis/upload/seed env vars are optional for now so the API boots without Neon; each becomes
@@ -96,12 +96,12 @@
   `prisma/migrations/20261206160612_init/`, `prisma/seed.ts`, `package.json` (db:generate/migrate/deploy/seed/studio,
   postinstall prisma generate; deps bcryptjs, nanoid), `tsconfig.json` (includes prisma/), `src/config/env.ts`
   (DATABASE_URL + DIRECT_DATABASE_URL now required), `.env.example` (SEED_DEMO_STAFF_PASSWORD), `README.md` (Neon steps).
-  RENZA.md: Part 2 (Prisma 6, bcryptjs), Part 6 note listing additions, Part 11 (SEED_DEMO_STAFF_PASSWORD).
-- How to test: `npm run db:seed -w @renza/api` (re-runnable) → then `npm run db:studio -w @renza/api` and check
+  SCANZAA.md: Part 2 (Prisma 6, bcryptjs), Part 6 note listing additions, Part 11 (SEED_DEMO_STAFF_PASSWORD).
+- How to test: `npm run db:seed -w @scanzaa/api` (re-runnable) → then `npm run db:studio -w @scanzaa/api` and check
   User (5), Restaurant "Demo Bistro" (slug demo, ACTIVE), MenuCategory (3), Dish (8), Table (5, 12-char qrToken),
   RestaurantMember (4). Verified: migration applied to Neon, seed ran twice (second run skipped menu/tables), counts above,
   bcrypt cost 12, typecheck + lint pass, dev API still healthy.
-- Notes / follow-ups: demo staff logins are `owner|manager|waiter|chef@demo.renza.in`, password = `SEED_DEMO_STAFF_PASSWORD`
+- Notes / follow-ups: demo staff logins are `owner|manager|waiter|chef@demo.scanzaa.in`, password = `SEED_DEMO_STAFF_PASSWORD`
   in your `apps/api/.env` (generated randomly; git-ignored). Seed never overwrites an existing password. The pooled URL got
   `&pgbouncer=true&connection_limit=5` appended. Cyan Fresh theme is inline in the seed until Prompt 6 adds themePresets.ts.
   `mustChangePassword` defaults to false; services set it true when creating users with temp passwords (Prompts 5–7).
@@ -114,9 +114,9 @@
   `src/utils/AppError.ts` (INVALID_CREDENTIALS, TOKEN_EXPIRED, ACCOUNT_DISABLED),
   `src/modules/auth/{auth.routes,auth.controller,auth.service,auth.schema}.ts`, `src/routes.ts`;
   tests `apps/api/{vitest.config.ts, test/{setup,helpers,permissions.test,auth.test,guards.test}.ts}`;
-  `package.json` scripts (`test` at root + api). Docs: apps/api/README (Auth & RBAC, Tests), RENZA.md Part 2 auth row.
+  `package.json` scripts (`test` at root + api). Docs: apps/api/README (Auth & RBAC, Tests), SCANZAA.md Part 2 auth row.
 - How to test: `npm test` (26 tests, ~4–5 min because the DB is in us-east-1). Manually:
-  `POST /api/v1/auth/login` with `owner@demo.renza.in` + `SEED_DEMO_STAFF_PASSWORD` → 200 + cookies;
+  `POST /api/v1/auth/login` with `owner@demo.scanzaa.in` + `SEED_DEMO_STAFF_PASSWORD` → 200 + cookies;
   `GET /auth/me` with the cookies → Demo Bistro / OWNER; `POST /auth/refresh` → `{rotated:true}`;
   `POST /auth/logout` → then refresh → 401.
 - Verified: typecheck + lint pass; all 26 tests pass (login, validation, cookie flags, lastLoginAt, login rate limit,
@@ -135,7 +135,7 @@
   ActivityDto, LeadDto, LeadAssigneeDto, LeadConversionPrefill), `index.ts`;
   `apps/api/src/modules/{users,activity,leads}/*` (routes, controller, service, schema), `src/routes.ts`,
   `src/lib/{password.ts, activity.ts}`, `src/utils/pagination.ts`, `src/sockets/events.ts` (emitPlatformActivity stub),
-  `test/{platform.test.ts, helpers.ts}`. Docs: apps/api/README, RENZA.md Part 7 (API map additions below).
+  `test/{platform.test.ts, helpers.ts}`. Docs: apps/api/README, SCANZAA.md Part 7 (API map additions below).
 - New endpoints beyond the original API map (added to Part 7): `POST /platform/users/:id/reset-password`,
   `GET /leads/:id` (detail drawer), `GET /leads/assignees` (assign picker for admins).
 - How to test: `npm test` (43 tests). Manually, log in as your Super Admin, then `GET /api/v1/platform/users`,
@@ -162,7 +162,7 @@
 - Found that `pgbouncer=true` in `DATABASE_URL` made every Prisma query ~4x slower (it turns off prepared-statement
   caching; Neon's pooler supports prepared statements). Measured from India: pooled + flag 480 ms, pooled without flag
   109 ms, direct 93 ms; raw network round trip to Singapore ~125 ms. Removed the flag from `.env`, `.env.example`,
-  apps/api/README, `env.ts` comment and RENZA.md (Prompt 3 text, Part 10 tip, Part 11).
+  apps/api/README, `env.ts` comment and SCANZAA.md (Prompt 3 text, Part 10 tip, Part 11).
 - Verified: full suite **43/43 twice** (65 s and 55 s, previously 6.5–8 min with failures); dev server restarted on the
   new DB; Super Admin login + users/activity/leads endpoints respond.
 
@@ -172,7 +172,7 @@
   types.ts (Restaurant DTOs), index.ts}`; `apps/api/src/modules/restaurants/*`, `src/lib/tenantUrl.ts`,
   `src/routes.ts`, `src/utils/AppError.ts` (RESTAURANT_UNAVAILABLE), `src/modules/leads/leads.service.ts` (uses shared
   slugify), `prisma/seed.ts` (uses the shared Cyan Fresh preset), `test/restaurants.test.ts`.
-  Docs: apps/api/README (Restaurants), RENZA.md Part 7 (restaurants row) and Part 8 (presets, contrast pairs, slug rule).
+  Docs: apps/api/README (Restaurants), SCANZAA.md Part 7 (restaurants row) and Part 8 (presets, contrast pairs, slug rule).
 - How to test: `npm test` (59 tests, ~1 min). Manually: `GET /api/v1/public/restaurants/demo` (no login) →
   Demo Bistro + theme + Cache-Control; as Super Admin `GET /api/v1/restaurants`, `GET /restaurants/check-slug?slug=demo`,
   `POST /api/v1/restaurants` with name/slug/theme/owner → note `tempPassword`, log in as that owner.
@@ -183,9 +183,9 @@
   warnings but not slug/status, manager can't edit theme, public endpoint DRAFT/ACTIVE/SUSPENDED/unknown + cache header
   + only public fields, admin slug change + search, soft delete hides everywhere and keeps slug, hard delete rules);
   full suite 59/59; live check on the dev API (public demo, list, check-slug).
-- Decisions (recorded in RENZA.md): slug can't start/end with a hyphen (DNS label); only platform admins can change a
+- Decisions (recorded in SCANZAA.md): slug can't start/end with a hyphen (DNS label); only platform admins can change a
   slug; PATCH info uses the "Edit theme / ordering mode" permission (OWNER + admins); restaurants can only be owned by
-  restaurant-only accounts (not Renza team emails); sales execs list restaurants from their own leads (Assumption 6);
+  restaurant-only accounts (not Scanzaa team emails); sales execs list restaurants from their own leads (Assumption 6);
   public 404 code RESTAURANT_UNAVAILABLE distinguishes "temporarily unavailable" from "not found".
 - Follow-ups: Part 4 says the tenant layout is "revalidated on theme save" — the frontend (Prompt 18) should use a short
   revalidate or a revalidation hook; the API side only sends Cache-Control (60 s). `customDomain` isn't editable yet
@@ -198,12 +198,12 @@
   schemas/staff.ts, types.ts (StaffMemberDto, CreateStaffResult, StaffStatsDto), index.ts}`;
   `apps/api/src/modules/staff/{staff.routes,staff.controller,staff.service,staff.schema}.ts`, `src/utils/time.ts`
   (IST day start / ranges), `src/routes.ts` (mounted before `/restaurants`), `prisma/schema.prisma` + migration,
-  `test/staff.test.ts`. Docs: apps/api/README (Staff), RENZA.md Part 6 note.
+  `test/staff.test.ts`. Docs: apps/api/README (Staff), SCANZAA.md Part 6 note.
 - Endpoints: `GET/POST /restaurants/:rid/staff`, `PATCH/DELETE /restaurants/:rid/staff/:memberId`,
   `GET /restaurants/:rid/staff/:memberId/stats?range=today|7d|30d`.
-- How to test: `npm test` (76 tests, ~1.5 min). Manually: log in as `owner@demo.renza.in` →
+- How to test: `npm test` (76 tests, ~1.5 min). Manually: log in as `owner@demo.scanzaa.in` →
   `GET /api/v1/restaurants/<rid>/staff` (rid from `/auth/me` memberships) → 4 members; `POST` the same URL with
-  `{name, email, role:"WAITER"}` → note `tempPassword`; log in as `waiter@demo.renza.in` → staff list is 403,
+  `{name, email, role:"WAITER"}` → note `tempPassword`; log in as `waiter@demo.scanzaa.in` → staff list is 403,
   own `/staff/<waiterMemberId>/stats?range=7d` is 200, someone else's stats is 403.
 - Verified: typecheck + lint; 17 new tests (role rules, owner adds manager with temp password + activity log, manager
   adds waiter but not manager/owner, only admins add owners, waiter/chef refused, link existing account + no rename when
@@ -231,13 +231,13 @@
   `src/sockets/events.ts` (emitDishAvailability stub), `src/modules/restaurants/restaurants.service.ts`
   (publicRestaurantId), `src/config/env.ts` (UPLOAD_PUBLIC_URL now required), `src/app.ts` (/uploads static outside
   production), `src/routes.ts`, `test/{setup.ts (temp UPLOAD_DIR), menu.test.ts, uploads.test.ts}`, `.env.example`.
-  Docs: apps/api/README (Menu & uploads), RENZA.md Part 6 note and Part 7 uploads row.
+  Docs: apps/api/README (Menu & uploads), SCANZAA.md Part 6 note and Part 7 uploads row.
 - Endpoints: `GET/POST /restaurants/:rid/categories`, `PATCH /categories/reorder`, `PATCH/DELETE /categories/:id`;
   `GET/POST /restaurants/:rid/dishes`, `PATCH /dishes/reorder`, `PATCH/DELETE /dishes/:id`,
   `PATCH /dishes/:id/availability`; `GET /public/restaurants/:slug/menu`; `POST /uploads/image?restaurantId=`.
 - How to test: `npm test` (92 tests, ~2 min). Manually: `GET /api/v1/public/restaurants/demo/menu` (no login) →
-  Starters/Mains/Beverages; log in as `owner@demo.renza.in` → `GET /api/v1/restaurants/<rid>/dishes`; log in as
-  `chef@demo.renza.in` → `PATCH …/dishes/<id>/availability {"isAvailable":false}` works, `PATCH …/dishes/<id>` is 403;
+  Starters/Mains/Beverages; log in as `owner@demo.scanzaa.in` → `GET /api/v1/restaurants/<rid>/dishes`; log in as
+  `chef@demo.scanzaa.in` → `PATCH …/dishes/<id>/availability {"isAvailable":false}` works, `PATCH …/dishes/<id>` is 403;
   upload: `curl -b <cookies> -F "file=@photo.jpg" "http://localhost:4000/api/v1/uploads/image?restaurantId=<rid>"`
   → open the returned `url`.
 - Verified: typecheck + lint; 16 new tests (category create + unique name + logged, waiter/chef read-only, stranger 403,
@@ -260,11 +260,11 @@
 - No schema change. Deps: qrcode, pdfkit (+ @types/qrcode, @types/pdfkit).
 - Files changed: `packages/shared/src/{schemas/tables.ts, types.ts (TableDto, BulkCreateTablesResult, PublicTableDto),
   index.ts}`; `apps/api/src/modules/tables/*`, `src/lib/qr.ts`, `src/utils/AppError.ts` (TABLE_UNAVAILABLE),
-  `src/routes.ts`, `test/tables.test.ts`. Docs: apps/api/README (Tables & QR codes), RENZA.md Part 7 tables row.
+  `src/routes.ts`, `test/tables.test.ts`. Docs: apps/api/README (Tables & QR codes), SCANZAA.md Part 7 tables row.
 - Endpoints: `GET/POST /restaurants/:rid/tables`, `POST /tables/bulk`, `PATCH/DELETE /tables/:id`,
   `POST /tables/:id/regenerate-qr`, `GET /tables/:id/qr.png|qr.svg`, `GET /tables/qr-sheet.pdf`,
   `GET /public/tables/:qrToken`.
-- How to test: `npm test` (104 tests, ~2 min). Manually: log in as `manager@demo.renza.in` →
+- How to test: `npm test` (104 tests, ~2 min). Manually: log in as `manager@demo.scanzaa.in` →
   `GET /api/v1/restaurants/<rid>/tables` (T1–T5) → open `…/tables/<id>/qr.png` and `…/tables/qr-sheet.pdf` in the
   browser (same cookies) → the QR points at `http://demo.localhost:3000/t/<token>`. `GET /api/v1/public/tables/<token>`
   (no login) returns the restaurant, the table and `openSessionId` (this opens a session for that table).
@@ -291,7 +291,7 @@
   openSessionTx), `src/modules/restaurants/restaurants.service.ts` (hard delete removes orders first),
   `src/sockets/events.ts` (order/item/table-called stubs), `src/utils/{time.ts (istDateString, dateOnly),
   AppError.ts (ORDERING_DISABLED, DISH_UNAVAILABLE)}`, `src/routes.ts`, `test/{orders.test.ts, helpers.ts}`.
-  Docs: apps/api/README (Orders), RENZA.md order lifecycle notes + Part 7 orders/public rows.
+  Docs: apps/api/README (Orders), SCANZAA.md order lifecycle notes + Part 7 orders/public rows.
 - How to test: `npm test` (120 tests, ~3 min). Manually (this creates orders on the demo restaurant):
   as manager `GET /api/v1/restaurants/<rid>/tables` → take T1's `qrToken` →
   `POST /api/v1/public/tables/<qrToken>/orders {"items":[{"dishId":"<id from /public/restaurants/demo/menu>","quantity":2}]}`
@@ -324,7 +324,7 @@
   orders.ts (toPublicOrder), index.ts}`; `apps/api/src/sockets/{io.ts, handlers.ts, instance.ts, events.ts}`,
   `src/server.ts` (initSockets before listen — top-level await —, closeSockets on shutdown),
   `src/modules/orders/orders.service.ts` (findTrackableSession, shared toPublicOrder), `test/realtime.test.ts`,
-  `.env.example`. Docs: apps/api/README (Realtime + Nginx sticky sessions), RENZA.md "Realtime rooms".
+  `.env.example`. Docs: apps/api/README (Realtime + Nginx sticky sessions), SCANZAA.md "Realtime rooms".
 - How to test: `npm test` (129 tests, ~3 min). Live: with `npm run dev` running, a socket.io client on
   `http://localhost:4000` with `path: '/socket'` and the login cookie → `emitWithAck('join:restaurant', {restaurantId})`;
   then toggle a dish sold-out as the chef or call the waiter from a table QR and watch the events arrive.
@@ -351,7 +351,7 @@
   layout.tsx, providers.tsx, (dev)/ui-kit/{page.tsx, UiKit.tsx}}`; `src/components/ui/{Button, Slot, Spinner, Field,
   Input, Textarea, Select, Switch, Badge, Card, Skeleton, EmptyState, Avatar, Modal, Drawer, useDialog, ConfirmDialog,
   Tabs, DataTable, ColorPicker, ToastLayer, index}`; `src/lib/{cn, env, toast, api, query, socket, auth}`;
-  `.env.example` (NEXT_PUBLIC_SHOW_UI_KIT); README. Docs: RENZA.md Part 8 (implementation + contrast rule) and Part 11.
+  `.env.example` (NEXT_PUBLIC_SHOW_UI_KIT); README. Docs: SCANZAA.md Part 8 (implementation + contrast rule) and Part 11.
 - How to test: `npm run dev`, open http://localhost:3000/ui-kit. Try every button and toast; open the modal (focus goes
   to the Name field; Esc closes and focus returns), both drawers and the danger confirm; sort and page the table; type
   a hex in the colour picker and watch the contrast badge; "Join demo menu room" should print `joined
@@ -375,14 +375,14 @@
   the auth tests.
 
 ### Prompt 13 — Landing page — 2026-12-10
-- No schema or API change. Web deps: gsap, @gsap/react. Shared: new zod-free entry `@renza/shared/color`
+- No schema or API change. Web deps: gsap, @gsap/react. Shared: new zod-free entry `@scanzaa/shared/color`
   (`src/color.ts`; contrast helpers moved out of `theme.ts` and still re-exported from the root) + `sideEffects: false`.
 - Files changed: `apps/web/src/app/{(marketing)/{layout,page,opengraph-image}.tsx, sitemap.ts, robots.ts, layout.tsx
   (metadataBase, smooth scroll)}`; `src/components/landing/{Navbar, Footer, Logo, nav, Hero, HeroPhone, HeroMotion,
   PhoneFrame, Features, HowItWorks, OrderingModes, Roles, ThemeShowcase, Pricing, Faq, CtaBand, Reveal,
   SectionHeading, art/FoodArt}`; `src/config/{site,pricing}.ts`; `src/lib/{gsap.ts, env.ts (siteUrl, appUrl)}`;
   `src/components/ui/ColorPicker.tsx` (colour import); `packages/shared/{src/color.ts, src/theme.ts, tsup.config.ts,
-  package.json}`. Docs: RENZA.md Part 2 + Part 8, apps/web README.
+  package.json}`. Docs: SCANZAA.md Part 2 + Part 8, apps/web README.
 - How to test: `npm run dev` → http://localhost:3000. Check the hero floats (and follows the mouse on desktop),
   sections fade in on scroll, the how-it-works line fills as you scroll, the Customer / Waiter / Both toggle swaps the
   phone, theme presets and the colour picker recolour the sample card, FAQ opens, "Get a demo" opens an email draft,
@@ -414,7 +414,7 @@
   a `Domain=.localhost` cookie is not sent to `app.localhost`). The browser now calls the API through the Next
   server: `apps/web/.env` → `NEXT_PUBLIC_API_URL=/api/v1`, `NEXT_PUBLIC_SOCKET_URL=` (empty), new
   `API_INTERNAL_URL=http://localhost:4000`; `apps/api/.env` → `COOKIE_DOMAIN=` (empty). Production is unchanged in
-  shape (`https://api.renza.in`, `COOKIE_DOMAIN=.renza.in`).
+  shape (`https://api.scanzaa.in`, `COOKIE_DOMAIN=.scanzaa.in`).
 - Files changed — web: `src/middleware.ts` (new); `next.config.ts` (dev proxy for `/api/v1`, `/socket/`, `/uploads`;
   `skipTrailingSlashRedirect` because socket.io polls `/socket/?…`); `src/lib/{session.ts, server-session.ts}` (new),
   `lib/auth.tsx` (`AuthProvider initialUser`, `signOut()`), `lib/env.ts` (relative API URL, same-origin socket);
@@ -427,22 +427,22 @@
   landing components now import UI by file (barrel was pulling the dashboard UI into the landing bundle). Deps:
   react-hook-form, @hookform/resolvers, zod (web). Shared: `tsup.config.ts` no longer cleans `dist/` in watch mode
   (the API crashed at `npm run dev` start with "Cannot find module …/shared/dist/index.js" — an existing race).
-  Env/docs: `apps/web/.env.example`, `apps/api/.env.example`, RENZA.md Parts 4, 9, 11, apps/web README.
+  Env/docs: `apps/web/.env.example`, `apps/api/.env.example`, SCANZAA.md Parts 4, 9, 11, apps/web README.
 - How to test (`npm run dev`):
   1. http://app.localhost:3000 → `/home` → `/refresh` → `/login`. A wrong password shows a toast and clears the field.
   2. Log in as the seeded super admin → `/dashboard`: sidebar shows Overview, Restaurants, Leads, Admins & sales,
      Activity log. Collapse the sidebar and reload: it stays collapsed. Account menu (top right) works with the keyboard.
-  3. Log in as `owner@demo.renza.in` → `/r/{demo id}` (Overview, Live orders, Tables, Kitchen, Menu, Tables & QR,
-     Staff, Settings). `waiter@demo.renza.in` → straight to Tables; on a phone-width window a bottom bar shows Tables,
+  3. Log in as `owner@demo.scanzaa.in` → `/r/{demo id}` (Overview, Live orders, Tables, Kitchen, Menu, Tables & QR,
+     Staff, Settings). `waiter@demo.scanzaa.in` → straight to Tables; on a phone-width window a bottom bar shows Tables,
      My orders and Account; `/r/{id}/staff` says "You don't have access"; `/dashboard` sends them back.
-     `chef@demo.renza.in` → Kitchen.
+     `chef@demo.scanzaa.in` → Kitchen.
   4. A user created with a temporary password (Prompt 5/7 APIs) is sent to "Choose a new password" and can't open any
      other page until they change it.
   5. http://localhost:3000/dashboard redirects to the app host; http://demo.localhost:3000 shows the tenant placeholder;
      http://localhost:3000/sites/demo is a 404.
   Section pages are placeholders ("This screen is on its way"); Prompts 15, 17 and 19 replace them.
 - Verified: typecheck, lint, prettier, 129/129 tests, `next build` (landing first-load JS **124 kB**, down from 129 kB).
-  With throwaway `@test.renza.local` users (created and deleted by a scratch script; seeded passwords never typed): admin,
+  With throwaway `@test.scanzaa.local` users (created and deleted by a scratch script; seeded passwords never typed): admin,
   owner, waiter, chef+manager in two restaurants, a must-change-password user and a user with no restaurant — login
   redirects, picker, "No restaurant yet", forced password change (mismatch error, then success → continues), role
   menus, 403 and 404 cases, logout (`/auth/me` → 401), the refresh-cookie path (no access cookie → `/refresh` →
@@ -466,7 +466,7 @@
   labels, leadPrefill}.ts(x)`; `src/components/ui/Pagination.tsx` (+ barrel); `ui/Menu.tsx` (fixed positioning so
   row menus aren't clipped by the table's scroll box, flips upwards, closes on scroll); `src/lib/{format, hooks}.ts`
   (new), `lib/socket.ts` (`useSocketConnected`), `lib/server-session.ts` (`requirePlatformPermission`).
-  Docs: RENZA.md (API map row, Prompt 16 hand-off note), apps/web README (platform screens, Pagination, lib).
+  Docs: SCANZAA.md (API map row, Prompt 16 hand-off note), apps/web README (platform screens, Pagination, lib).
 - How to test (`npm run dev`, log in as the seeded super admin at http://app.localhost:3000):
   1. **Overview** (`/dashboard`): restaurant counts by status, orders today, active team, leads by stage, recent
      activity. Cards link to their pages.
@@ -489,7 +489,7 @@
   overview, team table, reset password + temporary password dialog, live activity row from a separate API sign-in,
   meta viewer, action filter, publish from the card menu, table view, drag a lead to another column (saved),
   edit a lead's notes, convert → wizard route. Sales Exec guards checked against the server-rendered pages. Throwaway
-  `@test.renza.local` users, leads, the restaurant and their activity rows were deleted afterwards.
+  `@test.scanzaa.local` users, leads, the restaurant and their activity rows were deleted afterwards.
 - Decisions: activity "What" filter offers action groups (the API matches by prefix: `order` also matches
   `orderItem`); Admins have no live activity (the API emits `activity:new` only to Super Admins — unchanged); the
   leads board loads up to 500 leads (5 pages of 100) and asks to search past that; Sales Execs open restaurants
@@ -501,7 +501,7 @@
   `clean`, which empties `dist/` first; the web dev server then showed "Failed to read source code from
   …/packages/shared/dist/index.js" (and the API restarted on the missing file).
 - Fix: `packages/shared/tsup.config.ts` → `clean: false` always (files are overwritten in place; an unused old
-  `chunk-*.js` is harmless, `dist/` is git-ignored). New `npm run clean -w @renza/shared` to wipe `dist/` by hand.
+  `chunk-*.js` is harmless, `dist/` is git-ignored). New `npm run clean -w @scanzaa/shared` to wipe `dist/` by hand.
 - How to test: with `npm run dev` running, run `npm run typecheck` in another terminal → no error in the dev log or
   the browser overlay (reload the page once if the old overlay is still showing).
 - Verified: typecheck + two more shared builds during dev; no read errors, pages 200.
@@ -512,7 +512,7 @@
   [restaurantId]/page}.tsx`; `src/components/restaurant-wizard/{RestaurantWizard, Steps, SlugField, ImagePicker,
   WizardResult, model}.ts(x)`; `src/components/tenant/{fonts, theme}.ts, {TenantRoot, TenantButton, TenantHeader,
   TenantHero, MenuParts, TenantPreview}.tsx` (new — Prompt 18 builds `/sites` from these); `src/app/globals.css`
-  (`.t-btn` tenant button rules). Docs: RENZA.md (Prompt 16 notes), apps/web README (wizard + tenant section).
+  (`.t-btn` tenant button rules). Docs: SCANZAA.md (Prompt 16 notes), apps/web README (wizard + tenant section).
 - How to test (`npm run dev`, seeded super admin at http://app.localhost:3000):
   1. Restaurants → **Add website**. Type a name: the web address fills in and says "Available · {slug}.localhost:3000".
      Change it to `demo` → Next is blocked ("Another restaurant already uses this address").
@@ -529,7 +529,7 @@
      phone, owner). Saving links the restaurant to the lead and marks the lead Won.
 - Verified: typecheck, lint, prettier, 132/132 tests (no web unit-test runner yet — Prompt 20), `next build` (wizard
   pages 217 kB first load; landing still 124 kB). In the browser pane with throwaway data (your super admin session;
-  `e2e-*` restaurants and `@test.renza.local` owners/lead, all deleted afterwards with their activity rows and upload
+  `e2e-*` restaurants and `@test.scanzaa.local` owners/lead, all deleted afterwards with their activity rows and upload
   folder): name → address auto-fill and live check, taken address blocked, step navigation, logo + hero upload after
   create (1.4 MB PNG stored as WebP, attached to theme and `logoUrl`), preset switch, contrast warnings, phone
   preview, publish result screen, edit (only `orderingMode` saved), convert-from-lead → draft linked to the lead, 375 px
@@ -551,7 +551,7 @@
   `lib/format.ts` (`formatPrice` moved here, `plural` irregular form), `components/tenant/theme.ts` (re-export),
   `components/dashboard/ComingSoon.tsx` (`PageHeader actions`), `RestaurantWizard.tsx` (upload helper moved to
   `lib/uploads.ts`; "Save & publish" only with `restaurant.suspend`), `app/globals.css` (bill print rule).
-  Docs: RENZA.md (Prompt 17 notes), apps/api and apps/web READMEs.
+  Docs: SCANZAA.md (Prompt 17 notes), apps/api and apps/web READMEs.
 - How to test (`npm run dev`; sign in as an owner, or as the super admin and open a restaurant from Restaurants →
   ⋯ → Open dashboard, i.e. http://app.localhost:3000/r/{id}):
   1. Overview: four tiles (orders, revenue, tables occupied, in progress) with Today / 7 days / 30 days, top dishes
@@ -568,7 +568,7 @@
   5. Settings (owner): edit details, ordering mode, branding and theme with the live preview; Save changes.
 - Verified: typecheck, lint, prettier, 136/136 tests (4 new analytics tests), `next build` (restaurant pages
   200–242 kB first load; landing still 124 kB). Browser pane, signed in as a throwaway owner
-  (`e2e17-*@test.renza.local`, generated test password, local dev host only) on a throwaway `e2e-tandoor`
+  (`e2e17-*@test.scanzaa.local`, generated test password, local dev host only) on a throwaway `e2e-tandoor`
   restaurant: overview numbers and the live feed (status change over the socket), sold-out toggle, keyboard
   reorder (focus kept, announced, saved), dish with photo (₹195.50 → 19550 paise, WebP), bulk tables (skips
   existing), PNG and PDF downloads, close session refused with an in-progress order then the bill (₹800 + ₹40 GST),
@@ -591,7 +591,7 @@
 - Changed: `components/tenant/MenuParts.tsx` (DishCard `onAdd` + "Added · n", CartBar `onClick`, section scroll
   margin), `TenantHeader.tsx` (optional home link), `app/globals.css` (`animate-sheet-up`), Tables & QR row menu
   ("Open customer page" = the QR link, for testing without a camera). Dependency: `zustand`
-  (named in the prompt; added to the RENZA.md stack table). No API or schema changes.
+  (named in the prompt; added to the SCANZAA.md stack table). No API or schema changes.
 - How to test (`npm run dev`):
   1. Make a restaurant Live (Restaurants → ⋯ → Publish) with a menu and tables. Open
      `http://{slug}.localhost:3000`: hero, featured dishes, "Scan the QR on your table to order".
@@ -612,8 +612,8 @@
   present in the server HTML; no sideways scroll. Status changes were made through the real API as a throwaway
   owner (generated password, localhost only). All test data and the password file were deleted.
 - Found and fixed while testing: Next's fetch cache only stores successful responses, so a suspended restaurant
-  kept its cached site indefinitely. The restaurant is now read fresh each view (RENZA.md Part 4 updated; closes the
-  Prompt 6 follow-up about "revalidated on theme save"). Tenant tab titles no longer get "· Renza".
+  kept its cached site indefinitely. The restaurant is now read fresh each view (SCANZAA.md Part 4 updated; closes the
+  Prompt 6 follow-up about "revalidated on theme save"). Tenant tab titles no longer get "· Scanzaa".
 - Not checked: real phone on slow 3G (only the server-rendered HTML and lazy images, no throttled run), dish
   photos on the live site (test dishes had none; `next/image` lazy-loads by default), two phones on one table
   sharing a cart (each tab has its own cart; the orders page shows the whole table's orders).
@@ -648,7 +648,7 @@
   `RESTAURANT_UNAVAILABLE`); `DB_KEEPALIVE_SECONDS` keep-alive in `lib/prisma.ts` (default 240 s in development,
   off elsewhere; `.env.example` + README). Tests updated.
 - Changed (web): tenant site shows "Opening soon" for drafts; wizard result for a draft explains it and has
-  "Publish now" (Renza team) instead of "Open site"; restaurants list shows draft addresses as "not live yet" with a
+  "Publish now" (Scanzaa team) instead of "Open site"; restaurants list shows draft addresses as "not live yet" with a
   Publish button instead of a dead link; the cart handles the new code. `npm run dev` uses Turbopack.
 - Lag causes found in the dev log: webpack compiling each page on first visit (3.5–7 s; with Turbopack e.g. the
   restaurants list 1.5 s instead of 6.2 s) and Neon suspending after ~5 idle minutes (next request +1–2 s).
@@ -661,7 +661,7 @@
 ### Feature — Professional restaurant websites with a section editor — 2026-12-12
 - Asked: more professional, attractive restaurant sites with dish photos, editable and designable by the
   restaurant. Decided with you: section editor; sections Navbar, Restaurant details, Menu, About, Gallery, Hours /
-  location / contact, Reviews & highlights, Footer; editors = Renza team + owner; templates Fine dining, Modern cafe,
+  location / contact, Reviews & highlights, Footer; editors = Scanzaa team + owner; templates Fine dining, Modern cafe,
   Street food, Traditional Indian. Not a numbered prompt; Current prompt stays 20.
 - Shared: `site.ts` (section schemas, defaults, `sectionHasContent`), `siteTemplates.ts` (4 templates,
   `applySiteTemplate`, `siteOf`), `theme.site` optional, heading fonts + Cormorant Garamond and Oswald.
@@ -698,7 +698,7 @@
   `Order @@index([restaurantId, createdAt])` and `@@index([createdAt])` (migration `20261212120000_…`, applied):
   list page 1 → 0.07 ms, revenue range 1.8 → 1.1 ms, platform "orders today" 2.3 → 0.4 ms. Top dishes stays ~15 ms
   (a hash join over all items is the planner's best at this size; it switches to the orderId index as data grows).
-- E2E: `apps/web/e2e/order-flow.spec.ts` + `playwright.config.ts` (`npm run e2e -w @renza/web`, dev servers running):
+- E2E: `apps/web/e2e/order-flow.spec.ts` + `playwright.config.ts` (`npm run e2e -w @scanzaa/web`, dev servers running):
   admin creates and publishes the site in the wizard → owner signs in with the temp password, sets a password, adds a
   category and dish → guest on a phone opens the QR URL, adds the dish, places the order → owner accepts (guest sees
   "Accepted" live) → chef Start all / All ready → waiter Mark served → guest sees "Served. Enjoy your meal!". Runs on the
@@ -706,7 +706,7 @@
   (checked: 0 test users / restaurants left). Passed 4× (34–36 s; 2.6 min in dev when pages compile on first visit).
   Note: Playwright's own role engine doesn't name native `<dialog>`s; Chromium does ("Add a dish"), so no a11y fix.
 - Lighthouse (mobile, production build): ₹ is in Google Fonts' latin-ext subset, so every price downloaded Inter's
-  83 KB latin-ext file (and Jakarta's) to draw one glyph. New `@font-face "Renza Rupee"` (U+20B9 only, local system
+  83 KB latin-ext file (and Jakarta's) to draw one glyph. New `@font-face "Scanzaa Rupee"` (U+20B9 only, local system
   fonts) leads every font stack (globals.css, tenant FONT_STACK). Landing fonts 178 → 74 KB. Quiet machine (CPU
   benchmark ~2700–3300): landing **93**, tenant menu **90** (was 86 / 84); accessibility, best practices, SEO 100,
   CLS 0. Under load (benchmark ~1100, other apps busy) the same build scores 76–81 (TBT 400–600 ms). Tried dropping
@@ -716,28 +716,56 @@
   `X-Powered-By`. `npm audit fix` updated `ws`; the remaining 7 (postcss in Next, deepmerge-ts/effect in the Prisma
   CLI, esbuild's dev server) aren't in the runtime path and need major upgrades — listed in SECURITY.md. A web unit-test
   runner was not added: the Playwright flow covers the web app's critical path.
-- How to test: `npm test` (157 pass). With `npm run dev` running: `npm run e2e -w @renza/web` (~1–3 min, Edge window
+- How to test: `npm test` (157 pass). With `npm run dev` running: `npm run e2e -w @scanzaa/web` (~1–3 min, Edge window
   stays headless). Open any page and check the response headers. Read SECURITY.md.
 - Follow-ups (in SECURITY.md "Known gaps"): rate limits are per process (use Redis or one API process in Prompt 21);
   nonce-based CSP; Origin check on mutating routes; 2FA for platform admins.
+
+### Rebrand to Scanzaa + landing page redesign — 2026-12-12
+Not a numbered prompt; Current prompt stays 21 (deployment deferred by you until the landing page is done).
+- **Rename:** Renza → Scanzaa everywhere (code, packages `@scanzaa/*`, cookies `scanzaa_at/rt`, JWT issuer, docs;
+  `RENZA.md` → `SCANZAA.md`; domain `scanzaa.in`). Local `.env`: ROOT_DOMAIN / CORS values only, secrets untouched.
+- **Brand:** logo traced to SVG (`components/brand/Logo.tsx`, `logoPaths.ts`), new favicon / apple icon / OG image;
+  brand colour `#00d7bc`; light/dark tokens in `globals.css`; theme toggle on the landing page.
+- **Landing** (`components/landing/*`, `app/(marketing)`): centred hero with floating 1:1 food cards; marquee;
+  statement scrub; S-path "How it works" that flips + glows four cards; features bento; stacking role cards;
+  ordering modes; team circles with horizontal scroll (`config/team.ts`); FAQ; demo form; dark footer.
+  Removed: pricing (`config/pricing.ts`), section links in the navbar and footer, eyebrow labels, badges, divider lines.
+- **Navbar by role:** signed out → Log in, theme toggle, Get a demo. Signed in → that role's pages (same RBAC list as
+  the dashboard sidebar) + account menu (`landing/useLandingUser.ts`).
+- **Demo form → Lead:** `POST /api/v1/public/leads` (`publicLeads.service.ts`, `publicLeadSchema`), rate limit,
+  honeypot, min fill time, phone de-dup; optional `PUBLIC_LEAD_ASSIGNEE_EMAIL`. Tests: `test/public-leads.test.ts`.
+- **Images:** 16 Unsplash photos in `apps/web/public/landing/` (+ `food/`), credits in `CREDITS.md`.
+- **Checks:** typecheck, lint, prettier clean; `npm test` 161/161; Playwright e2e passed; `next build` OK; browser
+  check at 1440 px (light + dark) and 375 px: no overflow, no console errors besides the signed-out `/auth/me` 401.
+- **How to test:** `npm run dev` → http://localhost:3000. Toggle light/dark (top right; remembered). Scroll slowly:
+  hero words rise, food cards drift, the S line draws and each card flips and glows when the line reaches it, the team
+  row slides sideways. Fill the demo form → success toast → app.localhost:3000 → Leads shows it (assigned to the Super
+  Admin while there are no Sales Execs). Phone width: food strip under the hero, cards flip on a rail.
+- **Notes:** cookie names changed, so everyone signs in again once. The signed-in landing navbar needs
+  `COOKIE_DOMAIN=.scanzaa.in` in production; in dev it always shows the signed-out navbar (browsers refuse
+  `.localhost` cookies) — role menus were checked with `linksFor()` for all 7 roles. The project folder is still
+  named `Renza` (rename it yourself when no dev server is running). Existing DB data (emails etc.) is unchanged.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 
 ### Needed from you (accounts / keys) — not blocking until the prompt shown
-- [x] **Neon**: project `renza` in **AWS ap-southeast-1 (Singapore)**, both connection strings in `apps/api/.env`
+- [x] **Neon**: project `scanzaa` in **AWS ap-southeast-1 (Singapore)**, both connection strings in `apps/api/.env`
   (database `neondb`). Moved from us-east-1 on 2026-12-06.
 - [x] **Seed super admin** email + password set.
 - [x] **Neon region**: moved to Singapore. **You:** delete the old US project (`my-first-project`) in the Neon console
   when convenient — nothing uses it any more.
-- [ ] **Domain `renza.in`**: confirm you own it and which DNS provider. Wildcard SSL via certbot needs **Cloudflare** DNS + an API token *(before Prompt 21)*.
+- [ ] **Domain `scanzaa.in`**: confirm you own it and which DNS provider. Wildcard SSL via certbot needs **Cloudflare** DNS + an API token *(before Prompt 21)*.
 - [ ] **Hostinger VPS** plan choice (Setup A / B / C from Part 10) + SSH access *(before Prompt 21)*.
 - [ ] **GitHub repo** URL for the Actions deploy workflow + deploy SSH key as a repo secret *(before Prompt 21)*.
-- [ ] **Landing page content**: real pricing and plan limits for Starter/Growth/Pro (`apps/web/src/config/pricing.ts` has
-  placeholders: ₹999 / ₹1,999 / ₹3,999, table and staff limits, "Priority support"), contact email (placeholder
-  `hello@renza.in`), phone / WhatsApp and social links (empty = hidden) in `apps/web/src/config/site.ts`.
-- [ ] **Demo requests**: "Get a demo" opens an email. Want a form on the landing page that creates a Lead instead?
-  It needs a public, rate-limited `POST /public/leads` endpoint (+ spam protection) — not in any prompt yet.
+- [ ] **Landing page content**: contact email (placeholder `hello@scanzaa.in`), phone / WhatsApp and social links
+  (empty = hidden) in `apps/web/src/config/site.ts`.
+- [ ] **Team section**: names, roles and square photos of the Scanzaa team for `apps/web/src/config/team.ts`
+  (currently six "Team member" placeholders — replace before launch, or tell me to hide the section).
+- [x] **Demo requests**: done 2026-12-12 — the landing form creates a Lead via `POST /public/leads`. Optional: set
+  `PUBLIC_LEAD_ASSIGNEE_EMAIL` to the Sales Exec who should get them.
+- [x] **Pricing**: section removed from the landing page (2026-12-12).
 
 ### Spec gaps / contradictions — please confirm (proposed answer in *italics*)
 1. ✅ **Approved 2026-12-06 and applied in Prompt 3.** Schema fields referenced by prompts but missing in Part 6 (CLAUDE.md says don't change schema without asking). *Proposed additions in Prompt 3:*
@@ -747,15 +775,15 @@
    - `TableSession.restaurantId` (Rule 6: every restaurant-scoped query filters by `restaurantId`; sessions currently can only be scoped through `Table`).
    - `Order.waiter` relation to `User`, `OrderItem.dish` relation, `@@unique([restaurantId, orderNumber, <IST day>])` — needs an `orderDate` (IST date) column to make the daily counter safe.
    - `@@index([status])` on Restaurant; `@@index([assignedToId, status])` on Lead.
-2. **Tailwind version**: Part 2 says "pick one in Prompt 11" (should read Prompt 12), but Prompt 1 already installs Tailwind. *Decision taken in Prompt 1: Tailwind **v4** (Next.js 15 default); RENZA.md updated.*
+2. **Tailwind version**: Part 2 says "pick one in Prompt 11" (should read Prompt 12), but Prompt 1 already installs Tailwind. *Decision taken in Prompt 1: Tailwind **v4** (Next.js 15 default); SCANZAA.md updated.*
 3. **Next.js version**: latest create-next-app is now past 15. *Pinned to Next.js 15 per the locked stack.*
 4. **Git branching (Rule 26)**: *`main` holds only the spec docs; Phase A work happens on branch `phase-a-foundation` and merges after the Phase A DoD.*
 5. **Admin in restaurant flows**: Part 5 says Super Admin/Admin cannot take orders or update item status, but `requireRestaurantRole` lets them pass. *Assumption: they pass the role guard but `requirePermission` still blocks those actions.*
 6. **Sales Exec "view restaurants they onboarded"** (Part 1) has no row in the permission matrix and no `onboardedBy` link except via `Lead.assignedToId → Restaurant.leadId`. *Assumption: derived through the converted lead.*
 7. **Uploads location vs PM2 cluster / multi-VPS (Setup C)**: `/uploads` on local disk won't be shared between two app VPS. *Fine for Setup A/B; Setup C needs S3/R2 or a shared volume — decide before Prompt 21.*
 8. ✅ **Decided 2026-12-11 (Prompt 14): `app/sites/[slug]`.** Next.js treats `_`-folders as private, so `_sites` can't
-   be a route. Only reachable through the subdomain rewrite; direct `/sites/*` hits are a 404. RENZA.md updated.
+   be a route. Only reachable through the subdomain rewrite; direct `/sites/*` hits are a 404. SCANZAA.md updated.
 9. **Prisma version**: *pinned to Prisma 6* — Prisma 7 drops `url`/`directUrl` in `datasource` (Part 6 uses both).
-10. **Test database**: tests run against the same Neon DB as development (they create and delete `@test.renza.local`
+10. **Test database**: tests run against the same Neon DB as development (they create and delete `@test.scanzaa.local`
     users). *Recommended: create a Neon branch `test` and put its two URLs in `apps/api/.env.test`; tests pick it up
     automatically.* Not blocking.

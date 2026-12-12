@@ -11,7 +11,7 @@ import {
   applySiteTemplate,
   type SiteContent,
   type TenantTheme,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { FONT_STACK } from '@/components/tenant/fonts';
 import { Button } from '@/components/ui/Button';
 import { ColorPicker } from '@/components/ui/ColorPicker';

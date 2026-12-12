@@ -8,7 +8,7 @@ import { AuthProvider } from '@/lib/auth';
 import { getRestaurantName, requireUser } from '@/lib/server-session';
 
 export const metadata: Metadata = {
-  title: { template: '%s · Renza', default: 'Restaurant' },
+  title: { template: '%s · Scanzaa', default: 'Restaurant' },
   robots: { index: false, follow: false },
 };
 

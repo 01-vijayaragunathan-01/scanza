@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, Download, Plus, Search, Trash2, UtensilsCrossed } from 'lucide-react';
-import { Permission } from '@renza/shared';
+import { Permission } from '@scanzaa/shared';
 import {
   Avatar,
   Badge,
@@ -137,7 +137,7 @@ export function UiKit() {
       <main className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6 lg:px-8">
         <header className="space-y-2">
           <Badge tone="brand">Dev only</Badge>
-          <h1 className="text-3xl font-bold sm:text-4xl">Renza UI kit</h1>
+          <h1 className="text-3xl font-bold sm:text-4xl">Scanzaa UI kit</h1>
           <p className="max-w-2xl text-muted">
             Every shared component from <code className="text-ink">components/ui</code>. Resize the
             window to check 360 / 768 / 1024 / 1440 px.

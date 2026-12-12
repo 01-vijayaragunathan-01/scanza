@@ -1,4 +1,4 @@
-import type { PlatformRole, PlatformUserDto, PlatformUserWithTempPassword } from '@renza/shared';
+import type { PlatformRole, PlatformUserDto, PlatformUserWithTempPassword } from '@scanzaa/shared';
 import type { Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import type { Request } from 'express';

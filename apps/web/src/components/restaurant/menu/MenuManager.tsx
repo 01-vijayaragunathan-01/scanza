@@ -14,7 +14,7 @@ import {
   Trash2,
   UtensilsCrossed,
 } from 'lucide-react';
-import type { DishDto, MenuCategoryDto, PaginationMeta } from '@renza/shared';
+import type { DishDto, MenuCategoryDto, PaginationMeta } from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { VegMark } from '@/components/tenant/MenuParts';
 import { Badge } from '@/components/ui/Badge';
@@ -39,7 +39,7 @@ const PAGE_SIZE = 100;
 type Filter = '' | 'true' | 'false';
 type DishPage = { data: DishDto[]; meta: PaginationMeta };
 
-/** /r/[restaurantId]/menu — categories + dishes (RENZA.md Prompt 17). */
+/** /r/[restaurantId]/menu — categories + dishes (SCANZAA.md Prompt 17). */
 export function MenuManager({ restaurantId }: { restaurantId: string }) {
   const qc = useQueryClient();
   const confirm = useConfirm();

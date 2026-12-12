@@ -21,11 +21,11 @@ import {
   type PlatformRole,
   type RestaurantRole,
   type Role,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 
 /**
- * Dashboard navigation (RENZA.md Prompt 14). Visibility comes from the Part 5 permission matrix in
- * @renza/shared, the same one the API enforces. Used by the client shell (links) and by server pages
+ * Dashboard navigation (SCANZAA.md Prompt 14). Visibility comes from the Part 5 permission matrix in
+ * @scanzaa/shared, the same one the API enforces. Used by the client shell (links) and by server pages
  * (403 for a section the user can't open). Pages for each section arrive in Prompts 15, 17 and 19.
  */
 export type NavItem = {
@@ -153,7 +153,7 @@ export const restaurantNav: readonly NavItem[] = [
 ];
 
 /** Sidebar collapsed/expanded, remembered per browser; the server layout reads it so the first paint is right. */
-export const SIDEBAR_COOKIE = 'renza_sidebar';
+export const SIDEBAR_COOKIE = 'scanzaa_sidebar';
 
 type MaybeRole = Role | null | undefined;
 

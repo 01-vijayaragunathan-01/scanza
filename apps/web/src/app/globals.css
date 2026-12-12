@@ -1,7 +1,10 @@
 @import 'tailwindcss';
 
+/* Dark mode is opt-in per page: the landing page sets data-theme="dark" on <html> (ThemeToggle). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /*
- * Renza platform design tokens (RENZA.md Part 8). Tailwind v4 CSS-first config:
+ * Scanzaa platform design tokens (SCANZAA.md Part 8). Tailwind v4 CSS-first config:
  * every --color-* / --font-* / --radius-* below becomes a utility (bg-brand-500, text-muted, font-heading…).
  * Tenant sites use their own theme variables instead (Prompt 18).
  */
@@ -12,7 +15,7 @@
  * exists the browser falls through to the web font, as before.
  */
 @font-face {
-  font-family: 'Renza Rupee';
+  font-family: 'Scanzaa Rupee';
   font-weight: 100 500;
   font-display: swap;
   src:
@@ -21,7 +24,7 @@
   unicode-range: U+20B9;
 }
 @font-face {
-  font-family: 'Renza Rupee';
+  font-family: 'Scanzaa Rupee';
   font-weight: 600 900;
   font-display: swap;
   src:
@@ -31,32 +34,32 @@
 }
 
 @theme static {
-  --color-brand-50: #ecfeff;
-  --color-brand-100: #cffafe;
-  --color-brand-200: #a5f3fc;
-  --color-brand-300: #67e8f9;
-  --color-brand-400: #22d3ee;
-  --color-brand-500: #06b6d4; /* primary accent (decorative: icons, borders, blobs) */
-  --color-brand-600: #0891b2;
-  --color-brand-700: #0e7490; /* buttons / links with white or on-white text: 5.4:1 */
-  --color-brand-800: #155e75;
-  --color-brand-900: #164e63;
-  --color-brand-950: #083344;
+  /* Scanzaa teal, built around the logo colour #00d7bc (brand-500). */
+  --color-brand-50: #e8fffb;
+  --color-brand-100: #c2fff4;
+  --color-brand-200: #8cf9e8;
+  --color-brand-300: #4defd9;
+  --color-brand-400: #1ae3c9;
+  --color-brand-500: #00d7bc; /* the logo colour: fills, icons, glows; text on it is brand-950 (7.4:1) */
+  --color-brand-600: #00b09a;
+  --color-brand-700: #00806f; /* links / white-on-brand text: 4.9:1 on white */
+  --color-brand-800: #006b5e;
+  --color-brand-900: #00564c;
+  --color-brand-950: #003530;
 
   --color-background: #ffffff;
-  --color-surface: #f8fafc;
-  --color-ink: #0f172a;
-  --color-muted: #64748b;
-  --color-line: #e2e8f0;
-
+  --color-surface: #f6faf9;
+  --color-ink: #071a1c;
+  --color-muted: #5b6b70;
+  --color-line: #e1ebea;
   --color-success: #15803d;
   --color-warning: #b45309;
   --color-danger: #dc2626;
   --color-danger-hover: #b91c1c;
 
-  --font-sans: 'Renza Rupee', var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Scanzaa Rupee', var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-heading:
-    'Renza Rupee', var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    'Scanzaa Rupee', var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
   --shadow-pop: 0 10px 30px -10px rgb(15 23 42 / 0.25);
@@ -89,6 +92,21 @@
   }
 }
 
+/*
+ * Landing-page dark theme: the same semantic tokens, re-pointed. Components use bg-background / text-ink /
+ * text-muted / border-line, so they follow without dark: variants. Dashboards never set data-theme.
+ */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-background: #060b0d;
+  --color-surface: #0d1619;
+  --color-ink: #e9f5f3;
+  --color-muted: #94a7ab; /* 7.2:1 on surface */
+  --color-line: #1c2a2e;
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.4), 0 1px 3px 0 rgb(0 0 0 / 0.5);
+  --shadow-pop: 0 10px 30px -10px rgb(0 0 0 / 0.7);
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
@@ -103,14 +121,14 @@
     @apply font-heading tracking-tight;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-600;
+    @apply outline-2 outline-offset-2 outline-brand-700 dark:outline-brand-400;
   }
   ::selection {
-    @apply bg-brand-100 text-ink;
+    @apply bg-brand-200 text-brand-950;
   }
 }
 
-/* Shine button (RENZA.md Part 8): required on every button, via <Button>. */
+/* Shine button (SCANZAA.md Part 8): required on every button, via <Button>. */
 @layer components {
   .btn-shine {
     position: relative;
@@ -226,5 +244,137 @@ dialog::backdrop {
   }
   body:has(> .print-bill) {
     background: #fff;
+  }
+}
+
+/* Landing theme switch (ThemeToggle): the new theme is revealed by a clip-path circle, not the default fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ---------- Landing page (components/landing) ---------- */
+/* Hero entrance: CSS only, so it plays at first paint without waiting for JS. --i = order. */
+@keyframes hero-word-in {
+  from {
+    transform: translateY(105%) rotate(4deg);
+  }
+}
+@keyframes hero-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes hero-photo-in {
+  from {
+    transform: scale(1.08);
+  }
+}
+@keyframes hero-float-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.94);
+  }
+}
+@keyframes hero-bob {
+  50% {
+    translate: 0 -8px;
+  }
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-word {
+    animation: hero-word-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 110ms + 80ms);
+  }
+  .hero-rise {
+    animation: hero-rise-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 110ms + 120ms);
+  }
+  .hero-photo {
+    animation: hero-photo-in 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .hero-float {
+    animation:
+      hero-float-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+      hero-bob 6s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * 180ms + 600ms), calc(var(--i, 0) * 900ms + 1.6s);
+  }
+  .marquee-track {
+    animation: marquee 32s linear infinite;
+  }
+}
+/* Pointer spotlight on landing cards (LandingMotion sets --mx / --my). */
+.spotlight {
+  background-image: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, -20%),
+    rgb(0 215 188 / 0.12),
+    transparent 60%
+  );
+}
+/* FAQ: animate <details> open/close where the browser supports it. */
+.faq details::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition:
+    block-size 0.35s ease,
+    content-visibility 0.35s allow-discrete;
+}
+.faq details[open]::details-content {
+  block-size: auto;
+}
+.faq {
+  interpolate-size: allow-keywords;
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq details::details-content {
+    transition: none;
+  }
+}
+
+/* Journey flip cards (components/landing/Journey.tsx): photo front, step back; data-flipped toggles. */
+.flip-card {
+  position: relative;
+  perspective: 1200px;
+}
+.flip-inner {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.flip-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.5rem;
+  backface-visibility: hidden;
+  box-shadow: 0 24px 50px -24px rgb(0 0 0 / 0.45);
+}
+.flip-back {
+  transform: rotateY(180deg);
+  border: 1px solid var(--color-line);
+  transition:
+    box-shadow 0.6s ease 0.3s,
+    border-color 0.6s ease 0.3s;
+}
+[data-flipped='true'] > .flip-inner {
+  transform: rotateY(180deg);
+}
+[data-flipped='true'] .flip-back {
+  border-color: var(--color-brand-500);
+  box-shadow:
+    0 0 0 1px var(--color-brand-500),
+    0 0 48px -6px rgb(0 215 188 / 0.6);
+}
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner,
+  .flip-back {
+    transition: none;
   }
 }

@@ -7,7 +7,7 @@ import {
   tenantThemeSchema,
   type PlatformRole,
   type TenantTheme,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { nanoid } from 'nanoid';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -140,7 +140,7 @@ describe('POST /restaurants', () => {
     expect(res.body.data.tempPassword).toBeNull();
   });
 
-  it('rejects a Renza team email as owner, a taken slug, a reserved slug and a bad theme', async () => {
+  it('rejects a Scanzaa team email as owner, a taken slug, a reserved slug and a bad theme', async () => {
     const teamUser = await createTestUser({ platformRole: 'ADMIN' });
     const team = await request(app)
       .post('/api/v1/restaurants')

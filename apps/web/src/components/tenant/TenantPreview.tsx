@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { OrderingMode, PublicMenuDishDto, TenantTheme } from '@renza/shared';
+import type { OrderingMode, PublicMenuDishDto, TenantTheme } from '@scanzaa/shared';
 import { CartBar, CategoryNav, MenuSection } from './MenuParts';
 import { TenantButton } from './TenantButton';
 import { TenantHeader } from './TenantHeader';

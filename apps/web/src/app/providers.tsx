@@ -22,22 +22,22 @@ export function Providers({ children }: { children: ReactNode }) {
             duration: 4000,
             className: 'font-sans',
             style: {
-              background: '#ffffff',
-              color: '#0f172a',
-              border: '1px solid #a5f3fc',
+              background: 'var(--color-background)',
+              color: 'var(--color-ink)',
+              border: '1px solid var(--color-line)',
               borderRadius: '12px',
-              boxShadow: '0 10px 30px -10px rgb(8 51 68 / 0.25)',
+              boxShadow: 'var(--shadow-pop)',
               padding: '10px 14px',
               fontSize: '14px',
               maxWidth: '420px',
             },
-            success: { iconTheme: { primary: '#0e7490', secondary: '#ffffff' } },
+            success: { iconTheme: { primary: '#00806f', secondary: '#ffffff' } },
             error: {
               duration: 6000,
-              style: { border: '1px solid #fecaca' },
+              style: { border: '1px solid rgb(220 38 38 / 0.35)' },
               iconTheme: { primary: '#dc2626', secondary: '#ffffff' },
             },
-            loading: { iconTheme: { primary: '#0891b2', secondary: '#cffafe' } },
+            loading: { iconTheme: { primary: '#00b09a', secondary: '#c2fff4' } },
           }}
         />
       </ToastLayer>

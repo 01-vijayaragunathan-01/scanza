@@ -26,7 +26,7 @@ import {
   type PaginationMeta,
   type RestaurantDetailDto,
   type TableDto,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -69,7 +69,7 @@ function download(url: string) {
 /** A "calling the waiter" alert stays on the card this long. */
 const CALL_TTL_MS = 3 * 60_000;
 
-/** /r/[restaurantId]/tables — tables, QR codes and open sessions (RENZA.md Prompt 17). */
+/** /r/[restaurantId]/tables — tables, QR codes and open sessions (SCANZAA.md Prompt 17). */
 export function TablesManager({ restaurantId }: { restaurantId: string }) {
   const qc = useQueryClient();
   const confirm = useConfirm();

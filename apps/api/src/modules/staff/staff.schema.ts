@@ -5,10 +5,10 @@ export {
   staffParamSchema,
   staffStatsQuerySchema,
   updateStaffSchema,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 export type {
   CreateStaffInput,
   ListStaffQuery,
   StaffStatsQuery,
   UpdateStaffInput,
-} from '@renza/shared';
+} from '@scanzaa/shared';

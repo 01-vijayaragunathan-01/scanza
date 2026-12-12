@@ -1,200 +1,112 @@
-'use client';
-
+import Image, { type StaticImageData } from 'next/image';
 import { Check } from 'lucide-react';
-import { Tabs } from '@/components/ui/Tabs';
-import { cn } from '@/lib/cn';
-import { Reveal } from './Reveal';
+import chef from '../../../public/landing/chef.webp';
+import manager from '../../../public/landing/manager.webp';
+import owner from '../../../public/landing/owner.webp';
+import waiter from '../../../public/landing/waiter.webp';
 import { SectionHeading } from './SectionHeading';
 
-type Role = { id: string; label: string; points: string[]; mockup: React.ReactNode };
-
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="overflow-hidden rounded-2xl bg-white shadow-[0_24px_48px_-24px_rgb(8_51_68/0.35)] ring-1 ring-line">
-      <div className="flex items-center gap-1.5 border-b border-line bg-surface px-4 py-2.5">
-        <span className="size-2.5 rounded-full bg-slate-300" />
-        <span className="size-2.5 rounded-full bg-slate-300" />
-        <span className="size-2.5 rounded-full bg-slate-300" />
-        <span className="ml-3 text-xs font-medium text-muted">{title}</span>
-      </div>
-      <div className="p-4 text-sm">{children}</div>
-    </div>
-  );
-}
-
-const pill = (tone: 'brand' | 'amber' | 'green' | 'slate') =>
-  cn(
-    'rounded-full px-2 py-0.5 text-xs font-semibold',
-    tone === 'brand' && 'bg-brand-50 text-brand-800',
-    tone === 'amber' && 'bg-amber-50 text-amber-800',
-    tone === 'green' && 'bg-green-50 text-green-800',
-    tone === 'slate' && 'bg-slate-100 text-slate-700',
-  );
+type Role = { label: string; lead: string; points: string[]; image: StaticImageData; alt: string };
 
 const roles: Role[] = [
   {
-    id: 'owner',
     label: 'Owner',
+    lead: 'Your brand, your rules.',
     points: [
       'Edit the website theme and ordering mode',
       'Add managers, waiters and chefs',
       'Everything a manager can do',
     ],
-    mockup: (
-      <Panel title="Settings">
-        <p className="font-semibold text-ink">Theme</p>
-        <div className="mt-2 flex gap-2">
-          {['#9a3412', '#0e7490', '#166534', '#6b21a8'].map((c, i) => (
-            <span
-              key={c}
-              className={cn('size-8 rounded-lg', i === 1 && 'ring-2 ring-ink ring-offset-2')}
-              style={{ background: c }}
-            />
-          ))}
-        </div>
-        <p className="mt-5 font-semibold text-ink">Staff</p>
-        <ul className="mt-2 divide-y divide-line">
-          {[
-            ['Manager', 'brand'],
-            ['Waiter', 'slate'],
-            ['Chef', 'amber'],
-          ].map(([r, t], i) => (
-            <li key={r} className="flex items-center justify-between py-2">
-              <span className="h-2.5 rounded bg-slate-200" style={{ width: `${70 - i * 12}px` }} />
-              <span className={pill(t as 'brand')}>{r}</span>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-    ),
+    image: owner,
+    alt: 'A restaurant owner standing in her bright dining room',
   },
   {
-    id: 'manager',
     label: 'Manager',
+    lead: 'The whole floor at a glance.',
     points: [
       'Accept or cancel incoming orders',
       'Edit the menu, prices and tables',
       'See each waiter’s orders and serving times',
     ],
-    mockup: (
-      <Panel title="Live orders">
-        <ul className="space-y-2">
-          {[
-            ['Table 2', 'New', 'brand'],
-            ['Table 9', 'Preparing', 'amber'],
-            ['Table 5', 'Ready', 'green'],
-            ['Table 1', 'Served', 'slate'],
-          ].map(([t, s, tone]) => (
-            <li
-              key={t}
-              className="flex items-center justify-between rounded-xl p-3 ring-1 ring-line"
-            >
-              <span className="font-semibold text-ink">{t}</span>
-              <span className={pill(tone as 'brand')}>{s}</span>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-    ),
+    image: manager,
+    alt: 'A staff member with a notepad taking an order next to a guest holding the menu',
   },
   {
-    id: 'waiter',
     label: 'Waiter',
+    lead: 'Fewer trips, happier tables.',
     points: [
       'Take orders for any table',
       'Get told when a table calls or food is ready',
-      'Mark orders served',
+      'Mark dishes served',
     ],
-    mockup: (
-      <Panel title="My tables">
-        <div className="grid grid-cols-3 gap-2">
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div
-              key={n}
-              className={cn(
-                'rounded-xl p-3 text-center font-semibold ring-1',
-                n === 5
-                  ? 'bg-green-50 text-green-800 ring-green-200'
-                  : n === 3
-                    ? 'bg-brand-50 text-brand-800 ring-brand-200'
-                    : 'text-ink ring-line',
-              )}
-            >
-              T{n}
-              <p className="mt-1 text-[11px] font-medium">
-                {n === 5 ? 'Ready' : n === 3 ? 'Calling' : ' '}
-              </p>
-            </div>
-          ))}
-        </div>
-      </Panel>
-    ),
+    image: waiter,
+    alt: 'A waiter carrying a plate of grilled fish to a table',
   },
   {
-    id: 'chef',
     label: 'Chef',
+    lead: 'Every ticket, clear and in order.',
     points: [
       'See every new dish on the kitchen screen',
       'Mark each dish preparing or ready',
       'Mark a dish sold out in one tap',
     ],
-    mockup: (
-      <Panel title="Kitchen display">
-        <div className="grid grid-cols-2 gap-3">
-          {[
-            ['Table 2', ['Paneer Tikka', 'Veg Biryani'], 'New'],
-            ['Table 9', ['Masala Dosa ×2'], 'Preparing'],
-          ].map(([t, items, s]) => (
-            <div key={t as string} className="rounded-xl p-3 ring-1 ring-line">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-ink">{t as string}</span>
-                <span className={pill(s === 'New' ? 'brand' : 'amber')}>{s as string}</span>
-              </div>
-              <ul className="mt-2 space-y-1 text-slate-700">
-                {(items as string[]).map((i) => (
-                  <li key={i}>{i}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </Panel>
-    ),
+    image: chef,
+    alt: 'A chef cooking over a flaming wok in a restaurant kitchen',
   },
 ];
 
+/**
+ * One card per role. On wide screens the cards stick and stack as you scroll; LandingMotion shrinks and
+ * dims the ones underneath ([data-stack-card]). Without JS they are simply a list.
+ */
 export function Roles() {
   return (
-    <section aria-labelledby="roles-title" className="py-20 sm:py-28">
-      <Reveal className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <section aria-labelledby="roles-title" className="relative py-24 sm:py-32">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           id="roles-title"
-          title="A dashboard for each person on your team"
-          lead="Everyone logs in with their own account and sees only the tools for their job."
+          title="A screen for everyone who keeps the tables happy"
+          lead="Each person signs in with their own login and sees exactly what their job needs."
         />
-        <div data-reveal className="mt-10">
-          <Tabs
-            label="Roles"
-            items={roles.map((r) => ({
-              id: r.id,
-              label: r.label,
-              content: (
-                <div className="grid items-start gap-8 pt-4 md:grid-cols-[1fr_1.2fr]">
-                  <ul className="space-y-3">
+        <ol className="mt-14 space-y-6 md:space-y-10">
+          {roles.map((r, i) => (
+            <li
+              key={r.label}
+              data-stack-card
+              className="md:sticky"
+              style={{ top: `calc(6rem + ${i * 1.25}rem)` }}
+            >
+              <article className="grid overflow-hidden rounded-[2rem] border border-line bg-surface shadow-[0_-20px_60px_-40px_rgb(0_0_0/0.35)] md:grid-cols-[1fr_1.1fr]">
+                <div className="relative aspect-[16/10] md:aspect-auto md:min-h-[22rem]">
+                  <Image
+                    src={r.image}
+                    alt={r.alt}
+                    fill
+                    sizes="(min-width: 768px) 32rem, 100vw"
+                    className="object-cover"
+                  />
+                </div>
+                <div className="flex flex-col justify-center p-7 sm:p-10">
+                  <p className="font-semibold text-brand-700 dark:text-brand-400">{r.label}</p>
+                  <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+                    {r.lead}
+                  </h3>
+                  <ul className="mt-6 space-y-3">
                     {r.points.map((p) => (
-                      <li key={p} className="flex gap-3 text-slate-700">
-                        <Check className="mt-0.5 size-5 shrink-0 text-brand-700" aria-hidden />
+                      <li key={p} className="flex gap-3 text-ink/85">
+                        <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-500 text-brand-950">
+                          <Check className="size-3.5" strokeWidth={3} aria-hidden />
+                        </span>
                         {p}
                       </li>
                     ))}
                   </ul>
-                  <div aria-hidden>{r.mockup}</div>
                 </div>
-              ),
-            }))}
-          />
-        </div>
-      </Reveal>
+              </article>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }

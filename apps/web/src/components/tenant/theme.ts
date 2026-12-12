@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
-import { contrastRatio, MIN_TEXT_CONTRAST, readableTextOn } from '@renza/shared/color';
-import type { TenantTheme } from '@renza/shared';
+import { contrastRatio, MIN_TEXT_CONTRAST, readableTextOn } from '@scanzaa/shared/color';
+import type { TenantTheme } from '@scanzaa/shared';
 import { FONT_STACK } from './fonts';
 
 const RADIUS: Record<TenantTheme['button']['radius'], string> = {
@@ -25,7 +25,7 @@ const readable = (preferred: string, fallback: string, bg: string) =>
   contrastRatio(preferred, bg) >= MIN_TEXT_CONTRAST ? preferred : fallback;
 
 /**
- * Theme → CSS variables (`--t-*`) and data attributes for a tenant root (RENZA.md Rule 20: tenant pages use only
+ * Theme → CSS variables (`--t-*`) and data attributes for a tenant root (SCANZAA.md Rule 20: tenant pages use only
  * these tokens). Derived colours keep text readable: e.g. outline buttons use the primary colour for their label
  * only when it passes 4.5:1 on the page background.
  */

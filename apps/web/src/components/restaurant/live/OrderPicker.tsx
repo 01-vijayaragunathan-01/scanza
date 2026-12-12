@@ -12,7 +12,7 @@ import {
   type MenuCategoryDto,
   type OrderDto,
   type TableDto,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { VegMark } from '@/components/tenant/MenuParts';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';

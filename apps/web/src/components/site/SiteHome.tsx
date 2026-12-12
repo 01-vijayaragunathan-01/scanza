@@ -6,7 +6,7 @@ import {
   type SiteContent,
   type SiteSection,
   type TenantTheme,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { TenantHero } from '@/components/tenant/TenantHero';
 import { AboutSection } from './sections/AboutSection';
 import { DetailsSection } from './sections/DetailsSection';

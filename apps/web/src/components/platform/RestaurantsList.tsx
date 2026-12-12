@@ -17,7 +17,7 @@ import {
   Search,
   Store,
 } from 'lucide-react';
-import { can, Permission, type RestaurantStatus, type RestaurantSummaryDto } from '@renza/shared';
+import { can, Permission, type RestaurantStatus, type RestaurantSummaryDto } from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -40,10 +40,10 @@ import { orderingModeLabel, restaurantStatusMeta } from './labels';
 
 const PAGE_SIZE = 12;
 const restaurantsKey = ['restaurants'] as const;
-const VIEW_KEY = 'renza:restaurants-view';
+const VIEW_KEY = 'scanzaa:restaurants-view';
 type View = 'cards' | 'table';
 
-/** /dashboard/restaurants — every website (sales execs: the ones from their leads). RENZA.md Prompt 15. */
+/** /dashboard/restaurants — every website (sales execs: the ones from their leads). SCANZAA.md Prompt 15. */
 export function RestaurantsList() {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -260,7 +260,7 @@ export function RestaurantsList() {
           description={
             role === 'SALES_EXECUTIVE'
               ? 'Websites created from your leads.'
-              : 'Every restaurant website on Renza.'
+              : 'Every restaurant website on Scanzaa.'
           }
         />
         {canCreate && (

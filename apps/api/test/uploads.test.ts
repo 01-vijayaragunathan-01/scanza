@@ -1,4 +1,4 @@
-import type { PlatformRole } from '@renza/shared';
+import type { PlatformRole } from '@scanzaa/shared';
 import { existsSync } from 'node:fs';
 import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';

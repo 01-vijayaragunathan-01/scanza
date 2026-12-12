@@ -1,7 +1,7 @@
 import type { Response } from 'express';
 import type { ErrorCode } from './AppError';
 
-/** Unified response shape (RENZA.md Rule 12). */
+/** Unified response shape (SCANZAA.md Rule 12). */
 export type ApiSuccess<T> = { success: true; data: T; meta?: Record<string, unknown> };
 export type ApiFailure = {
   success: false;

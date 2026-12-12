@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { changePasswordSchema, type ChangePasswordInput } from '@renza/shared';
+import { changePasswordSchema, type ChangePasswordInput } from '@scanzaa/shared';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import { Button } from '@/components/ui/Button';
 import { ApiError, apiPost } from '@/lib/api';

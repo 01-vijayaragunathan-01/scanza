@@ -1,5 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto';
-import type { PlatformRole } from '@renza/shared';
+import type { PlatformRole } from '@scanzaa/shared';
 import jwt from 'jsonwebtoken';
 import {
   ACCESS_TOKEN_TTL_SECONDS,

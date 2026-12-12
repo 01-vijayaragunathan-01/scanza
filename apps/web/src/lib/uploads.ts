@@ -1,4 +1,4 @@
-import type { UploadedImageDto } from '@renza/shared';
+import type { UploadedImageDto } from '@scanzaa/shared';
 import { apiPost } from './api';
 
 /**

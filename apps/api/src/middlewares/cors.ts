@@ -3,7 +3,7 @@ import { env, isProd } from '../config/env';
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** https://renza.in and any https://{sub}.renza.in (tenant sites, app., api.). */
+/** https://scanzaa.in and any https://{sub}.scanzaa.in (tenant sites, app., api.). */
 const rootDomainPattern = new RegExp(
   `^https://([a-z0-9-]+\\.)*${escapeRegex(env.ROOT_DOMAIN)}$`,
   'i',

@@ -29,7 +29,7 @@ export function createApp(): Express {
   app.use(requestId);
   app.use(httpLogger);
   app.use(helmet());
-  // Uploaded images: Nginx serves /uploads in production (RENZA.md Part 10); the API does it elsewhere.
+  // Uploaded images: Nginx serves /uploads in production (SCANZAA.md Part 10); the API does it elsewhere.
   // CORP cross-origin so the web app (another origin in dev) may show them.
   if (env.NODE_ENV !== 'production') {
     app.use(

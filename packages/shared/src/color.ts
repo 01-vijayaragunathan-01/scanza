@@ -1,6 +1,6 @@
 /**
  * WCAG 2.x colour contrast helpers. No zod import: browser bundles can load these alone via
- * `@renza/shared/color` without pulling in every schema. Also re-exported from the package root.
+ * `@scanzaa/shared/color` without pulling in every schema. Also re-exported from the package root.
  */
 function channel(c: number): number {
   const s = c / 255;

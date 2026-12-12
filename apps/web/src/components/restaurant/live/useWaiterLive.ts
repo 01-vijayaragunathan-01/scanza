@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import type { OrderDto } from '@renza/shared';
+import type { OrderDto } from '@scanzaa/shared';
 import { apiPatch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { toast } from '@/lib/toast';

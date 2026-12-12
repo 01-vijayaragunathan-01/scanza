@@ -10,8 +10,8 @@ import {
   PanelLeftOpen,
   UserRound,
 } from 'lucide-react';
-import type { RestaurantRole } from '@renza/shared';
-import { Logo } from '@/components/landing/Logo';
+import type { RestaurantRole } from '@scanzaa/shared';
+import { Logo } from '@/components/brand/Logo';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
@@ -32,7 +32,7 @@ export type ShellScope =
       role: RestaurantRole | null;
     };
 
-/** Roles that get the phone bottom bar (they work on their feet; RENZA.md Prompt 14). */
+/** Roles that get the phone bottom bar (they work on their feet; SCANZAA.md Prompt 14). */
 const BOTTOM_NAV_ROLES: readonly RestaurantRole[] = ['WAITER', 'CHEF'];
 
 /**
@@ -169,7 +169,7 @@ export function DashboardShell({
         >
           <Link
             href={basePath}
-            aria-label="Renza dashboard home"
+            aria-label="Scanzaa dashboard home"
             className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
             <Logo className={cn(collapsed && '[&>span]:sr-only')} />

@@ -18,7 +18,7 @@ export type ActivityInput = {
 type Db = Prisma.TransactionClient | typeof prisma;
 
 /**
- * Writes an ActivityLog row (RENZA.md Rule 7) and emits activity:new for live admin views.
+ * Writes an ActivityLog row (SCANZAA.md Rule 7) and emits activity:new for live admin views.
  * Pass `db` = the transaction client to log atomically with the change.
  */
 export async function logActivity(req: Request, input: ActivityInput, db: Db = prisma) {

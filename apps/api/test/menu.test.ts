@@ -1,4 +1,4 @@
-import type { PlatformRole } from '@renza/shared';
+import type { PlatformRole } from '@scanzaa/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';

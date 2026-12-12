@@ -1,4 +1,4 @@
-import type { DishDto, MenuCategoryDto, PublicMenuDto } from '@renza/shared';
+import type { DishDto, MenuCategoryDto, PublicMenuDto } from '@scanzaa/shared';
 import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { logActivity } from '../../lib/activity';

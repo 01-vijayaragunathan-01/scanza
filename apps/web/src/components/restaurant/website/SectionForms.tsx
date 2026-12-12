@@ -12,7 +12,7 @@ import {
   type OpeningDay,
   type SiteSection,
   type SiteSectionOf,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { HIGHLIGHT_META } from '@/components/site/sections/parts';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';

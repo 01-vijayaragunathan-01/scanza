@@ -8,7 +8,7 @@ import {
   taxFor,
   type CreatePublicOrderInput,
   type PublicOrderDto,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { TenantButton } from '@/components/tenant/TenantButton';
 import { VegMark } from '@/components/tenant/MenuParts';
 import { ApiError, apiPost } from '@/lib/api';

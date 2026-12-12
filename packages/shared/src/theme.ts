@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { siteSchema } from './site';
 
-/** Tenant theme (RENZA.md Part 8) — stored in Restaurant.theme, injected as CSS variables. */
+/** Tenant theme (SCANZAA.md Part 8) — stored in Restaurant.theme, injected as CSS variables. */
 
 const hexColor = z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Use a 6-digit hex color like #06B6D4');
 const httpUrl = z.url({ protocol: /^https?$/, error: 'Use an http(s) URL' }).max(500);

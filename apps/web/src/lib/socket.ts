@@ -7,22 +7,22 @@ import {
   type ClientToServerEvents,
   type ServerToClientEvents,
   type SocketAck,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { publicEnv } from './env';
 import { refreshSession } from './api';
 
-export type RenzaSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+export type ScanzaaSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 type JoinEvent = 'join:restaurant' | 'join:session' | 'join:menu';
 type JoinPayload<E extends JoinEvent> = Parameters<ClientToServerEvents[E]>[0];
 
-let socket: RenzaSocket | null = null;
+let socket: ScanzaaSocket | null = null;
 /** Rooms this tab wants to be in; replayed on every (re)connect, because rooms don't survive a reconnect. */
 const joins = new Map<string, { event: JoinEvent; payload: object }>();
 const AUTH_CODES = new Set(['UNAUTHORIZED', 'TOKEN_EXPIRED']);
 
 const keyOf = (event: JoinEvent, payload: object) => `${event}:${JSON.stringify(payload)}`;
 
-function emitJoin(s: RenzaSocket, event: JoinEvent, payload: object): Promise<SocketAck> {
+function emitJoin(s: ScanzaaSocket, event: JoinEvent, payload: object): Promise<SocketAck> {
   return new Promise((resolve) => {
     // The three join events share one (payload, ack) shape; the cast keeps the generic emit simple.
     (s.emit as (e: string, p: object, ack: (r: SocketAck) => void) => void)(
@@ -34,7 +34,7 @@ function emitJoin(s: RenzaSocket, event: JoinEvent, payload: object): Promise<So
 }
 
 /** Refresh the cookies, then reconnect so the handshake carries the new access token. */
-async function reauthenticate(s: RenzaSocket) {
+async function reauthenticate(s: ScanzaaSocket) {
   const ok = await refreshSession();
   if (!ok) return false;
   s.disconnect();
@@ -46,9 +46,9 @@ async function reauthenticate(s: RenzaSocket) {
  * The tab's one Socket.io connection (lazy, browser-only). Auth is the httpOnly cookie sent with the
  * handshake. Handles the server's `auth:expired` (refresh → reconnect → re-join).
  */
-export function getSocket(): RenzaSocket {
+export function getSocket(): ScanzaaSocket {
   if (socket) return socket;
-  const s: RenzaSocket = io(publicEnv.socketUrl, {
+  const s: ScanzaaSocket = io(publicEnv.socketUrl, {
     path: SOCKET_PATH,
     withCredentials: true,
     autoConnect: false,

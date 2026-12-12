@@ -1,4 +1,4 @@
-import { Permission } from '@renza/shared';
+import { Permission } from '@scanzaa/shared';
 import { Router, type Request } from 'express';
 import { ipKeyGenerator } from 'express-rate-limit';
 import { authenticate } from '../../middlewares/authenticate';
@@ -91,7 +91,7 @@ closeSessionRoutes.post(
 const tokenKey = (prefix: string) => (req: Request) =>
   `${prefix}:${String(req.params.qrToken ?? '')}`;
 
-/** Public orders: 10/min per IP and 10/min per table QR (RENZA.md Part 7). */
+/** Public orders: 10/min per IP and 10/min per table QR (SCANZAA.md Part 7). */
 const orderIpLimit = createRateLimiter({
   windowMs: 60_000,
   limit: 10,

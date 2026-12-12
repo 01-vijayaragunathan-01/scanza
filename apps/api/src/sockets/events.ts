@@ -6,11 +6,11 @@ import {
   type OrderDto,
   type OrderItemUpdatedEventDto,
   type TableCalledEventDto,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { getIo } from './instance';
 
 /**
- * Realtime emitters (RENZA.md "Realtime rooms"). Services call these after their change is committed;
+ * Realtime emitters (SCANZAA.md "Realtime rooms"). Services call these after their change is committed;
  * they do nothing until the Socket.io server is started (server.ts → initSockets).
  */
 

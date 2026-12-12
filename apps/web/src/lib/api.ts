@@ -1,5 +1,5 @@
 import axios, { AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
-import type { PaginationMeta } from '@renza/shared';
+import type { PaginationMeta } from '@scanzaa/shared';
 import { publicEnv } from './env';
 
 declare module 'axios' {
@@ -57,7 +57,7 @@ export function getErrorMessage(err: unknown): string {
   return 'Something went wrong. Please try again.';
 }
 
-/** Axios bound to the API: cookies on every request (renza_at / renza_rt are httpOnly). */
+/** Axios bound to the API: cookies on every request (scanzaa_at / scanzaa_rt are httpOnly). */
 export const api = axios.create({
   baseURL: publicEnv.apiUrl,
   withCredentials: true,

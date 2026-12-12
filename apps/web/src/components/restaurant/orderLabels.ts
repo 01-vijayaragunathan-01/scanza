@@ -1,4 +1,4 @@
-import type { OrderSource, OrderStatus } from '@renza/shared';
+import type { OrderSource, OrderStatus } from '@scanzaa/shared';
 import type { BadgeTone } from '@/components/ui/Badge';
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {

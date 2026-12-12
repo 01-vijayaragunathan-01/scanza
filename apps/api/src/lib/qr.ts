@@ -41,7 +41,7 @@ export async function qrSheetPdf(opts: {
   const doc = new PDFDocument({
     size: 'A4',
     margin: 0,
-    info: { Title: `${opts.restaurantName} — table QR codes`, Creator: 'Renza' },
+    info: { Title: `${opts.restaurantName} — table QR codes`, Creator: 'Scanzaa' },
   });
   const chunks: Buffer[] = [];
   doc.on('data', (c: Buffer) => chunks.push(c));

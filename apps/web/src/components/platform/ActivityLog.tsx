@@ -8,7 +8,7 @@ import type {
   ActivityEventDto,
   PlatformUserDto,
   RestaurantSummaryDto,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -33,7 +33,7 @@ type Filters = { actorId: string; action: string; restaurantId: string; from: st
 const noFilters: Filters = { actorId: '', action: '', restaurantId: '', from: '', to: '' };
 
 /**
- * /dashboard/activity (RENZA.md Prompt 15). Super Admins see everyone's actions live (activity:new);
+ * /dashboard/activity (SCANZAA.md Prompt 15). Super Admins see everyone's actions live (activity:new);
  * Admins see their own (the API scopes it).
  */
 export function ActivityLog() {
@@ -162,7 +162,7 @@ export function ActivityLog() {
           title="Activity log"
           description={
             isSuper
-              ? 'Every change made in Renza, newest first.'
+              ? 'Every change made in Scanzaa, newest first.'
               : 'Your own actions, newest first. Super Admins see everyone’s.'
           }
         />

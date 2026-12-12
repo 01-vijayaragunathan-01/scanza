@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useState } from 'react';
-import { contrastRatio, MIN_TEXT_CONTRAST } from '@renza/shared/color';
+import { contrastRatio, MIN_TEXT_CONTRAST } from '@scanzaa/shared/color';
 import { cn } from '@/lib/cn';
 import { Badge } from './Badge';
 

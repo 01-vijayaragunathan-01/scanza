@@ -1,4 +1,4 @@
-import type { PaginationMeta, PaginationQuery } from '@renza/shared';
+import type { PaginationMeta, PaginationQuery } from '@scanzaa/shared';
 
 /** Prisma skip/take for ?page=&limit= (limit already capped at 100 by the schema). */
 export function pageArgs({ page, limit }: PaginationQuery) {

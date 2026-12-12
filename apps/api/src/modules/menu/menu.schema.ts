@@ -9,7 +9,7 @@ export {
   reorderDishesSchema,
   updateCategorySchema,
   updateDishSchema,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 export type {
   CreateCategoryInput,
   CreateDishInput,
@@ -19,4 +19,4 @@ export type {
   ReorderDishesInput,
   UpdateCategoryInput,
   UpdateDishInput,
-} from '@renza/shared';
+} from '@scanzaa/shared';

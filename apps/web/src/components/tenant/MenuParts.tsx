@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { ShoppingBag } from 'lucide-react';
-import type { PublicMenuDishDto, TenantTheme } from '@renza/shared';
+import type { PublicMenuDishDto, TenantTheme } from '@scanzaa/shared';
 import { cn } from '@/lib/cn';
 import { TenantButton } from './TenantButton';
 import { formatPrice } from './theme';

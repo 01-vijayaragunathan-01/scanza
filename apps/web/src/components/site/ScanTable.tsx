@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2, QrCode } from 'lucide-react';
-import type { PublicTableDto } from '@renza/shared';
+import type { PublicTableDto } from '@scanzaa/shared';
 import { ApiError, apiGet } from '@/lib/api';
 import { clearTable, saveTable } from './store';
 import { TableChip } from './TableBits';

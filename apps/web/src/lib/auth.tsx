@@ -8,7 +8,7 @@ import {
   type AuthMembership,
   type LoginInput,
   type Permission,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { ApiError, apiGet, apiPost } from './api';
 import { disconnectSocket } from './socket';
 
@@ -115,7 +115,7 @@ export function useAuth(): AuthContextValue {
 }
 
 /**
- * Does the signed-in user have `permission` (RENZA.md Part 5 matrix from @renza/shared)?
+ * Does the signed-in user have `permission` (SCANZAA.md Part 5 matrix from @scanzaa/shared)?
  * With a restaurantId, the user's role in that restaurant counts as well as their platform role;
  * without one, only the platform role is checked. UI hint only: the API enforces the same matrix.
  */

@@ -2,14 +2,14 @@
 
 import { useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
-import type { StaffMemberDto, StaffStatsDto, StatsRange } from '@renza/shared';
+import type { StaffMemberDto, StaffStatsDto, StatsRange } from '@scanzaa/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { apiGet } from '@/lib/api';
 import { formatNumber, formatPrice } from '@/lib/format';
 import { RANGE_LABEL, RangePicker } from '../RangePicker';
 
-/** One card per active waiter, from GET /staff/:memberId/stats (RENZA.md Prompt 17). */
+/** One card per active waiter, from GET /staff/:memberId/stats (SCANZAA.md Prompt 17). */
 export function WaiterPerformance({
   restaurantId,
   waiters,

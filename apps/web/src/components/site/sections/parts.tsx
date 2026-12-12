@@ -14,7 +14,7 @@ import {
   Wifi,
   type LucideIcon,
 } from 'lucide-react';
-import type { SiteDecor, SiteHighlight } from '@renza/shared';
+import type { SiteDecor, SiteHighlight } from '@scanzaa/shared';
 import { cn } from '@/lib/cn';
 
 /** Section rhythm: alternate the page background and the surface colour. */

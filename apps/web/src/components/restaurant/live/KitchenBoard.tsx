@@ -9,7 +9,7 @@ import {
   type OrderItemDto,
   type OrderItemStatus,
   type OrderStatus,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { apiPatch } from '@/lib/api';

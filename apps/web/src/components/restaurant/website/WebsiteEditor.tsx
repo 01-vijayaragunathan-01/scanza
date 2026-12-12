@@ -15,7 +15,7 @@ import {
   type SiteSectionType,
   type TenantTheme,
   type ThemeUpdateResult,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { stableJson } from '@/components/restaurant-wizard/model';
 import { SortableList } from '@/components/restaurant/SortableList';
 import { SiteFooter } from '@/components/site/SiteChrome';
@@ -72,7 +72,7 @@ function describeIssue(theme: SiteTheme, path: PropertyKey[], message: string): 
 }
 
 /**
- * Website editor (owner and the Renza team): template and design, the sections of the home page (order, on/off,
+ * Website editor (owner and the Scanzaa team): template and design, the sections of the home page (order, on/off,
  * content, photos) and the header and footer, with a live preview built from the real site components.
  * Saving sends the whole theme (PATCH /restaurants/:id/theme) and, if the logo changed, the restaurant's logo.
  */

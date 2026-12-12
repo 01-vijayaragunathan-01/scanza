@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** What a table's QR code opens: {slug}.renza.in/t/{qrToken}. */
+/** What a table's QR code opens: {slug}.scanzaa.in/t/{qrToken}. */
 export default async function TenantScanPage({ params }: Props) {
   const { slug, qrToken } = await params;
   return <ScanTable slug={slug} qrToken={qrToken} />;

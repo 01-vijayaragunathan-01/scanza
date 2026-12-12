@@ -13,8 +13,8 @@ export const publicEnv = {
   socketUrl: process.env.NEXT_PUBLIC_SOCKET_URL || undefined,
   rootDomain,
   appHost,
-  /** Marketing site origin, e.g. https://renza.in */
+  /** Marketing site origin, e.g. https://scanzaa.in */
   siteUrl: `${protocol}://${rootDomain}`,
-  /** Dashboard origin, e.g. https://app.renza.in */
+  /** Dashboard origin, e.g. https://app.scanzaa.in */
   appUrl: `${protocol}://${appHost}`,
 } as const;

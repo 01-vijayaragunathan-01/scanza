@@ -1,7 +1,7 @@
-# @renza/web
+# @scanzaa/web
 
-Next.js 15 (App Router) + Tailwind v4 front end for Renza: the landing page, the platform and restaurant dashboards,
-and every restaurant's public site. Full spec: `RENZA.md` (Parts 3, 4 and 8).
+Next.js 15 (App Router) + Tailwind v4 front end for Scanzaa: the landing page, the platform and restaurant dashboards,
+and every restaurant's public site. Full spec: `SCANZAA.md` (Parts 3, 4 and 8).
 
 ## Run
 
@@ -18,11 +18,11 @@ The browser calls the API through the Next server (`NEXT_PUBLIC_API_URL=/api/v1`
 to the browser and would never see cookies set by `localhost:4000`. The API's `COOKIE_DOMAIN` must be **empty** in dev.
 Copy `.env.example` to `.env`.
 
-- `npm run typecheck -w @renza/web` · `npm run lint -w @renza/web`
-- `npm run e2e -w @renza/web` (Prompt 20): Playwright drives the whole order flow (admin creates the website → owner
+- `npm run typecheck -w @scanzaa/web` · `npm run lint -w @scanzaa/web`
+- `npm run e2e -w @scanzaa/web` (Prompt 20): Playwright drives the whole order flow (admin creates the website → owner
   adds a dish → guest orders by QR on a phone → owner accepts → chef → waiter → guest sees "Served"). Start
   `npm run dev` first. It uses the installed **Microsoft Edge** (`E2E_BROWSER_CHANNEL=chrome` for Chrome), so no
-  browser download; global setup creates throwaway `@test.renza.local` accounts and teardown deletes them with
+  browser download; global setup creates throwaway `@test.scanzaa.local` accounts and teardown deletes them with
   everything they made. Failure traces go to `e2e/.results/` (git-ignored).
 - `npm run dev` uses **Turbopack** (`next dev --turbopack`): pages compile several times faster on first visit and
   edits rebuild less. `next build` still uses webpack. The first visit to a page in dev always compiles it once;
@@ -37,7 +37,7 @@ production build serves it only with `NEXT_PUBLIC_SHOW_UI_KIT=true`).
 
 | Component | Notes |
 |---|---|
-| `Button` | The only button (Rule 18). `variant` primary/secondary/outline/ghost/danger, `size` sm/md/lg/icon, `loading`, `leftIcon`/`rightIcon`, `asChild` (e.g. wrap a `<Link>`). Hover shine from RENZA.md Part 8 (`.btn-shine` in `globals.css`). |
+| `Button` | The only button (Rule 18). `variant` primary/secondary/outline/ghost/danger, `size` sm/md/lg/icon, `loading`, `leftIcon`/`rightIcon`, `asChild` (e.g. wrap a `<Link>`). Hover shine from SCANZAA.md Part 8 (`.btn-shine` in `globals.css`). |
 | `Input`, `Textarea`, `Select` | `label`, `hint`, `error` (sets `aria-invalid` + `aria-describedby`); pass a `ref` so react-hook-form `register()` works. `Select` is a styled native select. |
 | `Switch` | `role="switch"`, controlled (`checked`, `onCheckedChange`). |
 | `Badge`, `Card` (+ `CardHeader/Body/Footer`), `Avatar`, `Skeleton`, `SkeletonText`, `EmptyState`, `Spinner` | Presentational. |
@@ -54,7 +54,7 @@ Tokens (`brand-50…950`, `surface`, `ink`, `muted`, `line`, `danger`…, `font-
 
 ## Auth & dashboard shell — `src/middleware.ts`, `src/app/(auth)`, `(platform)`, `(restaurant)`
 
-- `middleware.ts`: host routing (above), trailing-slash redirect, and the `x-renza-path` header guards use for `?next=`.
+- `middleware.ts`: host routing (above), trailing-slash redirect, and the `x-scanzaa-path` header guards use for `?next=`.
 - Guards run in layouts/pages on the server: `requireUser()` from `lib/server-session.ts` (`/auth/me` with the
   cookie; no/expired token → `/refresh`, rejected → `/login`, `mustChangePassword` → `/change-password`).
   `homePathFor(me)` (`lib/session.ts`): platform team → `/dashboard`; one restaurant → `/r/{id}`; several or none →
@@ -63,7 +63,7 @@ Tokens (`brand-50…950`, `surface`, `ink`, `muted`, `line`, `danger`…, `font-
   `canAny`); the same list drives the sidebar, the waiter/chef bottom bar, breadcrumbs and the server-side 403 in the
   `[...section]` placeholder pages. A real page added later (e.g. `r/[restaurantId]/menu/page.tsx`) replaces the
   placeholder automatically — guard it with `restaurantAccess` + `canSee` the same way.
-- `DashboardShell`: collapsible sidebar (state in the `renza_sidebar` cookie, so the first paint is right), drawer
+- `DashboardShell`: collapsible sidebar (state in the `scanzaa_sidebar` cookie, so the first paint is right), drawer
   menu below 1024 px, account `Menu` in the top bar. Wrap the shell in `<AuthProvider initialUser={me}>`.
 - Logging out: `signOut()` from `lib/auth.tsx` (calls the API, then a full reload on `/login`).
 - Import UI components on the landing page by file (`@/components/ui/Button`), not from the barrel: the barrel pulls
@@ -84,9 +84,9 @@ Pages check the permission on the server (`requirePlatformPermission` in `lib/se
 
 ## Tenant site — `src/app/sites/[slug]`, `src/components/site`
 
-`{slug}.localhost:3000` (prod `{slug}.renza.in`) is rewritten here by `middleware.ts`; `/sites/…` itself is a 404.
+`{slug}.localhost:3000` (prod `{slug}.scanzaa.in`) is rewritten here by `middleware.ts`; `/sites/…` itself is a 404.
 
-- `layout.tsx`: restaurant via `getSiteRestaurant` (`site/data.ts`, read fresh each view — see RENZA.md Part 4),
+- `layout.tsx`: restaurant via `getSiteRestaurant` (`site/data.ts`, read fresh each view — see SCANZAA.md Part 4),
   theme on `<TenantRoot>` (CSS variables, fonts, `TenantButton` style + shine), `SiteNavbar` (solid / transparent
   over a photo hero / centred; phone menu; table chip) and `SiteFooter` (columns / simple; hours, contact, social).
   Unknown slug → 404; draft → "Opening soon"; suspended → "Temporarily unavailable".
@@ -178,7 +178,7 @@ Pages check the permission on the server (`requirePlatformPermission` in `lib/se
   none; `<Reveal>` fades `[data-reveal]` children in on scroll (content already on screen is left alone).
 - SEO: page metadata in `(marketing)/page.tsx` (+ FAQ JSON-LD), `(marketing)/opengraph-image.tsx`, `app/sitemap.ts`,
   `app/robots.ts`. Origins come from `NEXT_PUBLIC_ROOT_DOMAIN` / `NEXT_PUBLIC_APP_HOST` (`publicEnv.siteUrl/appUrl`).
-- Colour maths in the browser: import from `@renza/shared/color` (the package root pulls in zod and every schema).
+- Colour maths in the browser: import from `@scanzaa/shared/color` (the package root pulls in zod and every schema).
 
 ## Client libraries — `src/lib`
 
@@ -197,7 +197,7 @@ Pages check the permission on the server (`requirePlatformPermission` in `lib/se
   (connects for screens that only use rooms the server joins at handshake, and reports the connection state).
 - `auth.tsx` — `AuthProvider` (GET `/auth/me`; signed out = `null`, no redirect), `useAuth()` (`user`, `login`,
   `logout`, `membership(restaurantId)`), `usePermission(permission, restaurantId?)` using the shared matrix from
-  `@renza/shared`. Mount `AuthProvider` in dashboard layouts only, so tenant sites never call `/auth/me`.
+  `@scanzaa/shared`. Mount `AuthProvider` in dashboard layouts only, so tenant sites never call `/auth/me`.
 - `cn.ts` (clsx + tailwind-merge), `env.ts` (public env values).
 - `format.ts` — IST date/time, relative time, `en-IN` numbers, `plural`, `istDayBound` (date input → UTC bound for API
   filters). `hooks.ts` — `useDebouncedValue` (search boxes).

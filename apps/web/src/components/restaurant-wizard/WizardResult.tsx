@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, ExternalLink, LayoutDashboard, QrCode, Rocket } from 'lucide-react';
-import { Permission, type CreateRestaurantResult } from '@renza/shared';
+import { Permission, type CreateRestaurantResult } from '@scanzaa/shared';
 import { CopyField } from '@/components/platform/CopyField';
 import { Button } from '@/components/ui/Button';
 import { apiPatch } from '@/lib/api';
@@ -23,7 +23,7 @@ export function WizardResult({
 }) {
   const r = result.restaurant;
   const qc = useQueryClient();
-  // Publishing a draft is PATCH /status (restaurant.suspend): the Renza team, not owners.
+  // Publishing a draft is PATCH /status (restaurant.suspend): the Scanzaa team, not owners.
   const canPublish = usePermission(Permission.RESTAURANT_SUSPEND);
   const [published, setPublished] = useState(false);
   const live = r.status === 'ACTIVE' || published;
@@ -51,7 +51,7 @@ export function WizardResult({
           ? 'Guests can open the site now. Add tables to get QR codes.'
           : canPublish
             ? 'The site opens to guests once you publish it. Until then its address shows “Opening soon”.'
-            : 'The site opens to guests once the Renza team publishes it.'}
+            : 'The site opens to guests once the Scanzaa team publishes it.'}
       </p>
 
       {uploadFailed.length > 0 && (
@@ -76,7 +76,7 @@ export function WizardResult({
           </>
         ) : (
           <p className="rounded-lg bg-surface p-3 text-sm text-slate-700">
-            {result.owner.name} already has a Renza account: they sign in with their current
+            {result.owner.name} already has a Scanzaa account: they sign in with their current
             password and now see this restaurant too.
           </p>
         )}

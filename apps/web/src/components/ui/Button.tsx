@@ -18,16 +18,19 @@ export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
 const base =
   'btn-shine inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium ' +
-  'transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ' +
+  'transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:focus-visible:outline-brand-400 ' +
   'disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 ' +
   '[&_svg]:shrink-0';
 
-/** Text on brand fills uses brand-700+ so white text meets WCAG AA (4.5:1). */
+/** Primary is the logo teal (#00d7bc) with brand-950 text (7.4:1, WCAG AA); other text on white uses brand-700+. */
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-brand-700 text-white shadow-sm hover:bg-brand-800 active:bg-brand-900',
-  secondary: 'bg-brand-50 text-brand-800 hover:bg-brand-100 active:bg-brand-200',
-  outline: 'border border-line bg-white text-ink hover:border-brand-300 hover:bg-brand-50/50',
-  ghost: 'text-ink hover:bg-surface active:bg-brand-50',
+  primary:
+    'bg-brand-500 font-semibold text-brand-950 shadow-sm shadow-brand-500/30 hover:bg-brand-400 active:bg-brand-600',
+  secondary:
+    'bg-brand-50 text-brand-800 hover:bg-brand-100 active:bg-brand-200 dark:bg-brand-950 dark:text-brand-200 dark:hover:bg-brand-900',
+  outline:
+    'border border-line bg-background text-ink hover:border-brand-300 hover:bg-brand-50/50 dark:hover:border-brand-700 dark:hover:bg-brand-950/60',
+  ghost: 'text-ink hover:bg-surface active:bg-brand-50 dark:active:bg-brand-950',
   danger: 'bg-danger text-white shadow-sm hover:bg-danger-hover',
 };
 
@@ -50,7 +53,7 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   ref?: Ref<HTMLButtonElement>;
 };
 
-/** The only button in the app (RENZA.md Rule 18): every variant carries the Part 8 hover shine. */
+/** The only button in the app (SCANZAA.md Rule 18): every variant carries the Part 8 hover shine. */
 export function Button({
   variant = 'primary',
   size = 'md',

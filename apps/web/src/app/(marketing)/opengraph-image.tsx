@@ -1,8 +1,27 @@
 import { ImageResponse } from 'next/og';
+import {
+  MARK_PATH,
+  MARK_TRANSFORM,
+  SCAN_PATH,
+  SCAN_TRANSFORM,
+  SPARKLE_PATH,
+  ZAA_PATH,
+  ZAA_TRANSFORM,
+} from '@/components/brand/logoPaths';
 
-export const alt = 'Renza: restaurant websites, QR table ordering and kitchen display';
+export const alt = 'Scanzaa: restaurant websites, QR table ordering and kitchen display';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
+
+/** The full logo as one data-URI SVG (Satori draws <img> reliably; inline SVG transforms less so). */
+const logo = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="228 302 1510 440">` +
+    `<path transform="${MARK_TRANSFORM}" d="${MARK_PATH}" fill="#fff" fill-rule="evenodd"/>` +
+    `<path d="${SPARKLE_PATH}" stroke="#00d7bc" stroke-width="9"/>` +
+    `<path transform="${SCAN_TRANSFORM}" d="${SCAN_PATH}" fill="#fff" fill-rule="evenodd"/>` +
+    `<path transform="${ZAA_TRANSFORM}" d="${ZAA_PATH}" fill="#00d7bc" fill-rule="evenodd"/>` +
+    `</svg>`,
+)}`;
 
 /** Generated at build time (static route). */
 export default function OpengraphImage() {
@@ -15,35 +34,15 @@ export default function OpengraphImage() {
         flexDirection: 'column',
         justifyContent: 'space-between',
         padding: 80,
-        background: 'linear-gradient(135deg, #ffffff 0%, #ecfeff 55%, #a5f3fc 100%)',
-        color: '#0f172a',
+        backgroundColor: '#060b0d',
+        backgroundImage:
+          'radial-gradient(circle at 85% 15%, rgba(0,215,188,0.35), transparent 45%)',
+        color: '#e9f5f3',
         fontFamily: 'sans-serif',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-        <div
-          style={{
-            width: 72,
-            height: 72,
-            borderRadius: 20,
-            background: '#0e7490',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 999,
-              border: '6px solid #ffffff',
-              display: 'flex',
-            }}
-          />
-        </div>
-        <div style={{ fontSize: 56, fontWeight: 800, letterSpacing: -2 }}>Renza</div>
-      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element -- Satori renders plain <img> only */}
+      <img src={logo} width={412} height={120} alt="" />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
         <div
           style={{
@@ -51,13 +50,13 @@ export default function OpengraphImage() {
             fontWeight: 800,
             lineHeight: 1.05,
             letterSpacing: -2,
-            maxWidth: 950,
+            maxWidth: 980,
           }}
         >
           Guests scan, order, and your kitchen sees it instantly.
         </div>
-        <div style={{ fontSize: 30, color: '#155e75' }}>
-          Restaurant websites, QR table ordering and live kitchen screens
+        <div style={{ fontSize: 30, color: '#00d7bc', letterSpacing: 6 }}>
+          SCAN · DISCOVER · DINE
         </div>
       </div>
     </div>,

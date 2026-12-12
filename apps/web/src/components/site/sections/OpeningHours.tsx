@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { WEEK_DAYS, type OpeningDay } from '@renza/shared';
+import { WEEK_DAYS, type OpeningDay } from '@scanzaa/shared';
 import { cn } from '@/lib/cn';
 import { formatDay, istNow, openStatus } from './hours';
 

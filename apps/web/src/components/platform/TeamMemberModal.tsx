@@ -10,7 +10,7 @@ import {
   nameSchema,
   phoneSchema,
   type PlatformUserDto,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
@@ -231,7 +231,7 @@ function EditForm({
             <span className="font-medium text-ink">{PLATFORM_ROLE_LABEL[member.platformRole]}</span>
             {isSelf
               ? ' (you can’t change your own role)'
-              : ' (Super Admin roles are set up by Renza)'}
+              : ' (Super Admin roles are set up by Scanzaa)'}
           </p>
         ) : (
           <Select

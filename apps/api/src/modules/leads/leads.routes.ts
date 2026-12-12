@@ -1,7 +1,8 @@
-import { Permission } from '@renza/shared';
+import { Permission } from '@scanzaa/shared';
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/authenticate';
 import { requirePermission } from '../../middlewares/guards';
+import { publicLeadLimit } from '../../middlewares/rateLimit';
 import { validate } from '../../middlewares/validate';
 import { asyncHandler } from '../../utils/asyncHandler';
 import * as ctrl from './leads.controller';
@@ -9,6 +10,7 @@ import {
   createLeadSchema,
   idParamSchema,
   listLeadsQuerySchema,
+  publicLeadSchema,
   updateLeadSchema,
 } from './leads.schema';
 
@@ -32,4 +34,14 @@ leadsRoutes.post(
   requirePermission(Permission.RESTAURANT_CREATE_DELETE),
   validate({ params: idParamSchema }),
   asyncHandler(ctrl.convert),
+);
+
+/** /public/leads — the landing page's "Get a demo" form (no sign-in; rate-limited, honeypot + timing checks). */
+export const publicLeadsRoutes: Router = Router();
+
+publicLeadsRoutes.post(
+  '/',
+  publicLeadLimit,
+  validate({ body: publicLeadSchema }),
+  asyncHandler(ctrl.createPublic),
 );

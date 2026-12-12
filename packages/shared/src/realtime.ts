@@ -2,7 +2,7 @@ import type { OrderItemStatus } from './enums';
 import type { OrderDto, PublicOrderDto } from './types';
 
 /**
- * Socket.io contract (RENZA.md "Realtime rooms", Rule 16: events are `domain:action`).
+ * Socket.io contract (SCANZAA.md "Realtime rooms", Rule 16: events are `domain:action`).
  * Server path: /socket. Shared by the API and the web client.
  */
 export const SOCKET_PATH = '/socket';

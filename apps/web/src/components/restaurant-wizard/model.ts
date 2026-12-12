@@ -11,7 +11,7 @@ import {
   THEME_PRESETS,
   type RestaurantDetailDto,
   type TenantTheme,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 
 const shape = createRestaurantSchema.shape;
 

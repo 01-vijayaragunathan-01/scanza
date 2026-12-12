@@ -8,7 +8,7 @@ import {
   type RestaurantSummaryDto,
   type SlugCheckResult,
   type ThemeUpdateResult,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import type { Prisma, RestaurantStatus } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import type { Request } from 'express';
@@ -189,7 +189,9 @@ export async function createRestaurant(
     if (existingOwner.deletedAt)
       throw AppError.conflict('The owner email belongs to a deleted user');
     if (existingOwner.platformRole) {
-      throw AppError.conflict('The owner email belongs to a Renza team account; use another email');
+      throw AppError.conflict(
+        'The owner email belongs to a Scanzaa team account; use another email',
+      );
     }
     if (!existingOwner.isActive) throw AppError.conflict('The owner account is disabled');
   }
@@ -293,7 +295,7 @@ export async function updateRestaurant(req: Request, id: string, input: UpdateRe
 
   if (input.slug !== undefined && input.slug !== before.slug) {
     if (!isPlatformAdmin(auth))
-      throw AppError.forbidden('Only the Renza team can change the web address');
+      throw AppError.forbidden('Only the Scanzaa team can change the web address');
     await assertSlugAvailable(input.slug, id);
   }
 

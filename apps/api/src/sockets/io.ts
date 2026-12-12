@@ -1,5 +1,5 @@
 import type http from 'node:http';
-import { SOCKET_PATH } from '@renza/shared';
+import { SOCKET_PATH } from '@scanzaa/shared';
 import { createAdapter } from '@socket.io/redis-adapter';
 import jwt from 'jsonwebtoken';
 import { createClient } from 'redis';
@@ -11,7 +11,7 @@ import { onShutdown } from '../lib/shutdown';
 import { verifyAccessToken } from '../lib/tokens';
 import { isAllowedOrigin } from '../middlewares/cors';
 import { registerHandlers } from './handlers';
-import { getIo, setIo, type RenzaServer } from './instance';
+import { getIo, setIo, type ScanzaaServer } from './instance';
 
 function readCookie(header: string | undefined, name: string): string | undefined {
   for (const part of (header ?? '').split(';')) {
@@ -27,8 +27,8 @@ function readCookie(header: string | undefined, name: string): string | undefine
  * Staff are identified from the access-token cookie at the handshake; customers connect anonymously and
  * may only join session/menu rooms. With REDIS_URL set, the Redis adapter fans events out across instances.
  */
-export async function initSockets(server: http.Server): Promise<RenzaServer> {
-  const io: RenzaServer = new Server(server, {
+export async function initSockets(server: http.Server): Promise<ScanzaaServer> {
+  const io: ScanzaaServer = new Server(server, {
     path: SOCKET_PATH,
     cors: {
       origin: (origin, cb) => cb(null, !origin || isAllowedOrigin(origin)),

@@ -1,5 +1,5 @@
 import { QrCode } from 'lucide-react';
-import type { OrderingMode } from '@renza/shared';
+import type { OrderingMode } from '@scanzaa/shared';
 import { cn } from '@/lib/cn';
 
 /** Browse mode (site opened without a table QR): how to order. */

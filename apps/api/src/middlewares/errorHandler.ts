@@ -9,7 +9,7 @@ type WithProps = { type?: unknown; code?: unknown; name?: unknown; meta?: unknow
 const props = (err: unknown): WithProps =>
   typeof err === 'object' && err !== null ? (err as WithProps) : {};
 
-/** Central error handler (RENZA.md Rule 13). Always answers with the unified error shape. */
+/** Central error handler (SCANZAA.md Rule 13). Always answers with the unified error shape. */
 export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   if (res.headersSent) {
     next(err);

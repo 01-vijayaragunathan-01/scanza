@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
-import type { TenantTheme } from '@renza/shared';
+import type { TenantTheme } from '@scanzaa/shared';
 import { cn } from '@/lib/cn';
 
 /**

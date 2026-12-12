@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { OrderingMode } from '@renza/shared';
+import type { OrderingMode } from '@scanzaa/shared';
 import { useTable } from './store';
 
 /** Hero button: "Order now" at a table (ordering modes), otherwise "See the menu". */

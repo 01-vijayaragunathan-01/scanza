@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
-import { slugProblem, type SlugCheckResult } from '@renza/shared';
+import { slugProblem, type SlugCheckResult } from '@scanzaa/shared';
 import { Input } from '@/components/ui/Input';
 import { apiGet } from '@/lib/api';
 import { useDebouncedValue } from '@/lib/hooks';
@@ -95,7 +95,7 @@ export function SlugField({
     ) : shown.state === 'error' ? (
       'Couldn’t check right now — we’ll check again when you save.'
     ) : (
-      'Lowercase letters, numbers and hyphens: {address}.renza.in'
+      'Lowercase letters, numbers and hyphens: {address}.scanzaa.in'
     );
 
   return (

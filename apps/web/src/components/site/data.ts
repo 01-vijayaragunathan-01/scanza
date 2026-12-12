@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { cache } from 'react';
-import type { PublicMenuDto, PublicRestaurantDto } from '@renza/shared';
+import type { PublicMenuDto, PublicRestaurantDto } from '@scanzaa/shared';
 
 /**
  * Server-side reads for the tenant site (no cookies: these are public endpoints).

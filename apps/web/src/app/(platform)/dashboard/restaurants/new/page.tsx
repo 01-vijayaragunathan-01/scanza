@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Permission } from '@renza/shared';
+import { Permission } from '@scanzaa/shared';
 import { NoAccess, PageHeader } from '@/components/dashboard/ComingSoon';
 import { RestaurantWizard } from '@/components/restaurant-wizard/RestaurantWizard';
 import { requirePlatformPermission } from '@/lib/server-session';
@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Add website' };
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
-/** Add Website wizard (RENZA.md Prompt 16). `?lead={id}` comes from "Convert to website" on the leads board. */
+/** Add Website wizard (SCANZAA.md Prompt 16). `?lead={id}` comes from "Convert to website" on the leads board. */
 export default async function NewRestaurantPage({
   searchParams,
 }: {

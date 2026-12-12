@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BellRing, ReceiptText } from 'lucide-react';
-import type { CallWaiterResult } from '@renza/shared';
+import type { CallWaiterResult } from '@scanzaa/shared';
 import { TenantButton } from '@/components/tenant/TenantButton';
 import { ApiError, apiPost } from '@/lib/api';
 import { cn } from '@/lib/cn';

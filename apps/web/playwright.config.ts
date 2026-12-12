@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /**
- * End-to-end flow (RENZA.md Prompt 20): `npm run e2e -w @renza/web` with the dev servers running (`npm run dev`).
+ * End-to-end flow (SCANZAA.md Prompt 20): `npm run e2e -w @scanzaa/web` with the dev servers running (`npm run dev`).
  * Uses the installed Microsoft Edge by default (no browser download); set E2E_BROWSER_CHANNEL=chrome for Chrome.
  * Global setup creates throwaway test-domain accounts; teardown deletes them and everything they made.
  */

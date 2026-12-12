@@ -1,6 +1,6 @@
-# @renza/api
+# @scanzaa/api
 
-Express 5 + TypeScript REST API for Renza. Spec: `RENZA.md` in the repo root (Rules 11–16).
+Express 5 + TypeScript REST API for Scanzaa. Spec: `SCANZAA.md` in the repo root (Rules 11–16).
 
 ## Run
 
@@ -20,13 +20,13 @@ npm run typecheck && npm run lint
    flag disables Prisma's statement cache (measured: 480 ms vs 109 ms per query from India to Singapore).
 3. **Connection pooling OFF** → copy. Host has no `-pooler`. Put it in `DIRECT_DATABASE_URL`
    (Prisma Migrate needs a direct session connection).
-4. Pick a region close to users. Renza uses **AWS ap-southeast-1 (Singapore)**.
+4. Pick a region close to users. Scanzaa uses **AWS ap-southeast-1 (Singapore)**.
 5. **Idle suspend**: Neon suspends an idle compute after ~5 min and drops its connections (the API logs
    `Error in PostgreSQL connection: Closed`); the next request then waits 1–2 s. `DB_KEEPALIVE_SECONDS` pings the
    database to keep it awake: 240 by default in development, off otherwise. On the free plan don't keep production
    awake 24/7 (it uses more compute hours than included); on a paid plan set it, or turn off autosuspend in Neon.
 
-### Commands (run from repo root with `-w @renza/api`, or inside apps/api)
+### Commands (run from repo root with `-w @scanzaa/api`, or inside apps/api)
 | Script | What it does |
 |---|---|
 | `npm run db:migrate` | `prisma migrate dev` — create + apply a migration in development |
@@ -36,12 +36,12 @@ npm run typecheck && npm run lint
 | `npm run db:generate` | regenerate the client (also runs on `npm install`) |
 
 Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_STAFF_PASSWORD`
-(demo users: `owner|manager|waiter|chef@demo.renza.in`).
+(demo users: `owner|manager|waiter|chef@demo.scanzaa.in`).
 
 ## Auth & RBAC (Prompt 4)
 
 - `POST /auth/login` → sets two httpOnly, SameSite=Lax cookies (Secure in production, `Domain=COOKIE_DOMAIN`):
-  `renza_at` access JWT (HS256, 15 min, path `/`) and `renza_rt` refresh token (opaque, 7 days, path `/api/v1/auth`).
+  `scanzaa_at` access JWT (HS256, 15 min, path `/`) and `scanzaa_rt` refresh token (opaque, 7 days, path `/api/v1/auth`).
   Rate limit: 5/min per IP + email. Returns the same payload as `GET /auth/me`.
 - Refresh tokens are random 32-byte values; only `HMAC-SHA256(JWT_REFRESH_SECRET, token)` is stored.
   `POST /auth/refresh` rotates: the old row gets `revokedAt`, a new row is issued.
@@ -75,7 +75,7 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
 ## Restaurants (Prompt 6)
 
 - `POST /restaurants` (SUPER_ADMIN, ADMIN) — one transaction: Restaurant + OWNER user + membership.
-  An existing restaurant-only user with the owner email is linked instead (no temp password); a Renza team,
+  An existing restaurant-only user with the owner email is linked instead (no temp password); a Scanzaa team,
   deleted or disabled account is refused (409). With `leadId`, the lead is linked and marked WON. Returns the
   restaurant, the owner, `tempPassword` (once, or null) and theme contrast `warnings`. `status`: DRAFT (default) or ACTIVE.
 - `GET /restaurants/check-slug?slug=` → `{ available, reason: invalid|reserved|taken|null, siteUrl }`.
@@ -84,7 +84,7 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
 - `GET /restaurants/:rid` — any active member or platform admin. `PATCH /:rid` (info, ordering mode, tax) and
   `PATCH /:rid/theme` — OWNER + admins; only admins may change the slug (it breaks printed QR codes).
   Theme saves always succeed and return contrast `warnings`. The theme may carry `site` (website sections,
-  RENZA.md Part 8); a body without `site` keeps the stored one.
+  SCANZAA.md Part 8); a body without `site` keeps the stored one.
 - `PATCH /:rid/status` (DRAFT/ACTIVE/SUSPENDED) — admins. `DELETE /:rid` — admins, soft (SUSPENDED + deletedAt);
   `?hard=true&confirm=<slug>` — Super Admin only, removes everything except activity logs.
 - `GET /public/restaurants/:slug` — no auth; public fields + theme; `Cache-Control: public, max-age=60, swr=300`.
@@ -172,12 +172,20 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
 - Realtime: `emitOrderCreated/Updated`, `emitOrderItemUpdated`, `emitTableCalled`, `emitDishAvailability` in
   `src/sockets/events.ts` are still empty (Prompt 11).
 
+## Landing demo requests (2026-12-12)
+
+- `POST /public/leads` (no auth, 5 per 10 min per IP) `{ restaurantName, contactName, phone, email?, city?, message?,
+  website (honeypot, must be empty), formMs }` → always `201 { received: true }`. Bots (honeypot filled, or form sent
+  in under 2.5 s) are dropped silently; the same phone within 24 h is not saved twice.
+- Assignee: `PUBLIC_LEAD_ASSIGNEE_EMAIL` (an active Sales Exec) → the Sales Exec with the fewest open leads → the
+  oldest active Super Admin → 503. Code: `src/modules/leads/publicLeads.service.ts`.
+
 ## Realtime (Prompt 11)
 
 Socket.io on the API's HTTP server, path **`/socket`**, same CORS allow-list as REST. Contract in
 `packages/shared/src/realtime.ts` (`rooms`, `ServerToClientEvents`, `ClientToServerEvents`, `SocketAck`).
 
-- **Auth**: at the handshake the `renza_at` cookie (if any) identifies the user; there is no other login. Guests
+- **Auth**: at the handshake the `scanzaa_at` cookie (if any) identifies the user; there is no other login. Guests
   (customers) connect without it. A staff socket is disconnected when its access token expires, after an
   `auth:expired` event: the client calls `POST /auth/refresh` and reconnects (the new cookie is sent on reconnect).
 - **Joining** (all with an ack `{ ok: true, rooms } | { ok: false, error: { code, message } }`, max 30 joins/socket):
@@ -199,7 +207,7 @@ Socket.io starts with HTTP long-polling and then upgrades to WebSocket; every re
 **same** Node process, or the handshake fails ("Session ID unknown").
 
 ```nginx
-upstream renza_api {
+upstream scanzaa_api {
     ip_hash;                       # sticky: one client IP → one API process
     server 127.0.0.1:4000;
     server 127.0.0.1:4001;         # second instance (PM2 fork mode, PORT=4001)
@@ -209,10 +217,10 @@ upstream renza_api {
 map $http_upgrade $connection_upgrade { default upgrade; '' close; }
 
 server {
-    server_name api.renza.in;
+    server_name api.scanzaa.in;
     # … TLS …
     location /socket/ {
-        proxy_pass http://renza_api;
+        proxy_pass http://scanzaa_api;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
@@ -222,7 +230,7 @@ server {
         proxy_read_timeout 75s;    # > Socket.io pingInterval + pingTimeout (25 s + 20 s)
     }
     location / {
-        proxy_pass http://renza_api;
+        proxy_pass http://scanzaa_api;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_set_header Host $host;
@@ -251,7 +259,7 @@ server {
 ## Tests
 
 `npm test` (vitest + supertest) runs against the database in `.env.test` if present, else `.env`.
-Tests create users with emails ending `@test.renza.local` and delete them (and their restaurants/logs) afterwards.
+Tests create users with emails ending `@test.scanzaa.local` and delete them (and their restaurants/logs) afterwards.
 Recommended: create a Neon **branch** named `test` and put its URLs in `.env.test`.
 
 - `test/routes.test.ts` (Prompt 20) reads every mounted router (`MOUNTS` in `src/routes.ts`) and fails when a route
@@ -260,7 +268,7 @@ Recommended: create a Neon **branch** named `test` and put its URLs in `.env.tes
   factories is named with `utils/named.ts` so the test can read the chain: a new factory needs the same.
 - `test/hardening.test.ts`: forged tokens, disabled accounts, the full order-status matrix, foreign ids, public order
   rules.
-- `test/e2e-accounts.ts` (`npm run e2e:accounts -w @renza/api -- create|cleanup`) makes/deletes the throwaway
+- `test/e2e-accounts.ts` (`npm run e2e:accounts -w @scanzaa/api -- create|cleanup`) makes/deletes the throwaway
   accounts for the web Playwright flow. Security overview: `/SECURITY.md`.
 
 ## Structure

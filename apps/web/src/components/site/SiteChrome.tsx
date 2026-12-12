@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
-import type { OpeningDay, SiteContent } from '@renza/shared';
+import type { OpeningDay, SiteContent } from '@scanzaa/shared';
 import { publicEnv } from '@/lib/env';
 import { cn } from '@/lib/cn';
 import { OpeningHours } from './sections/OpeningHours';
@@ -74,7 +74,7 @@ export function SiteFooter({
             className="font-medium underline-offset-2 hover:underline"
             rel="noopener"
           >
-            Renza
+            Scanzaa
           </a>
         </p>
       </div>

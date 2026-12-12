@@ -8,7 +8,7 @@ export {
   tableParamSchema,
   tableQrQuerySchema,
   updateTableSchema,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 export type {
   BulkCreateTablesInput,
   CreateTableInput,
@@ -16,4 +16,4 @@ export type {
   QrSheetQuery,
   TableQrQuery,
   UpdateTableInput,
-} from '@renza/shared';
+} from '@scanzaa/shared';

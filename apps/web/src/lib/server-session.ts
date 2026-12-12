@@ -1,17 +1,17 @@
 import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
-import { can, type AuthMe, type Permission } from '@renza/shared';
+import { can, type AuthMe, type Permission } from '@scanzaa/shared';
 import { canSee, restaurantAccess, restaurantNav } from '@/components/dashboard/nav';
 import { PATH_HEADER, withNext } from './session';
 
 /**
- * Server-side session checks for layouts and pages (RENZA.md Prompt 14: "route guards in layouts via /auth/me
+ * Server-side session checks for layouts and pages (SCANZAA.md Prompt 14: "route guards in layouts via /auth/me
  * with cookies"). Server Components only: uses next/headers.
  */
 
 const API_BASE = `${(process.env.API_INTERNAL_URL || 'http://localhost:4000').replace(/\/$/, '')}/api/v1`;
-const ACCESS_COOKIE = 'renza_at';
+const ACCESS_COOKIE = 'scanzaa_at';
 
 export type ServerSession =
   | { status: 'ok'; me: AuthMe }

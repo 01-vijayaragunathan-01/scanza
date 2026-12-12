@@ -1,7 +1,7 @@
 'use client';
 
 import { Bell, BellOff } from 'lucide-react';
-import type { OrderItemStatus } from '@renza/shared';
+import type { OrderItemStatus } from '@scanzaa/shared';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { elapsedLabel, minutesSince } from './useLiveOrders';

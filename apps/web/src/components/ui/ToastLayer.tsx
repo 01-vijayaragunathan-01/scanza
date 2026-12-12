@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 
-const LAYER_ID = 'renza-toast-layer';
+const LAYER_ID = 'scanzaa-toast-layer';
 
 /**
  * Native modals (<dialog>.showModal) live in the browser's top layer, above every z-index, so toasts

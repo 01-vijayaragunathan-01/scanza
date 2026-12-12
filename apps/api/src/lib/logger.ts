@@ -3,7 +3,7 @@ import { env, isProd } from '../config/env';
 
 export const logger = pino({
   level: env.LOG_LEVEL,
-  base: { service: 'renza-api' },
+  base: { service: 'scanzaa-api' },
   redact: {
     paths: [
       'req.headers.authorization',

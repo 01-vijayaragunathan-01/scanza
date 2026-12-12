@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, ClipboardList, Store, Target, UsersRound } from 'lucide-react';
-import { Permission, type ActivityDto, type PlatformOverviewDto } from '@renza/shared';
+import { Permission, type ActivityDto, type PlatformOverviewDto } from '@scanzaa/shared';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -19,7 +19,7 @@ import { StatCard } from './StatCard';
 export const overviewKey = ['platform', 'overview'] as const;
 const recentKey = ['platform', 'activity', 'recent'] as const;
 
-/** /dashboard — counts and recent activity for the platform team (RENZA.md Prompt 15). */
+/** /dashboard — counts and recent activity for the platform team (SCANZAA.md Prompt 15). */
 export function PlatformOverview() {
   const { user } = useAuth();
   const qc = useQueryClient();

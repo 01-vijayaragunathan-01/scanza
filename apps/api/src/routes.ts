@@ -3,7 +3,7 @@ import { activityRoutes } from './modules/activity/activity.routes';
 import { analyticsRoutes } from './modules/analytics/analytics.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { healthRoutes } from './modules/health/health.routes';
-import { leadsRoutes } from './modules/leads/leads.routes';
+import { leadsRoutes, publicLeadsRoutes } from './modules/leads/leads.routes';
 import { categoriesRoutes, dishesRoutes, publicMenuRoutes } from './modules/menu/menu.routes';
 import { overviewRoutes } from './modules/overview/overview.routes';
 import {
@@ -48,6 +48,7 @@ export const MOUNTS: readonly (readonly [path: string, router: Router])[] = [
   ['/public/tables/:qrToken', publicTableOrdersRoutes],
   ['/public/tables', publicTablesRoutes],
   ['/public/sessions', publicSessionsRoutes],
+  ['/public/leads', publicLeadsRoutes],
   ['/uploads', uploadsRoutes],
 ];
 

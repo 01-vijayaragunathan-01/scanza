@@ -8,7 +8,7 @@ import type {
   PlatformRole,
   PlatformUserDto,
   PlatformUserWithTempPassword,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useConfirm } from '@/components/ui/ConfirmDialog';
@@ -32,7 +32,7 @@ const usersKey = ['platform', 'users'] as const;
 
 type Filters = { search: string; role: '' | PlatformRole; status: '' | 'active' | 'inactive' };
 
-/** /dashboard/team — Super Admin manages Admins and Sales Executives (RENZA.md Prompt 15). */
+/** /dashboard/team — Super Admin manages Admins and Sales Executives (SCANZAA.md Prompt 15). */
 export function TeamManager() {
   const { user: me } = useAuth();
   const qc = useQueryClient();
@@ -218,7 +218,7 @@ export function TeamManager() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <PageHeader
           title="Admins & sales"
-          description="Who can sign in to the Renza platform dashboard."
+          description="Who can sign in to the Scanzaa platform dashboard."
         />
         <Button leftIcon={<Plus />} onClick={() => setEditing(null)}>
           Add member

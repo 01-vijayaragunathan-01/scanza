@@ -2,6 +2,12 @@ export {
   createLeadSchema,
   idParamSchema,
   listLeadsQuerySchema,
+  publicLeadSchema,
   updateLeadSchema,
-} from '@renza/shared';
-export type { CreateLeadInput, ListLeadsQuery, UpdateLeadInput } from '@renza/shared';
+} from '@scanzaa/shared';
+export type {
+  CreateLeadInput,
+  ListLeadsQuery,
+  PublicLeadInput,
+  UpdateLeadInput,
+} from '@scanzaa/shared';

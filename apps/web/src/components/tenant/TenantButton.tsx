@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn';
 
 /**
  * The tenant-site button: colours, radius, style (solid / outline / soft) and the hover shine all come from the
- * restaurant's theme (`.t-btn` rules in globals.css). The Renza dashboards keep using `<Button>` from ui/.
+ * restaurant's theme (`.t-btn` rules in globals.css). The Scanzaa dashboards keep using `<Button>` from ui/.
  */
 export function TenantButton({
   size = 'md',

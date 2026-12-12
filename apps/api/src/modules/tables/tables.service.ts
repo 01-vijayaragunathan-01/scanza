@@ -3,7 +3,7 @@ import {
   type BulkCreateTablesResult,
   type PublicTableDto,
   type TableDto,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { nanoid } from 'nanoid';

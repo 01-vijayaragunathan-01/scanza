@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import { ChevronDown, ImagePlus, Trash2 } from 'lucide-react';
-import { UPLOAD_IMAGE_TYPES, UPLOAD_MAX_BYTES } from '@renza/shared';
+import { UPLOAD_IMAGE_TYPES, UPLOAD_MAX_BYTES } from '@scanzaa/shared';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { getErrorMessage } from '@/lib/api';

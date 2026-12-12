@@ -1,6 +1,6 @@
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 
-/** Body text (RENZA.md Part 8). */
+/** Body text (SCANZAA.md Part 8). */
 export const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 
 /** Headings. */

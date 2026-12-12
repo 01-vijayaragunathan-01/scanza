@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import type { RestaurantDetailDto } from '@renza/shared';
+import type { RestaurantDetailDto } from '@scanzaa/shared';
 import { NoAccess, PageHeader } from '@/components/dashboard/ComingSoon';
 import { RestaurantWizard } from '@/components/restaurant-wizard/RestaurantWizard';
 import { restaurantSection, serverApi } from '@/lib/server-session';
@@ -8,8 +8,8 @@ import { restaurantSection, serverApi } from '@/lib/server-session';
 export const metadata: Metadata = { title: 'Settings' };
 
 /**
- * Restaurant settings for the owner (and the Renza team): details, ordering mode, branding and theme.
- * The same editor as /dashboard/restaurants/{id}/edit (RENZA.md Prompt 17: reuse the wizard's Theme step).
+ * Restaurant settings for the owner (and the Scanzaa team): details, ordering mode, branding and theme.
+ * The same editor as /dashboard/restaurants/{id}/edit (SCANZAA.md Prompt 17: reuse the wizard's Theme step).
  */
 export default async function SettingsPage({
   params,

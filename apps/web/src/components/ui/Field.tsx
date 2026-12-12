@@ -41,8 +41,8 @@ export function Field({ id, label, hint, error, required, className, children }:
 }
 
 export const controlBase =
-  'w-full rounded-lg border border-line bg-white px-3 text-sm text-ink placeholder:text-muted/70 ' +
-  'transition-colors focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-100 ' +
+  'w-full rounded-lg border border-line bg-background px-3 text-sm text-ink placeholder:text-muted/70 dark:border-white/15 dark:bg-surface ' +
+  'transition-colors focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-100 dark:focus:ring-brand-900 ' +
   'disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted ' +
   'aria-invalid:border-danger aria-invalid:focus:ring-red-100';
 

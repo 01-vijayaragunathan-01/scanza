@@ -3,7 +3,7 @@
 import { useId, useRef } from 'react';
 import Image from 'next/image';
 import { ImagePlus, Trash2 } from 'lucide-react';
-import { UPLOAD_IMAGE_TYPES, UPLOAD_MAX_BYTES } from '@renza/shared';
+import { UPLOAD_IMAGE_TYPES, UPLOAD_MAX_BYTES } from '@scanzaa/shared';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { toast } from '@/lib/toast';

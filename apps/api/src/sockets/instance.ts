@@ -1,4 +1,4 @@
-import type { ClientToServerEvents, ServerToClientEvents } from '@renza/shared';
+import type { ClientToServerEvents, ServerToClientEvents } from '@scanzaa/shared';
 import type { Server } from 'socket.io';
 
 /** Per-socket state set by the auth middleware and the join handlers. */
@@ -8,7 +8,7 @@ export type SocketData = {
   joins: number;
 };
 
-export type RenzaServer = Server<
+export type ScanzaaServer = Server<
   ClientToServerEvents,
   ServerToClientEvents,
   Record<string, never>,
@@ -16,9 +16,9 @@ export type RenzaServer = Server<
 >;
 
 // Kept in its own module so events.ts can emit without importing the socket handlers (no import cycle).
-let io: RenzaServer | null = null;
+let io: ScanzaaServer | null = null;
 
-export const setIo = (server: RenzaServer | null) => {
+export const setIo = (server: ScanzaaServer | null) => {
   io = server;
 };
 

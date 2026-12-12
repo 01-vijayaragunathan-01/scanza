@@ -1,4 +1,4 @@
-import { assignableRestaurantRoles, canManageStaffRole, type PlatformRole } from '@renza/shared';
+import { assignableRestaurantRoles, canManageStaffRole, type PlatformRole } from '@scanzaa/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
@@ -156,7 +156,7 @@ describe('POST /restaurants/:rid/staff', () => {
     expect(again.body.error.details).toMatchObject({ memberId: res.body.data.member.id });
   });
 
-  it('refuses Renza team emails', async () => {
+  it('refuses Scanzaa team emails', async () => {
     const team = await createTestUser({ platformRole: 'SALES_EXECUTIVE' });
     const res = await request(app)
       .post(api())

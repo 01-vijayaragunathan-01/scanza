@@ -11,7 +11,7 @@ export {
   tableItemParamSchema,
   updateOrderItemStatusSchema,
   updateOrderStatusSchema,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 export type {
   AssignWaiterInput,
   CreatePublicOrderInput,
@@ -20,4 +20,4 @@ export type {
   PublicSessionQuery,
   UpdateOrderItemStatusInput,
   UpdateOrderStatusInput,
-} from '@renza/shared';
+} from '@scanzaa/shared';

@@ -6,13 +6,16 @@ import './globals.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.siteUrl),
-  title: { default: 'Renza', template: '%s · Renza' },
+  title: { default: 'Scanzaa', template: '%s · Scanzaa' },
   description:
     'Restaurant websites, QR table ordering and live kitchen screens — from one dashboard.',
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0e7490',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#060b0d' },
+  ],
   width: 'device-width',
   initialScale: 1,
 };
@@ -21,6 +24,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html
       lang="en"
+      // The landing page sets data-theme before paint (ThemeScript), so React must not fight it.
+      suppressHydrationWarning
       className={`${inter.variable} ${jakarta.variable} scroll-smooth motion-reduce:scroll-auto`}
     >
       <body>

@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { OrderDto } from '@renza/shared';
+import type { OrderDto } from '@scanzaa/shared';
 import { Badge } from '@/components/ui/Badge';
 import { cn } from '@/lib/cn';
 import { formatPrice } from '@/lib/format';

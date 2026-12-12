@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import type { PublicMenuDishDto, SiteDecor, SiteSectionOf } from '@renza/shared';
+import type { PublicMenuDishDto, SiteDecor, SiteSectionOf } from '@scanzaa/shared';
 import { VegMark } from '@/components/tenant/MenuParts';
 import { formatPrice } from '@/components/tenant/theme';
 import { cn } from '@/lib/cn';

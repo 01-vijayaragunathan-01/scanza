@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { slugProblem } from '@renza/shared';
+import { slugProblem } from '@scanzaa/shared';
 import { publicEnv } from '@/lib/env';
 import { PATH_HEADER } from '@/lib/session';
 
 /**
- * Host routing (RENZA.md Part 4):
- *  - renza.in / www.renza.in      → marketing pages (dashboard paths redirect to app.renza.in)
- *  - app.renza.in                 → dashboards; "/" goes to /home (sends each user to their start page)
- *  - {slug}.renza.in              → rewritten to /sites/{slug}/… (tenant site)
+ * Host routing (SCANZAA.md Part 4):
+ *  - scanzaa.in / www.scanzaa.in      → marketing pages (dashboard paths redirect to app.scanzaa.in)
+ *  - app.scanzaa.in                 → dashboards; "/" goes to /home (sends each user to their start page)
+ *  - {slug}.scanzaa.in              → rewritten to /sites/{slug}/… (tenant site)
  * In dev the same rules run on localhost:3000, app.localhost:3000 and {slug}.localhost:3000.
  * Custom domains (Restaurant.customDomain) come later; unknown hosts get the marketing site for now.
  */
@@ -69,7 +69,7 @@ export function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-/** "demo" for demo.renza.in (or demo.localhost:3000); null for the root host itself or other hosts. */
+/** "demo" for demo.scanzaa.in (or demo.localhost:3000); null for the root host itself or other hosts. */
 function subdomainOf(host: string, rootHost: string): string | null {
   if (!host.endsWith(`.${rootHost}`)) return null;
   const sub = host.slice(0, -(rootHost.length + 1));

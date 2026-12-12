@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Permission } from '@renza/shared';
+import { Permission } from '@scanzaa/shared';
 import { NoAccess, PageHeader } from '@/components/dashboard/ComingSoon';
 import { TeamManager } from '@/components/platform/TeamManager';
 import { requirePlatformPermission } from '@/lib/server-session';

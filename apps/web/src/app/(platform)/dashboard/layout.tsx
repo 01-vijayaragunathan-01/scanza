@@ -9,7 +9,7 @@ import { requireUser } from '@/lib/server-session';
 import { homePathFor } from '@/lib/session';
 
 export const metadata: Metadata = {
-  title: { template: '%s · Renza dashboard', default: 'Dashboard' },
+  title: { template: '%s · Scanzaa dashboard', default: 'Dashboard' },
   robots: { index: false, follow: false },
 };
 

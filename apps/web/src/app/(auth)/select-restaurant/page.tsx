@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ChevronRight, LayoutDashboard, Store } from 'lucide-react';
-import type { RestaurantStatus } from '@renza/shared';
+import type { RestaurantStatus } from '@scanzaa/shared';
 import { AuthCard } from '@/components/auth/AuthCard';
 import { SignOutButton } from '@/components/auth/SignOutButton';
 import { Badge, type BadgeProps } from '@/components/ui/Badge';
@@ -31,7 +31,7 @@ export default async function SelectRestaurantPage() {
     return (
       <AuthCard
         title="No restaurant yet"
-        description="Your account isn’t linked to a restaurant. Ask your restaurant owner to add you as staff, or contact Renza support."
+        description="Your account isn’t linked to a restaurant. Ask your restaurant owner to add you as staff, or contact Scanzaa support."
       >
         <SignOutButton className="w-full" />
       </AuthCard>

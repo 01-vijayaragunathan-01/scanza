@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Subdomains that can never be a restaurant slug (RENZA.md Prompt 6). */
+/** Subdomains that can never be a restaurant slug (SCANZAA.md Prompt 6). */
 export const RESERVED_SLUGS = [
   'www',
   'app',
@@ -9,14 +9,14 @@ export const RESERVED_SLUGS = [
   'mail',
   'static',
   'cdn',
-  'renza',
+  'scanzaa',
 ] as const;
 
 export const SLUG_MIN = 3;
 export const SLUG_MAX = 40;
 
 /**
- * a-z, 0-9 and single hyphens between them (a slug is a DNS label: {slug}.renza.in, so it
+ * a-z, 0-9 and single hyphens between them (a slug is a DNS label: {slug}.scanzaa.in, so it
  * can't start or end with "-"). 3–40 chars.
  */
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

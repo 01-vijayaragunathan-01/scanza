@@ -7,7 +7,7 @@ import { MOUNTS } from '../src/routes';
 import { addMember, cleanupTestData, createTestRestaurant, createTestUser } from './helpers';
 
 /**
- * Route policy (RENZA.md Rules 8, 14 and Prompt 20): read every route's middleware chain from the routers and
+ * Route policy (SCANZAA.md Rules 8, 14 and Prompt 20): read every route's middleware chain from the routers and
  * check it, then call every route as a stranger and as another restaurant's owner. A new route that forgets
  * validation, sign-in, a guard or (public) a rate limit fails here.
  */
@@ -113,7 +113,7 @@ describe('route policy (static)', () => {
     expect(misordered.map(key)).toEqual([]);
   });
 
-  it('every restaurant route checks membership (or is for the Renza team only)', () => {
+  it('every restaurant route checks membership (or is for the Scanzaa team only)', () => {
     const scoped = ROUTES.filter((r) => r.path.includes('/restaurants/:rid'));
     const unchecked = scoped.filter(
       (r) => !r.chain.includes('requireRestaurantRole') && !PLATFORM_ONLY.has(key(r)),
@@ -131,7 +131,7 @@ describe('route policy (static)', () => {
   });
 });
 
-/** Restaurant routes only the Renza team may call (the permission is platform-only). */
+/** Restaurant routes only the Scanzaa team may call (the permission is platform-only). */
 const PLATFORM_ONLY = new Set(['PATCH /restaurants/:rid/status', 'DELETE /restaurants/:rid']);
 
 // ---------- behaviour ----------

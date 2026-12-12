@@ -1,4 +1,4 @@
-import { Permission, type PlatformRole } from '@renza/shared';
+import { Permission, type PlatformRole } from '@scanzaa/shared';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import jwt from 'jsonwebtoken';
@@ -18,7 +18,7 @@ import {
 import { ok } from '../src/utils/response';
 import { addMember, cleanupTestData, createTestRestaurant, createTestUser } from './helpers';
 
-// Minimal app wiring the guards in RENZA.md Rule 14 order.
+// Minimal app wiring the guards in SCANZAA.md Rule 14 order.
 const app = express();
 app.use(cookieParser());
 app.get(

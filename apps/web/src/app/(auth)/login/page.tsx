@@ -21,8 +21,8 @@ export default async function LoginPage({
 
   return (
     <AuthCard
-      title="Log in to Renza"
-      description="Use the email and password your restaurant or the Renza team gave you."
+      title="Log in to Scanzaa"
+      description="Use the email and password your restaurant or the Scanzaa team gave you."
     >
       <LoginForm next={next} />
     </AuthCard>

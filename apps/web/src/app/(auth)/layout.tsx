@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { Logo } from '@/components/landing/Logo';
+import { Logo } from '@/components/brand/Logo';
 import { publicEnv } from '@/lib/env';
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -19,7 +19,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       />
       <a
         href={publicEnv.siteUrl}
-        aria-label="Renza home"
+        aria-label="Scanzaa home"
         className="mb-8 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600"
       >
         <Logo />
@@ -28,8 +28,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <p className="mt-10 text-center text-xs text-slate-600">
-        © {new Date().getFullYear()} Renza. Trouble signing in? Ask your restaurant owner or Renza
-        support.
+        © {new Date().getFullYear()} Scanzaa. Trouble signing in? Ask your restaurant owner or
+        Scanzaa support.
       </p>
     </div>
   );

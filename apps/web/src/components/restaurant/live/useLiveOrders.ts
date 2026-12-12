@@ -9,7 +9,7 @@ import {
   type RestaurantDetailDto,
   type StaffOrderEventDto,
   type TableDto,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { apiGet, apiGetPage } from '@/lib/api';
 import { useSocketConnected, useSocketEvent, useSocketRoom } from '@/lib/socket';
 

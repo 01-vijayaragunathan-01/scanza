@@ -1,5 +1,5 @@
 /**
- * Display formatting. Dates are stored in UTC and always shown in IST (RENZA.md Rule 10).
+ * Display formatting. Dates are stored in UTC and always shown in IST (SCANZAA.md Rule 10).
  */
 const IST = 'Asia/Kolkata';
 

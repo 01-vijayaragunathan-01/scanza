@@ -1,10 +1,10 @@
-# RENZA — Multi-Restaurant Website & Ordering Platform
+# SCANZAA — Multi-Restaurant Website & Ordering Platform
 
 > One backend. One main frontend. Unlimited restaurant websites created from a dashboard,
 > each with its own theme, menu, staff, tables, QR codes and live ordering.
 
 This file is the **single source of truth** for the project. Every AI prompt in Part 9 starts with
-"Read RENZA.md first". Keep it in the repo root and update it whenever a decision changes.
+"Read SCANZAA.md first". Keep it in the repo root and update it whenever a decision changes.
 
 ---
 
@@ -26,13 +26,13 @@ This file is the **single source of truth** for the project. Every AI prompt in 
 
 ## 1. Product Overview
 
-**Renza** is a SaaS platform that lets the Renza team create and manage websites for many restaurants
+**Scanzaa** is a SaaS platform that lets the Scanzaa team create and manage websites for many restaurants
 from one place.
 
 ### Core flows
 1. **Super Admin / Admin** clicks **"Add Website"** → fills a wizard (restaurant info, slug, ordering mode,
    theme colors, buttons, fonts, logo, hero image) → a new restaurant site goes live at
-   `https://{slug}.renza.in` (custom domain optional later).
+   `https://{slug}.scanzaa.in` (custom domain optional later).
 2. The restaurant **Owner (Hotel Admin)** and **Manager** log in, add dishes, tables and staff.
 3. Each **table gets its own QR code**. Customer scans → opens the restaurant site already linked to that table
    (`/t/{tableToken}`) → browses menu → adds to cart → places order. The system knows *Table 4 ordered this*.
@@ -49,7 +49,7 @@ from one place.
 | `BOTH` | ✅ | ✅ |
 
 ### Assumptions (change here if wrong)
-- **Sales Executive** manages leads (restaurants interested in Renza), can view restaurants they onboarded and
+- **Sales Executive** manages leads (restaurants interested in Scanzaa), can view restaurants they onboarded and
   request a website; **cannot** create/delete websites (only Super Admin & Admin can).
 - **Owner (Hotel Admin Owner)** can do everything a Manager can inside their own restaurant, plus manage Managers
   and restaurant settings.
@@ -75,7 +75,7 @@ from one place.
 | Backend | **Node.js 20+ / Express 5 + TypeScript** |
 | ORM | **Prisma 6** (v7 drops `url`/`directUrl` in the datasource used below) |
 | Database | **Neon Postgres** (pooled URL for app, direct URL for migrations) |
-| Auth | JWT access token (15 min, `jsonwebtoken` HS256) + opaque rotating refresh token (7 days, stored as HMAC) in **httpOnly cookies** `renza_at` / `renza_rt`, bcrypt (via `bcryptjs`, pure JS — no native build) |
+| Auth | JWT access token (15 min, `jsonwebtoken` HS256) + opaque rotating refresh token (7 days, stored as HMAC) in **httpOnly cookies** `scanzaa_at` / `scanzaa_rt`, bcrypt (via `bcryptjs`, pure JS — no native build) |
 | Realtime | Socket.io + `@socket.io/redis-adapter` (needed once >1 backend instance) |
 | Cache / pub-sub | Redis (self-hosted on the VPS) |
 | Validation | zod (shared schemas) |
@@ -92,7 +92,7 @@ from one place.
 
 ### General
 1. **TypeScript strict everywhere.** No `any` unless commented with a reason.
-2. Read `RENZA.md` before every task. If a task conflicts with it, stop and ask.
+2. Read `SCANZAA.md` before every task. If a task conflicts with it, stop and ask.
 3. **One prompt = one feature.** Don't touch unrelated files. Don't rewrite working code "for cleanliness".
 4. After each prompt: code compiles (`tsc --noEmit`), lint passes, app starts, and you list files changed.
 5. Never hardcode secrets. All config via `.env` (see Part 11). Commit `.env.example` only.
@@ -115,7 +115,7 @@ from one place.
 17. Server Components by default; `"use client"` only where needed (forms, GSAP, sockets, cart).
 18. All buttons use the shared `<Button>` component (has the hover shine). No raw styled `<button>`.
 19. All notifications via the shared `toast` helpers (success / error / loading / promise).
-20. Platform UI = Renza theme (cyan + white). Tenant sites = **only** that restaurant's theme tokens (CSS variables).
+20. Platform UI = Scanzaa theme (cyan + white). Tenant sites = **only** that restaurant's theme tokens (CSS variables).
 21. Fully responsive: test at 360px, 768px, 1024px, 1440px. Mobile-first classes.
 22. Respect `prefers-reduced-motion` — disable floating/scroll animations when set.
 23. Images through `next/image` with explicit sizes; hero images < 200 KB (WebP/AVIF).
@@ -131,8 +131,8 @@ from one place.
 
 ```
                     ┌────────────────────────────────────────┐
-  Customer phone ──▶│  *.renza.in  (Nginx, wildcard SSL)     │
-  Staff devices  ──▶│  renza.in / app.renza.in               │
+  Customer phone ──▶│  *.scanzaa.in  (Nginx, wildcard SSL)     │
+  Staff devices  ──▶│  scanzaa.in / app.scanzaa.in               │
                     └───────────────┬────────────────────────┘
                                     │ load balancing (least_conn)
               ┌─────────────────────┴───────────────────────┐
@@ -148,8 +148,8 @@ from one place.
 
 ### Repo layout (monorepo, npm workspaces)
 ```
-renza/
-├─ RENZA.md
+scanzaa/
+├─ SCANZAA.md
 ├─ package.json                # workspaces
 ├─ packages/
 │  └─ shared/                  # zod schemas, enums, permission matrix, types
@@ -162,7 +162,7 @@ renza/
 │  └─ web/                     # Next.js
 │     └─ src/
 │        ├─ app/
-│        │  ├─ (marketing)/            # landing page  renza.in
+│        │  ├─ (marketing)/            # landing page  scanzaa.in
 │        │  ├─ (auth)/login
 │        │  ├─ (platform)/dashboard/…  # super admin / admin / sales
 │        │  ├─ (restaurant)/r/[restaurantId]/…   # owner / manager / waiter / chef
@@ -176,9 +176,9 @@ renza/
 ### Multi-tenancy (how "Add Website" creates a site)
 - A "website" = a `Restaurant` row + its `Theme` JSON. **No new deployment is created.**
 - `middleware.ts` reads the `Host` header:
-  - `renza.in` / `www` → marketing
-  - `app.renza.in` → dashboards
-  - `{slug}.renza.in` → rewrite to `/sites/{slug}/…` (folder `app/sites/[slug]`: Next.js treats `_`-folders as
+  - `scanzaa.in` / `www` → marketing
+  - `app.scanzaa.in` → dashboards
+  - `{slug}.scanzaa.in` → rewrite to `/sites/{slug}/…` (folder `app/sites/[slug]`: Next.js treats `_`-folders as
     private, so `_sites` can't be a route — decided 2026-12-11; opening `/sites/…` directly is a 404)
   - (later) custom domain → lookup `Restaurant.customDomain`
 - Tenant layout fetches `GET /public/restaurants/:slug` and injects theme tokens as CSS variables + fonts on
@@ -192,13 +192,13 @@ renza/
   Browsers treat each `*.localhost` host as its own site, so cookies set by `localhost:4000` never reach
   `app.localhost`. In dev the browser therefore calls the API **through the Next server** (`NEXT_PUBLIC_API_URL=/api/v1`;
   `next.config.ts` proxies `/api/v1`, `/socket` and `/uploads` to `API_INTERNAL_URL`) and the API's cookies are
-  host-only (`COOKIE_DOMAIN` empty). Production calls `https://api.renza.in` directly with `COOKIE_DOMAIN=.renza.in`.
+  host-only (`COOKIE_DOMAIN` empty). Production calls `https://api.scanzaa.in` directly with `COOKIE_DOMAIN=.scanzaa.in`.
 - Auth (Prompt 14): layouts check the session server-side (`lib/server-session.ts` → `GET /auth/me` with the
-  `renza_at` cookie). The refresh cookie is scoped to `/api/v1/auth`, so a missing/expired access token sends the
+  `scanzaa_at` cookie). The refresh cookie is scoped to `/api/v1/auth`, so a missing/expired access token sends the
   browser to `/refresh`, which calls `/auth/refresh` and continues (or goes to `/login`).
 
 ### QR codes ("dynamic QR")
-- Each `Table` has a random `qrToken` (nanoid 12). QR encodes `https://{slug}.renza.in/t/{qrToken}`.
+- Each `Table` has a random `qrToken` (nanoid 12). QR encodes `https://{slug}.scanzaa.in/t/{qrToken}`.
 - QR image never changes even if the menu/theme/domain-routing changes → it is *dynamic* in content.
 - Manager can **regenerate** a token (old QR stops working) and **disable** a table.
 - Scanning creates/joins an open `TableSession`; all orders in that session are grouped into one bill.
@@ -493,7 +493,7 @@ model Lead {
 | Menu | `GET/POST /restaurants/:rid/categories`, `PATCH/DELETE …/:id`, `PATCH …/reorder`; same for `/dishes`, plus `PATCH /dishes/:id/availability` |
 | Tables | `GET/POST /restaurants/:rid/tables`, `POST …/bulk`, `PATCH/DELETE …/:id`, `POST …/:id/regenerate-qr`, `GET …/:id/qr.png`, `GET …/:id/qr.svg`, `GET /restaurants/:rid/tables/qr-sheet.pdf?ids=` |
 | Orders (staff) | `GET /restaurants/:rid/orders?status=&source=&waiterId=&tableId=&sessionId=&date=&from=&to=&active=&sort=`, `GET …/orders/:id`, `POST /restaurants/:rid/orders` (waiter), `PATCH …/orders/:id/status`, `PATCH …/order-items/:id/status`, `PATCH …/orders/:id/waiter` (reassign; `{ waiterId \| null }`), `POST …/tables/:id/close-session` |
-| Public (no auth) | `GET /public/restaurants/:slug`, `GET /public/restaurants/:slug/menu`, `GET /public/tables/:qrToken`, `POST /public/tables/:qrToken/orders`, `GET /public/sessions/:id/orders?qrToken=`, `POST /public/tables/:qrToken/call-waiter` |
+| Public (no auth) | `POST /public/leads` (landing demo form, see Part 8), `GET /public/restaurants/:slug`, `GET /public/restaurants/:slug/menu`, `GET /public/tables/:qrToken`, `POST /public/tables/:qrToken/orders`, `GET /public/sessions/:id/orders?qrToken=`, `POST /public/tables/:qrToken/call-waiter` |
 | Uploads | `POST /uploads/image?restaurantId=` (multipart field `file`; OWNER, MANAGER, admins; max 2 MB, jpg/png/webp → webp, max 1200 px) |
 | Analytics | `GET /restaurants/:rid/analytics/summary?range=today|7d|30d` |
 
@@ -504,26 +504,30 @@ or `orderingMode = WAITER_ONLY`. Prices are always recalculated server-side.
 
 ## 8. UI / Design System
 
-### Renza platform theme (landing + dashboards)
-| Token | Value |
-|---|---|
-| `--brand-50` | `#ECFEFF` |
-| `--brand-100` | `#CFFAFE` |
-| `--brand-300` | `#67E8F9` |
-| `--brand-500` (primary) | `#06B6D4` |
-| `--brand-600` | `#0891B2` |
-| `--brand-700` | `#0E7490` |
-| background | `#FFFFFF` |
-| surface | `#F8FAFC` |
-| text | `#0F172A` (slate-900), muted `#64748B` |
-| radius | `rounded-xl` cards, `rounded-full` pills |
-| font | Plus Jakarta Sans (headings) + Inter (body) via `next/font` |
+### Scanzaa platform theme (landing + dashboards)
+**Rebrand 2026-12-12:** the product is **Scanzaa** (domain `scanzaa.in`, packages `@scanzaa/*`, spec file
+SCANZAA.md); everything named Renza was renamed. Brand colour **#00D7BC** on white, with a dark mode.
+
+| Token | Light | Dark |
+|---|---|---|
+| `--brand-50 … 950` | `#e8fffb` … **`#00d7bc` (500)** … `#00806f` (700) … `#003530` (950) | same scale |
+| background | `#ffffff` | `#060b0d` |
+| surface | `#f6faf9` | `#0d1619` |
+| ink (text) / muted | `#071a1c` / `#5b6b70` | `#e9f5f3` / `#94a7ab` |
+| line | `#e1ebea` | `#1c2a2e` |
+| radius | `rounded-xl` cards, `rounded-full` pills | |
+| font | Plus Jakarta Sans (headings) + Inter (body) via `next/font` | |
+
+**Logo:** `apps/web/src/components/brand/Logo.tsx` (`<Logo size onDark>`, `<LogoMark>`), SVG paths traced from the
+supplied logo into `brand/logoPaths.ts` (use `fill-rule="evenodd"`). Favicon, apple icon and OG image use the mark on
+`#060b0d`. **Dark mode:** `data-theme="dark"` on `<html>` re-points the tokens (`@custom-variant dark`); the marketing
+layout sets it before paint from `localStorage['scanzaa-theme']` (default: system), toggled by
+`components/landing/ThemeToggle.tsx`. Dashboards stay light for now.
 
 Implementation (Prompt 12): the tokens live in `apps/web/src/app/globals.css` (`@theme static`, Tailwind v4) as
 `brand-50…950`, `background`, `surface`, `ink`, `muted`, `line`, `success`, `warning`, `danger`, `font-sans` (Inter),
-`font-heading` (Plus Jakarta Sans). **Contrast rule:** white text on brand-500 (2.4:1) or brand-600 (3.7:1) fails
-WCAG AA, so filled buttons and text links use **brand-700** (5.4:1; hover brand-800); brand-500/600 are for accents,
-borders, icons, focus rings and large display text only. Shared components are in `apps/web/src/components/ui`
+`font-heading` (Plus Jakarta Sans). **Contrast rule:** the primary button is brand-500 with **brand-950 text**
+(7.4:1); text links on white use **brand-700** (4.9:1), on dark brand-400/500; white text never sits on brand-500. Shared components are in `apps/web/src/components/ui`
 (import from `@/components/ui`); modals/drawers/confirm use the native `<dialog>`; toasts render in a top-layer
 popover so they stay above open modals. Showcase: `/ui-kit` (dev only).
 
@@ -540,32 +544,38 @@ popover so they stay above open modals. Showcase: `/ui-kit` (dev only).
 ```
 `<Button variant="primary|secondary|outline|ghost|danger" size="sm|md|lg" loading>` wraps this.
 
-### Landing page (renza.in) — minimum 6 sections + navbar + footer
-1. **Navbar** — logo, links (Features, How it works, Pricing, FAQ), "Login" + "Get a Demo" (shine). Sticky,
-   blurred white background on scroll, mobile hamburger drawer with GSAP slide.
-2. **Hero** — headline + subtext + 2 CTAs; **floating food/restaurant images** (plates, coffee cup, phone with QR,
-   chef hat, bowl) drifting with GSAP (`yoyo` float + slight rotate, mouse parallax on desktop); soft cyan blobs.
-3. **Features** — 6 cards: Website builder, QR table ordering, Waiter app, Kitchen display, Live analytics,
-   Multi-role access. Stagger reveal with ScrollTrigger.
-4. **How it works** — 4 steps: Create website → Add menu → Print QR → Receive orders. Animated connecting line.
-5. **Ordering modes** — interactive toggle (Customer / Waiter / Both) with phone mockup switching.
-6. **Roles & dashboards** — tabs: Owner, Manager, Waiter, Chef with screenshot/mockup per tab.
-7. **Theme customization showcase** — color swatches that recolor a sample restaurant card live.
-8. **Pricing** — 3 plan cards (Starter / Growth / Pro) — placeholder prices clearly editable in one config file.
-9. **FAQ** — accordion.
-10. **CTA band** — cyan gradient, "Launch your restaurant's site today".
-11. **Footer** — logo, links, contact, socials, © Renza.
+### Landing page (scanzaa.in) — redesigned 2026-12-12
+Clean and modern, brand #00D7BC on white with a dark mode, real photos (Unsplash licence, credited in
+`apps/web/public/landing/CREDITS.md`, lazy-loaded via `next/image`), GSAP scroll animation. No eyebrow labels, badge
+pills or decorative divider lines; no invented testimonials or stats.
 
-> Use only real testimonials and real stats. If you don't have them yet, leave those sections out rather than
-> inventing customer quotes or numbers.
+1. **Navbar** (`landing/Navbar.tsx`) — logo; **signed out:** only Log in, light/dark toggle and "Get a demo" (no links
+   to page sections). **Signed in:** the pages the user's roles can open, from the same RBAC list as the dashboard
+   sidebar (`components/dashboard/nav.ts` → `landing/useLandingUser.ts`), e.g. Super Admin: Overview, Restaurants,
+   Leads, Admins & sales, Activity log; Admin: no Admins & sales; Sales Exec: Overview, Restaurants, Leads; Owner /
+   Manager / Waiter / Chef: their restaurant pages. First 4 inline, the rest under "More"; account menu with
+   Dashboard, Account, Log out. Needs `COOKIE_DOMAIN=.scanzaa.in` in production so the landing host sees the session
+   (in dev, browsers reject `.localhost` cookies, so the landing always shows the signed-out navbar).
+2. **Hero** — headline in the centre ("Scan. Discover. Dine." rises word by word), square 1:1 food photo cards
+   floating on the left and right (xl+, scroll parallax); below xl they drift past in a strip under the text.
+3. **Marquee** and **Statement** (words light up one by one with scroll).
+4. **How it works** (`landing/Journey.tsx`, `#how-it-works`) — an S-shaped path that starts inside card 1, passes
+   cards 2 and 3 and ends inside card 4 (Scan → Discover → Dine → Pay). The path draws with scroll; when it reaches
+   a card, the card flips from its photo to the step text and glows. Phones/tablets: a vertical rail, cards flip as
+   they reach the middle of the screen. Without JS or with reduced motion the cards show the text side.
+5. **Features** (bento cards with tilt), **Roles** (stacking cards), **Ordering modes**.
+6. **Team** (`landing/Team.tsx`) — round photos in a row; on desktop the section pins and the row scrolls sideways.
+   Members come from `apps/web/src/config/team.ts` (currently **placeholders**: replace before launch).
+7. **FAQ**, **Demo** (`#demo`), **Footer** (dark, logo, CTA, giant wordmark fill). **Pricing removed** (2026-12-12).
 
-Implementation (Prompt 13): sections are `apps/web/src/components/landing/*`; editable content lives in
-`apps/web/src/config/site.ts` (contact email, WhatsApp, phone, socials — empty values are hidden) and
-`apps/web/src/config/pricing.ts` (plans and prices). "Get a demo" opens a pre-filled email to `site.contactEmail`
-(there is no public demo-request endpoint). Hero art is hand-made inline SVG (dosa plate, filter coffee, chai,
-biryani, samosas, chef hat, QR phone) — no photos to license. Mockups use fictional sample restaurants
-("Spice Garden", "The Lagoon Café"), never real customers. Browser code that only needs colour maths imports
-`@renza/shared/color` (zod-free entry) instead of the package root.
+**Demo form → Lead:** `POST /api/v1/public/leads` (no auth) with `publicLeadSchema` (shared). Spam protection: 5 per
+10 min per IP, honeypot field `website`, submissions faster than 2.5 s dropped silently, same phone within 24 h
+de-duplicated; always answers `201 { received: true }`. Assigned to `PUBLIC_LEAD_ASSIGNEE_EMAIL` (active Sales Exec)
+→ else the Sales Exec with the fewest open leads → else the oldest active Super Admin (503 if none). No ActivityLog
+row (no actor, like guest QR orders). Toasts via react-hot-toast (`lib/toast.ts`).
+
+All motion runs inside `gsap.matchMedia('(prefers-reduced-motion: no-preference)')`; GSAP (with SplitText and
+MotionPathPlugin, `loadGsapExtras()`) loads when the browser is idle.
 
 ### Tenant theme shape (`Restaurant.theme` JSON)
 ```ts
@@ -583,7 +593,7 @@ type TenantTheme = {
 ```
 
 **Website sections (`theme.site`, decided 2026-12-11).** The public home page is built from sections the owner
-(and the Renza team: `RESTAURANT_THEME_EDIT`) edits at `/r/{id}/website`. No Prisma change: it lives in the theme
+(and the Scanzaa team: `RESTAURANT_THEME_EDIT`) edits at `/r/{id}/website`. No Prisma change: it lives in the theme
 JSON, validated by `siteSchema` (`packages/shared/src/site.ts`).
 ```ts
 type SiteContent = {
@@ -600,7 +610,7 @@ type SiteContent = {
 // about    (image-left|image-right|centered): body, imageUrl, signatureName, signatureRole
 // gallery  (grid|masonry|carousel): images [{ url, alt }] ≤ 24
 // reviews  (cards|carousel|quote): items [{ name, text, rating 1–5, source }] ≤ 12 — entered by the restaurant,
-//          never invented by Renza
+//          never invented by Scanzaa
 // visit    (split|stacked): hours (7 days, Monday first, close < open = past midnight), showMap, mapQuery,
 //          email, whatsapp — address and phone come from the restaurant
 ```
@@ -620,7 +630,7 @@ Slugs: `a-z0-9` with single hyphens, not at the start/end (DNS label), 3–40 ch
 ## 9. Step-by-Step Build Prompts
 
 Run these **in order, one per session/message**. After each one: run the app, test, commit, then go to the next.
-Paste the prompt exactly; every prompt assumes `RENZA.md` is in the repo root.
+Paste the prompt exactly; every prompt assumes `SCANZAA.md` is in the repo root.
 
 ---
 
@@ -628,7 +638,7 @@ Paste the prompt exactly; every prompt assumes `RENZA.md` is in the repo root.
 
 **Prompt 1 — Monorepo setup**
 ```
-Read RENZA.md fully. Set up the monorepo exactly as in "Repo layout":
+Read SCANZAA.md fully. Set up the monorepo exactly as in "Repo layout":
 npm workspaces with packages/shared, apps/api, apps/web.
 - Root: package.json (workspaces), .gitignore, .editorconfig, .prettierrc, eslint config, tsconfig.base.json (strict).
 - packages/shared: TypeScript lib exporting enums (PlatformRole, RestaurantRole, OrderingMode, OrderStatus, …)
@@ -642,7 +652,7 @@ Do not build any features yet. At the end list every file created and the comman
 
 **Prompt 2 — Backend core**
 ```
-Read RENZA.md (Rules 11-16). In apps/api build the core infrastructure only:
+Read SCANZAA.md (Rules 11-16). In apps/api build the core infrastructure only:
 - src/config/env.ts: zod-validated env loader (fail fast on missing vars).
 - src/lib/logger.ts (pino), src/lib/prisma.ts (singleton PrismaClient).
 - Middlewares: helmet, cors (allow-list from env + regex for *.ROOT_DOMAIN), cookie-parser, express.json limit 1mb,
@@ -656,7 +666,7 @@ Write a short README in apps/api explaining the structure.
 
 **Prompt 3 — Database schema on Neon**
 ```
-Read RENZA.md Part 6. In apps/api:
+Read SCANZAA.md Part 6. In apps/api:
 - Install prisma + @prisma/client. Create prisma/schema.prisma exactly from Part 6 (you may add indexes, not remove fields).
 - Configure DATABASE_URL (Neon pooled, with ?sslmode=require&connection_limit=5 — no pgbouncer=true, see Part 10) and DIRECT_DATABASE_URL.
 - Create the first migration.
@@ -673,7 +683,7 @@ Explain how to get both Neon connection strings from the Neon console.
 
 **Prompt 4 — Auth & RBAC**
 ```
-Read RENZA.md Parts 3 and 5. Build modules/auth and the guard middlewares:
+Read SCANZAA.md Parts 3 and 5. Build modules/auth and the guard middlewares:
 - POST /auth/login (email+password) → sets httpOnly, Secure, SameSite=Lax cookies: access (15m) and refresh (7d),
   cookie domain = .ROOT_DOMAIN so all subdomains share it. Store hashed refresh tokens in RefreshToken; rotate on refresh;
   revoke on logout; detect reuse (revoke all user tokens).
@@ -689,7 +699,7 @@ Add tests with vitest + supertest for login, refresh rotation, and one guard.
 
 **Prompt 5 — Platform users & activity monitoring**
 ```
-Read RENZA.md. Build modules/users (platform users) and modules/activity:
+Read SCANZAA.md. Build modules/users (platform users) and modules/activity:
 - Super Admin only: CRUD for ADMIN and SALES_EXECUTIVE users (create with temp password, activate/deactivate,
   reset password, soft delete). Super Admin cannot delete themselves; there must always be ≥1 active SUPER_ADMIN.
 - GET /platform/activity with filters (actorId, action, restaurantId, date range) + pagination. Admin sees only own.
@@ -700,11 +710,11 @@ Read RENZA.md. Build modules/users (platform users) and modules/activity:
 
 **Prompt 6 — Restaurants (websites)**
 ```
-Read RENZA.md Parts 4 (Multi-tenancy) and 8 (Tenant theme). Build modules/restaurants:
+Read SCANZAA.md Parts 4 (Multi-tenancy) and 8 (Tenant theme). Build modules/restaurants:
 - POST /restaurants (SUPER_ADMIN, ADMIN): name, slug, orderingMode, contact info, theme (zod-validated TenantTheme),
   owner {name,email,phone} → in one transaction create Restaurant, the OWNER user (or link existing by email) and membership.
   Return the owner's temporary password once.
-- Slug rules: lowercase, a-z0-9-, 3-40 chars, reserved list (www, app, api, admin, mail, static, cdn, renza). GET /restaurants/check-slug.
+- Slug rules: lowercase, a-z0-9-, 3-40 chars, reserved list (www, app, api, admin, mail, static, cdn, scanzaa). GET /restaurants/check-slug.
 - GET list (search, status filter, pagination), GET one, PATCH info, PATCH /theme (OWNER allowed), PATCH /status
   (DRAFT/ACTIVE/SUSPENDED), DELETE (soft: set SUSPENDED + deletedAt; hard delete only for Super Admin with confirm flag).
 - Theme presets defined in packages/shared/themePresets.ts (6 presets from Part 8) and a contrastRatio() util.
@@ -716,7 +726,7 @@ Read RENZA.md Parts 4 (Multi-tenancy) and 8 (Tenant theme). Build modules/restau
 
 **Prompt 7 — Staff management**
 ```
-Read RENZA.md Part 5. Build modules/staff under /restaurants/:rid/staff:
+Read SCANZAA.md Part 5. Build modules/staff under /restaurants/:rid/staff:
 - List members with role filter. Create member (name, email, phone, role, temp password).
   OWNER can create MANAGER/WAITER/CHEF; MANAGER can create WAITER/CHEF only. Nobody below OWNER can edit an OWNER.
 - PATCH (role change respecting the same rules, activate/deactivate), DELETE (deactivate membership).
@@ -727,7 +737,7 @@ Read RENZA.md Part 5. Build modules/staff under /restaurants/:rid/staff:
 
 **Prompt 8 — Menu (categories & dishes) + uploads**
 ```
-Read RENZA.md. Build modules/menu and modules/uploads:
+Read SCANZAA.md. Build modules/menu and modules/uploads:
 - Categories CRUD + reorder (array of ids). Dishes CRUD with fields from schema; soft delete; reorder within category;
   PATCH /dishes/:id/availability (CHEF also allowed).
 - Permissions per matrix (OWNER, MANAGER, ADMIN, SUPER_ADMIN for CRUD).
@@ -739,7 +749,7 @@ Read RENZA.md. Build modules/menu and modules/uploads:
 
 **Prompt 9 — Tables & QR codes**
 ```
-Read RENZA.md "QR codes". Build modules/tables:
+Read SCANZAA.md "QR codes". Build modules/tables:
 - CRUD tables (label unique per restaurant, seats, isActive). Bulk create: {prefix:"T", from:1, to:20}.
 - qrToken = nanoid(12). POST /:id/regenerate-qr (invalidates old QR, logs activity).
 - GET /:id/qr.png and qr.svg using the `qrcode` package; URL = https://{slug}.{ROOT_DOMAIN}/t/{qrToken}
@@ -751,7 +761,7 @@ Read RENZA.md "QR codes". Build modules/tables:
 
 **Prompt 10 — Orders**
 ```
-Read RENZA.md "Order lifecycle" and API map. Build modules/orders:
+Read SCANZAA.md "Order lifecycle" and API map. Build modules/orders:
 - Public POST /public/tables/:qrToken/orders: items [{dishId, quantity, note}], customerName?, customerPhone?, note?.
   Reject if orderingMode = WAITER_ONLY, table inactive, restaurant not ACTIVE, any dish unavailable/deleted.
   Recalculate prices server-side, snapshot name/price, compute tax from restaurant.taxPercent, assign daily orderNumber
@@ -769,7 +779,7 @@ Leave realtime emits as calls to an events.ts module with empty functions — wi
 
 **Prompt 11 — Realtime with Socket.io**
 ```
-Read RENZA.md "Realtime rooms" and the architecture diagram. Implement src/sockets:
+Read SCANZAA.md "Realtime rooms" and the architecture diagram. Implement src/sockets:
 - Socket.io server on the same HTTP server, path /socket, CORS same as REST.
 - Auth: staff sockets authenticate from the access-token cookie (handshake); then client emits "join:restaurant" {restaurantId}
   and server checks membership → joins restaurant:{id}:staff and/or :kitchen depending on role.
@@ -786,8 +796,8 @@ Read RENZA.md "Realtime rooms" and the architecture diagram. Implement src/socke
 
 **Prompt 12 — Frontend foundation & design system**
 ```
-Read RENZA.md Parts 3 (Frontend rules) and 8. In apps/web:
-- Tailwind theme with the Renza tokens (brand-50…700), fonts via next/font (Plus Jakarta Sans + Inter).
+Read SCANZAA.md Parts 3 (Frontend rules) and 8. In apps/web:
+- Tailwind theme with the Scanzaa tokens (brand-50…700), fonts via next/font (Plus Jakarta Sans + Inter).
 - components/ui: Button (shine effect exactly as in Part 8, variants, sizes, loading spinner, asChild support),
   Input, Textarea, Select, Switch, Badge, Card, Modal (accessible), Drawer, Tabs, Skeleton, EmptyState, ConfirmDialog,
   DataTable (sortable, paginated), Avatar, ColorPicker.
@@ -800,14 +810,15 @@ Read RENZA.md Parts 3 (Frontend rules) and 8. In apps/web:
 
 **Prompt 13 — Landing page**
 ```
-Read RENZA.md Part 8 "Landing page". Build app/(marketing) for renza.in:
+Read SCANZAA.md Part 8 "Landing page". Build app/(marketing) for scanzaa.in:
 - Navbar and Footer exactly as described; fully responsive with a GSAP mobile drawer.
 - All sections 2-10 from Part 8 as separate components in components/landing/.
 - Hero: white background, cyan gradient blobs, headline, two shine buttons, and 6-8 floating food/restaurant images
   (use royalty-free images saved to /public/images/hero as WebP, or illustrative SVGs) animated with GSAP via useGSAP:
   infinite yoyo float with different durations/delays, slight rotation, and mouse-parallax on desktop only.
 - ScrollTrigger reveals (fade-up stagger) for each section; animated line in How it works; live recolor demo in theme section.
-- Pricing values come from one config file (config/pricing.ts) with placeholder numbers.
+- Pricing values come from one config file (config/pricing.ts) with placeholder numbers. *(Pricing section removed
+  2026-12-12 — see Part 8.)*
 - No invented testimonials or customer statistics.
 - prefers-reduced-motion disables all GSAP animations. Lighthouse target ≥ 90 performance on mobile.
 - SEO: metadata, Open Graph image, sitemap.ts, robots.ts.
@@ -815,19 +826,19 @@ Read RENZA.md Part 8 "Landing page". Build app/(marketing) for renza.in:
 
 **Prompt 14 — Auth pages & dashboard shell**
 ```
-Read RENZA.md. Build:
+Read SCANZAA.md. Build:
 - app/(auth)/login: clean cyan/white card, react-hook-form + zod, toast on error, redirect after login:
   platform users → /dashboard; restaurant-only users with 1 membership → /r/{restaurantId}; multiple → a restaurant picker.
 - Change-password page; force password change on first login if a flag in /auth/me says so (add mustChangePassword to User and API if missing).
 - Dashboard shell: collapsible sidebar + topbar with user menu, role-based nav items driven by the permission matrix,
   mobile bottom nav for staff roles. Breadcrumbs. Route guards in layouts (server-side check via /auth/me with cookies).
-- middleware.ts host routing from RENZA.md Part 4 (marketing, app, tenant subdomain rewrite to /sites/[slug]) —
+- middleware.ts host routing from SCANZAA.md Part 4 (marketing, app, tenant subdomain rewrite to /sites/[slug]) —
   support *.localhost in dev.
 ```
 
 **Prompt 15 — Super Admin / Admin / Sales screens**
 ```
-Read RENZA.md Part 5. Build platform pages under /dashboard:
+Read SCANZAA.md Part 5. Build platform pages under /dashboard:
 - Overview: counts (restaurants by status, orders today across platform, active admins), recent activity.
 - Admins & Sales Execs (Super Admin only): DataTable, create/edit modal, activate/deactivate, reset password with copyable temp password.
 - Activity Log: filters (actor, action, restaurant, date range), live updates via socket activity:new, JSON meta viewer.
@@ -839,7 +850,7 @@ Use toasts for every mutation result.
 
 **Prompt 16 — "Add Website" wizard with live theme customizer**
 ```
-Read RENZA.md Parts 4 and 8 (TenantTheme). Build /dashboard/restaurants/new (and reuse it for edit):
+Read SCANZAA.md Parts 4 and 8 (TenantTheme). Build /dashboard/restaurants/new (and reuse it for edit):
 Step 1 Basics: name, slug (auto from name, live availability check, shows final URL), address, phone, tax %.
 Step 2 Ordering mode: 3 selectable cards (Customer only / Waiter only / Both) with short explanation.
 Step 3 Branding: logo upload, hero title/subtitle/image upload.
@@ -860,7 +871,7 @@ Save as DRAFT or Publish (ACTIVE). Progress bar, back/next, validation per step,
 
 **Prompt 17 — Restaurant dashboard: menu, tables, staff**
 ```
-Read RENZA.md. Build /r/[restaurantId] pages (Owner/Manager; respect permissions):
+Read SCANZAA.md. Build /r/[restaurantId] pages (Owner/Manager; respect permissions):
 - Overview: today's orders, revenue, active tables, top dishes, live order feed.
 - Menu: categories sidebar with drag-reorder, dish grid with search/filter (veg, availability), create/edit dish drawer
   with image upload, quick sold-out toggle, drag reorder.
@@ -876,11 +887,11 @@ Read RENZA.md. Build /r/[restaurantId] pages (Owner/Manager; respect permissions
 > dishes reorder only inside one category with no filters (the API takes the full list). Images upload when the
 > dish is saved (`lib/uploads.ts`). Close session needs `order.markServed` (owner/manager/waiter), so admins see
 > occupancy but no "Close & bill". Settings reuses the wizard in edit mode; "Save & publish" shows only to people
-> with `restaurant.suspend` (the Renza team), since owners can't change status.
+> with `restaurant.suspend` (the Scanzaa team), since owners can't change status.
 
 **Prompt 18 — Tenant public site (customer QR ordering)**
 ```
-Read RENZA.md Parts 4 and 8. Build app/sites/[slug]:
+Read SCANZAA.md Parts 4 and 8. Build app/sites/[slug]:
 - Layout: fetch public restaurant, inject theme tokens as CSS variables, load chosen Google fonts, themed Button (shine if enabled).
 - Home (/): hero per heroStyle, featured dishes, menu entry. If not reached via QR, show menu in browse mode with a
   "Scan the QR on your table to order" notice.
@@ -903,7 +914,7 @@ Read RENZA.md Parts 4 and 8. Build app/sites/[slug]:
 
 **Prompt 19 — Waiter app, Kitchen Display & live order board**
 ```
-Read RENZA.md "Order lifecycle" and "Realtime rooms". Build staff live screens under /r/[restaurantId]:
+Read SCANZAA.md "Order lifecycle" and "Realtime rooms". Build staff live screens under /r/[restaurantId]:
 - Waiter (/waiter): mobile-first. Table grid (free/occupied/needs attention), tap table → menu picker → cart → place order
   (only if mode allows). "My orders" list; READY orders highlighted with sound + vibration + toast; mark SERVED.
   Waiter-call alerts from customers.
@@ -928,7 +939,7 @@ All screens subscribe to socket rooms and update TanStack Query caches; show a t
 
 **Prompt 20 — Testing, security & performance pass**
 ```
-Read RENZA.md Rules and Part 12. Do a hardening pass:
+Read SCANZAA.md Rules and Part 12. Do a hardening pass:
 - Backend: vitest+supertest coverage for auth, tenant isolation (every module), order transitions, public order rejection rules.
 - Check every route has validate() + correct guards; add any missing; add per-route rate limits for public endpoints.
 - Add DB indexes for slow queries (explain analyze the order list and stats queries).
@@ -938,26 +949,26 @@ Read RENZA.md Rules and Part 12. Do a hardening pass:
 - Produce a SECURITY.md summarizing protections and any known gaps.
 ```
 *Decisions (Prompt 20):* Playwright runs on the installed Microsoft Edge (`channel: 'msedge'`, no browser download)
-against the dev servers, with throwaway `@test.renza.local` accounts created and deleted by its global setup/teardown.
+against the dev servers, with throwaway `@test.scanzaa.local` accounts created and deleted by its global setup/teardown.
 Public restaurant and menu reads are limited to 120/min per IP **and** restaurant; the tenant site's server forwards the
-guest's `X-Forwarded-For` on its fresh reads. A tiny local `@font-face` ("Renza Rupee", U+20B9 only) leads every font
+guest's `X-Forwarded-For` on its fresh reads. A tiny local `@font-face` ("Scanzaa Rupee", U+20B9 only) leads every font
 stack so ₹ doesn't pull Google's latin-ext files. Route policy (validate, guards, order, public limits) is enforced by
 `apps/api/test/routes.test.ts`. See SECURITY.md.
 
 **Prompt 21 — Deployment to Hostinger VPS with load balancing**
 ```
-Read RENZA.md Parts 4 and 10. Create deploy/ with:
+Read SCANZAA.md Parts 4 and 10. Create deploy/ with:
 - deploy/scripts/setup-server.sh for Ubuntu 24.04: create non-root user, ufw (22,80,443), fail2ban, Node 20 via nvm,
-  PM2, Nginx, Redis (bind 127.0.0.1, password), certbot with Cloudflare DNS plugin for the wildcard cert *.renza.in.
-- deploy/pm2/ecosystem.config.cjs: renza-api (cluster, instances: max) and renza-web (next start, cluster, instances: 2),
+  PM2, Nginx, Redis (bind 127.0.0.1, password), certbot with Cloudflare DNS plugin for the wildcard cert *.scanzaa.in.
+- deploy/pm2/ecosystem.config.cjs: scanzaa-api (cluster, instances: max) and scanzaa-web (next start, cluster, instances: 2),
   env from .env files, log rotation.
-- deploy/nginx/renza.conf:
-    upstream renza_api { ip_hash; server 127.0.0.1:4000; ... }  (ip_hash = sticky for Socket.io; for PM2 cluster
+- deploy/nginx/scanzaa.conf:
+    upstream scanzaa_api { ip_hash; server 127.0.0.1:4000; ... }  (ip_hash = sticky for Socket.io; for PM2 cluster
     run each API instance on its own port 4000-400N via NODE_APP_INSTANCE so Nginx balances them)
-    upstream renza_web { least_conn; server 127.0.0.1:3000; server 127.0.0.1:3001; }
-    server blocks for renza.in, app.renza.in, *.renza.in (proxy to web), api.renza.in (proxy to api, websocket upgrade headers,
+    upstream scanzaa_web { least_conn; server 127.0.0.1:3000; server 127.0.0.1:3001; }
+    server blocks for scanzaa.in, app.scanzaa.in, *.scanzaa.in (proxy to web), api.scanzaa.in (proxy to api, websocket upgrade headers,
     /socket path), /uploads served from disk with long cache, gzip/brotli, security headers, client_max_body_size 3m.
-- A second variant deploy/nginx/renza-multi-vps.conf for 2 app VPS + 1 load-balancer VPS using private IPs.
+- A second variant deploy/nginx/scanzaa-multi-vps.conf for 2 app VPS + 1 load-balancer VPS using private IPs.
 - GitHub Actions workflow: on push to main → typecheck, test, build, ssh deploy (git pull, npm ci, prisma migrate deploy,
   build, pm2 reload --update-env) with zero downtime.
 - Daily pg_dump of Neon to the VPS + upload of /uploads backups (cron). Health check endpoint monitored by UptimeRobot.
@@ -972,7 +983,7 @@ Write DEPLOY.md with step-by-step commands, including DNS records (A for @, app,
 promotional rates for a **24-month** term; a 12-month term is priced higher and renewals are higher. Always confirm at checkout.*
 
 ### Why a VPS (not Hostinger shared/cloud Node.js hosting)
-- Renza needs **wildcard subdomains** (`*.renza.in`), **WebSockets** for live orders, **Redis**, PM2 cluster and Nginx
+- Scanzaa needs **wildcard subdomains** (`*.scanzaa.in`), **WebSockets** for live orders, **Redis**, PM2 cluster and Nginx
   load balancing. Hostinger's managed Node.js hosting doesn't give that level of control; a KVM VPS does.
 - Hostinger has **no managed load-balancer product** — load balancing is done by you with **Nginx + PM2** on the VPS
   (or Nginx on a separate VPS in front of several app VPS).
@@ -994,7 +1005,7 @@ promotional rates for a **24-month** term; a 12-month term is priced higher and 
 
 Notes: Setup A/B is a single server → if it goes down, everything goes down. Setup C removes that for the app tier
 (the LB VPS is still a single point; add Cloudflare in front for DNS failover/caching later).
-Budget separately for a domain (`renza.in`).
+Budget separately for a domain (`scanzaa.in`).
 
 ### Neon Postgres (usage-based, billed in USD)
 | Plan | Compute | Storage | Notes |
@@ -1015,7 +1026,7 @@ Tip: keep **min compute 0.25 CU with scale-to-zero disabled during service hours
 isn't slowed by a cold start; use the pooled connection string from the app.
 Do **not** add `pgbouncer=true` to it: Neon's PgBouncer supports prepared statements, and the flag makes Prisma
 re-prepare every query (measured 2026-12-06: 480 ms vs 109 ms per query from India).
-**Region:** the Renza Neon project is in **AWS ap-southeast-1 (Singapore)** (moved from us-east-1 on 2026-12-06).
+**Region:** the Scanzaa Neon project is in **AWS ap-southeast-1 (Singapore)** (moved from us-east-1 on 2026-12-06).
 
 ### Year-1 budget (recommended = Setup B + Neon Launch always-on 0.25 CU)
 ≈ ₹15,562 (Hostinger, incl. GST) + ≈ $253 (Neon) + domain.
@@ -1032,14 +1043,15 @@ LOG_LEVEL=info
 TRUST_PROXY=loopback
 RATE_LIMIT_WINDOW_MS=60000
 RATE_LIMIT_MAX=300
-ROOT_DOMAIN=renza.in
-CORS_ORIGINS=http://localhost:3000,https://renza.in,https://app.renza.in
+ROOT_DOMAIN=scanzaa.in
+CORS_ORIGINS=http://localhost:3000,https://scanzaa.in,https://app.scanzaa.in
 TENANT_URL_TEMPLATE=http://{slug}.localhost:3000
-DATABASE_URL=postgresql://...-pooler.../renza?sslmode=require&connection_limit=5   # no pgbouncer=true (see Part 10 tip)
-DIRECT_DATABASE_URL=postgresql://.../renza?sslmode=require
+DATABASE_URL=postgresql://...-pooler.../scanzaa?sslmode=require&connection_limit=5   # no pgbouncer=true (see Part 10 tip)
+DIRECT_DATABASE_URL=postgresql://.../scanzaa?sslmode=require
 JWT_ACCESS_SECRET=
 JWT_REFRESH_SECRET=
-COOKIE_DOMAIN=                         # empty in dev (host-only cookies via the web proxy); .renza.in in production
+COOKIE_DOMAIN=                         # empty in dev (host-only cookies via the web proxy); .scanzaa.in in production
+PUBLIC_LEAD_ASSIGNEE_EMAIL=            # optional: active Sales Exec who gets landing demo requests
 REDIS_URL=
 UPLOAD_DIR=./uploads
 UPLOAD_PUBLIC_URL=http://localhost:4000/uploads
@@ -1049,8 +1061,8 @@ SEED_DEMO_STAFF_PASSWORD=
 ```
 **apps/web/.env**
 ```
-NEXT_PUBLIC_API_URL=/api/v1             # production: https://api.renza.in/api/v1
-NEXT_PUBLIC_SOCKET_URL=                 # empty = same origin (dev proxy); production: https://api.renza.in
+NEXT_PUBLIC_API_URL=/api/v1             # production: https://api.scanzaa.in/api/v1
+NEXT_PUBLIC_SOCKET_URL=                 # empty = same origin (dev proxy); production: https://api.scanzaa.in
 NEXT_PUBLIC_ROOT_DOMAIN=localhost:3000
 NEXT_PUBLIC_APP_HOST=app.localhost:3000
 NEXT_PUBLIC_SHOW_UI_KIT=false          # true = serve /ui-kit in a production build (staging only)
@@ -1069,4 +1081,4 @@ API_INTERNAL_URL=http://localhost:4000  # server-only: session checks in layouts
 - [ ] Reduced-motion respected
 - [ ] Tenant site renders only with tenant theme tokens
 - [ ] Customer order → kitchen → waiter → served works live across 3 devices
-- [ ] `.env.example` updated, RENZA.md updated if any decision changed
+- [ ] `.env.example` updated, SCANZAA.md updated if any decision changed

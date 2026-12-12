@@ -1,6 +1,6 @@
 /**
  * Domain enums shared by api and web.
- * Values mirror the Prisma enums in apps/api/prisma/schema.prisma (RENZA.md Part 6) — keep in sync.
+ * Values mirror the Prisma enums in apps/api/prisma/schema.prisma (SCANZAA.md Part 6) — keep in sync.
  */
 
 export const PlatformRole = {

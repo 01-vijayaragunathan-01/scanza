@@ -32,12 +32,21 @@ export const publicReadLimit = createRateLimiter({
   },
 });
 
+/** Landing-page demo requests: 5 per 10 minutes per IP (a person sends one; this only slows scripts). */
+export const publicLeadLimit = createRateLimiter({
+  windowMs: 10 * 60_000,
+  limit: 5,
+  handler: (_req, res) => {
+    fail(res, 429, 'RATE_LIMITED', 'Too many requests. Please try again in a few minutes.');
+  },
+});
+
 /** Global per-IP limit. Health checks are exempt so uptime monitors never trip it. */
 export const globalRateLimit = createRateLimiter({
   skip: (req) => req.path === '/api/v1/health',
 });
 
-/** Login: 5 attempts per minute per IP + email (RENZA.md Prompt 4). */
+/** Login: 5 attempts per minute per IP + email (SCANZAA.md Prompt 4). */
 export const loginRateLimit = createRateLimiter({
   windowMs: 60_000,
   limit: 5,

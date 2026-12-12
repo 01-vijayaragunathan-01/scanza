@@ -1,9 +1,9 @@
-# Security — Renza
+# Security — Scanzaa
 
-What protects Renza today, how it is tested, and the gaps we know about. Written in the Prompt 20 hardening pass
+What protects Scanzaa today, how it is tested, and the gaps we know about. Written in the Prompt 20 hardening pass
 (2026-12-12); update it whenever a protection or a known gap changes.
 
-**Reporting a problem:** please email the Renza team rather than opening a public issue.
+**Reporting a problem:** please email the Scanzaa team rather than opening a public issue.
 
 ---
 
@@ -22,11 +22,11 @@ What protects Renza today, how it is tested, and the gaps we know about. Written
 ## 2. Authorization and tenant isolation
 
 - Every route runs `authenticate → requirePlatformRole / requireRestaurantRole → requirePermission`, then validates
-  the body and query (RENZA.md Rule 14). Permissions come from one shared matrix (`packages/shared/src/permissions.ts`).
+  the body and query (SCANZAA.md Rule 14). Permissions come from one shared matrix (`packages/shared/src/permissions.ts`).
 - Every restaurant query is scoped by `restaurantId` (Rule 6). An id from another restaurant is a 404, never a
   leak or a write.
 - Platform admins can view a restaurant's orders but not change them. Restaurant status and deletion are for the
-  Renza team only.
+  Scanzaa team only.
 - Realtime: socket rooms use the same membership check as the HTTP guards. Guests can only join their own table
   session, and only by presenting its QR token. They get a reduced order view: no phone number, staff names or
   source.
@@ -66,6 +66,7 @@ It then calls every non-public route without a session and expects 401. It also 
 | 60 / min | QR scans and order tracking |
 | 30 / min | image uploads |
 | 5 / min | login, per IP + email |
+| 5 / 10 min | landing demo form `POST /public/leads`, per IP; plus a honeypot field, a 2.5 s minimum fill time and same-phone de-duplication for 24 h |
 
 The tenant site's server forwards the guest's `X-Forwarded-For` on its fresh reads. The API only trusts that header
 from the proxy in front of it (`TRUST_PROXY`, default loopback), so a client can't spoof its address.

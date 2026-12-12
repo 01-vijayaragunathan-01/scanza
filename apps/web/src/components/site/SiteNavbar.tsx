@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
-import type { SiteContent } from '@renza/shared';
+import type { SiteContent } from '@scanzaa/shared';
 import { cn } from '@/lib/cn';
 
 export type NavLink = { label: string; anchor?: string; href?: string };

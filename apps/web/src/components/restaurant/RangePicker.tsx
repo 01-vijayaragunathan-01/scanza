@@ -1,6 +1,6 @@
 'use client';
 
-import { STATS_RANGES, type StatsRange } from '@renza/shared';
+import { STATS_RANGES, type StatsRange } from '@scanzaa/shared';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 

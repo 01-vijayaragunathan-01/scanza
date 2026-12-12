@@ -3,7 +3,7 @@ import {
   RestaurantStatus,
   type PlatformOverviewDto,
   type PlatformRole,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import type { AuthContext } from '../../types/express';
@@ -13,7 +13,7 @@ const zeroes = <K extends string>(keys: readonly K[]) =>
   Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
 
 /**
- * Counts for the platform dashboard (RENZA.md Prompt 15). Read-only.
+ * Counts for the platform dashboard (SCANZAA.md Prompt 15). Read-only.
  * Super admins / admins: every restaurant and lead, orders today across the platform, active team.
  * Sales executives: the restaurants from their own leads and their own leads only (same scoping as
  * GET /restaurants and GET /leads); no platform totals.

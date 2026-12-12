@@ -11,7 +11,7 @@ import {
   type DishDto,
   type MenuCategoryDto,
   type UpdateDishInput,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { ImagePicker } from '@/components/restaurant-wizard/ImagePicker';
 import { imageFromUrl, type ImageValue } from '@/components/restaurant-wizard/model';
 import { Button } from '@/components/ui/Button';
@@ -82,7 +82,7 @@ function changedFields(next: ReturnType<typeof toInput>, d: DishDto): UpdateDish
 }
 
 /**
- * Create / edit a dish (RENZA.md Prompt 17). `dish` null = new. The image uploads when you save (the restaurant
+ * Create / edit a dish (SCANZAA.md Prompt 17). `dish` null = new. The image uploads when you save (the restaurant
  * already exists here, but a picked-then-cancelled photo shouldn't leave a file behind).
  */
 export function DishDrawer({

@@ -1,8 +1,8 @@
 {
-  "name": "renza",
+  "name": "scanzaa",
   "private": true,
   "version": "0.1.0",
-  "description": "Renza — multi-restaurant website & ordering platform",
+  "description": "Scanzaa — multi-restaurant website & ordering platform",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -11,10 +11,10 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "npm run build -w @renza/shared && concurrently -k -n shared,api,web -c magenta,blue,cyan \"npm:dev -w @renza/shared\" \"npm:dev -w @renza/api\" \"npm:dev -w @renza/web\"",
-    "build": "npm run build -w @renza/shared && npm run build -w @renza/api && npm run build -w @renza/web",
+    "dev": "npm run build -w @scanzaa/shared && concurrently -k -n shared,api,web -c magenta,blue,cyan \"npm:dev -w @scanzaa/shared\" \"npm:dev -w @scanzaa/api\" \"npm:dev -w @scanzaa/web\"",
+    "build": "npm run build -w @scanzaa/shared && npm run build -w @scanzaa/api && npm run build -w @scanzaa/web",
     "lint": "npm run lint --workspaces --if-present",
-    "typecheck": "npm run build -w @renza/shared && npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run build -w @scanzaa/shared && npm run typecheck --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run test --workspaces --if-present"

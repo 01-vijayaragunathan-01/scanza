@@ -1,5 +1,5 @@
 import { publicReadLimit } from '../../middlewares/rateLimit';
-import { Permission } from '@renza/shared';
+import { Permission } from '@scanzaa/shared';
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/authenticate';
 import {

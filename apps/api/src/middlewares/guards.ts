@@ -1,11 +1,11 @@
-import { canAny, type Permission, type PlatformRole, type RestaurantRole } from '@renza/shared';
+import { canAny, type Permission, type PlatformRole, type RestaurantRole } from '@scanzaa/shared';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { named } from '../utils/named';
 import { prisma } from '../lib/prisma';
 import { AppError } from '../utils/AppError';
 import { asyncHandler } from '../utils/asyncHandler';
 
-/** Platform roles that pass every restaurant guard (RENZA.md Prompt 4). */
+/** Platform roles that pass every restaurant guard (SCANZAA.md Prompt 4). */
 const PLATFORM_ADMINS: readonly PlatformRole[] = ['SUPER_ADMIN', 'ADMIN'];
 
 function requireAuth(req: Request) {

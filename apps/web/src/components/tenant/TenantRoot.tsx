@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from 'react';
-import type { TenantTheme } from '@renza/shared';
+import type { TenantTheme } from '@scanzaa/shared';
 import { cn } from '@/lib/cn';
 import { tenantFontClasses } from './fonts';
 import { tenantRootProps } from './theme';

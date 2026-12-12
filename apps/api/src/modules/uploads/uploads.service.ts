@@ -1,4 +1,4 @@
-import { UPLOAD_MAX_DIMENSION, type UploadedImageDto } from '@renza/shared';
+import { UPLOAD_MAX_DIMENSION, type UploadedImageDto } from '@scanzaa/shared';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Request } from 'express';

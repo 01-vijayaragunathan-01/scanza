@@ -8,7 +8,7 @@ export {
   tenantThemeSchema,
   updateRestaurantSchema,
   updateRestaurantStatusSchema,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 export type {
   CheckSlugQuery,
   CreateRestaurantInput,
@@ -17,4 +17,4 @@ export type {
   TenantTheme,
   UpdateRestaurantInput,
   UpdateRestaurantStatusInput,
-} from '@renza/shared';
+} from '@scanzaa/shared';

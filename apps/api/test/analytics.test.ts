@@ -1,4 +1,4 @@
-import type { RestaurantAnalyticsDto } from '@renza/shared';
+import type { RestaurantAnalyticsDto } from '@scanzaa/shared';
 import { nanoid } from 'nanoid';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

@@ -1,19 +1,26 @@
 import type { ReactNode } from 'react';
 import { Footer } from '@/components/landing/Footer';
+import { LandingMotion } from '@/components/landing/LandingMotion';
 import { Navbar } from '@/components/landing/Navbar';
+import { themeScript } from '@/components/landing/theme';
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
     <>
+      {/* Sets the saved/system theme before the first paint (no flash). Static string, no user input. */}
+      <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      <div id="top" />
       <a
         href="#main"
-        className="sr-only z-50 rounded-lg bg-white px-4 py-2 font-medium text-brand-800 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        className="sr-only z-50 rounded-lg bg-background px-4 py-2 font-medium text-brand-800 shadow-pop focus:not-sr-only focus:fixed focus:left-4 focus:top-4 dark:text-brand-300"
       >
         Skip to content
       </a>
       <Navbar />
-      <main id="main">{children}</main>
-      <Footer />
+      <LandingMotion>
+        <main id="main">{children}</main>
+        <Footer />
+      </LandingMotion>
     </>
   );
 }

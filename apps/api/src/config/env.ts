@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Validated environment (RENZA.md Part 11). Fails fast at startup on missing/invalid vars.
+ * Validated environment (SCANZAA.md Part 11). Fails fast at startup on missing/invalid vars.
  *
  * REDIS_URL stays optional until Prompt 11 needs it. Seed vars are read only by prisma/seed.ts.
  */
@@ -50,13 +50,18 @@ const envSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
   /** HMAC key used to hash refresh tokens before storing them. */
   JWT_REFRESH_SECRET: z.string().min(32, 'must be at least 32 characters'),
-  /** Cookie domain shared by all subdomains, e.g. .renza.in (prod) / .localhost (dev). Empty = host-only. */
+  /** Cookie domain shared by all subdomains, e.g. .scanzaa.in (prod). Empty = host-only (dev: browsers reject .localhost). */
   COOKIE_DOMAIN: optionalString,
   REDIS_URL: optionalString,
   /** Folder for uploaded images (Nginx serves it in production; the API serves it outside production). */
   UPLOAD_DIR: z.string().default('./uploads'),
-  /** Public base URL of UPLOAD_DIR, e.g. https://renza.in/uploads (no trailing slash needed). */
+  /** Public base URL of UPLOAD_DIR, e.g. https://scanzaa.in/uploads (no trailing slash needed). */
   UPLOAD_PUBLIC_URL: z.url().transform((v) => v.replace(/\/+$/, '')),
+  /**
+   * Email of the sales executive who gets demo requests from the landing page. Empty = the active sales
+   * executive with the fewest open leads (or, if there are none, the first Super Admin).
+   */
+  PUBLIC_LEAD_ASSIGNEE_EMAIL: optionalString,
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -66,7 +71,7 @@ function loadEnv(): Env {
   if (!parsed.success) {
     const lines = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);
     // Logger depends on env, so print directly and exit.
-    console.error(`[renza-api] Invalid environment variables:\n${lines.join('\n')}`);
+    console.error(`[scanzaa-api] Invalid environment variables:\n${lines.join('\n')}`);
     process.exit(1);
   }
   return parsed.data;

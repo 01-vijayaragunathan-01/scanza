@@ -1,4 +1,4 @@
-import type { LeadStatus, OrderingMode, PlatformRole, RestaurantStatus } from '@renza/shared';
+import type { LeadStatus, OrderingMode, PlatformRole, RestaurantStatus } from '@scanzaa/shared';
 import type { BadgeProps } from '@/components/ui/Badge';
 
 type Tone = NonNullable<BadgeProps['tone']>;

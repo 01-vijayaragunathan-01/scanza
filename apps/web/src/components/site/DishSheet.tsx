@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { Clock, Flame } from 'lucide-react';
-import { MAX_LINE_QUANTITY, type PublicMenuDishDto } from '@renza/shared';
+import { MAX_LINE_QUANTITY, type PublicMenuDishDto } from '@scanzaa/shared';
 import { TenantButton } from '@/components/tenant/TenantButton';
 import { VegMark } from '@/components/tenant/MenuParts';
 import { formatPrice } from '@/lib/format';

@@ -7,13 +7,13 @@ import { SiteFooter, SiteMessage } from '@/components/site/SiteChrome';
 import { siteLinks } from '@/components/site/SiteHome';
 import { SiteNavbar, UNDER_NAVBAR } from '@/components/site/SiteNavbar';
 import { SiteHeaderActions } from '@/components/site/TableBits';
-import { siteOf } from '@renza/shared';
+import { siteOf } from '@scanzaa/shared';
 import { cn } from '@/lib/cn';
 
 type Params = { params: Promise<{ slug: string }> };
 
 /**
- * Tenant site shell: {slug}.renza.in is rewritten here by middleware.ts (opening /sites/… directly is a 404).
+ * Tenant site shell: {slug}.scanzaa.in is rewritten here by middleware.ts (opening /sites/… directly is a 404).
  * The restaurant's theme becomes CSS variables + fonts on <TenantRoot>; buttons follow its style and shine.
  */
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -43,7 +43,7 @@ export default async function TenantSiteLayout({
   if (!r.ok) {
     if (r.code === 'NOT_FOUND') notFound();
     if (r.code === 'RESTAURANT_NOT_PUBLISHED') {
-      // A draft: saved in Renza but not published yet.
+      // A draft: saved in Scanzaa but not published yet.
       return (
         <SiteMessage
           title="Opening soon"

@@ -14,7 +14,7 @@ import {
   type OrderStatus,
   type PublicOrderDto,
   type PublicSessionOrdersDto,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { logActivity } from '../../lib/activity';

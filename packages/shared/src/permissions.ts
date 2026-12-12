@@ -1,5 +1,5 @@
 /**
- * Permission matrix — RENZA.md Part 5. Single source of truth for backend guards
+ * Permission matrix — SCANZAA.md Part 5. Single source of truth for backend guards
  * (requirePermission) and frontend UI (usePermission / hiding buttons).
  */
 import type { PlatformRole, RestaurantRole, Role } from './enums';
@@ -101,7 +101,7 @@ export function isOwnScoped(role: Role | null | undefined, permission: Permissio
   return role ? (OWN_SCOPED[permission]?.includes(role) ?? false) : false;
 }
 
-// ---------- staff management (RENZA.md Prompt 7) ----------
+// ---------- staff management (SCANZAA.md Prompt 7) ----------
 
 const RESTAURANT_ROLES: readonly RestaurantRole[] = ['OWNER', 'MANAGER', 'WAITER', 'CHEF'];
 const isPlatformAdminRole = (r: PlatformRole | null | undefined) =>
@@ -125,7 +125,7 @@ export function canManageStaffRole(
 }
 
 /**
- * Roles this actor may give someone (create or role change). Only the Renza team can make an OWNER;
+ * Roles this actor may give someone (create or role change). Only the Scanzaa team can make an OWNER;
  * an OWNER can add MANAGER/WAITER/CHEF, a MANAGER only WAITER/CHEF.
  */
 export function assignableRestaurantRoles(

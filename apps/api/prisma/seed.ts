@@ -1,15 +1,15 @@
 /**
- * Seed (RENZA.md Prompt 3). Safe to re-run: users are upserted, the demo restaurant's menu and
+ * Seed (SCANZAA.md Prompt 3). Safe to re-run: users are upserted, the demo restaurant's menu and
  * tables are only created the first time.
  *
  * Creates:
  *  - SUPER_ADMIN from SEED_SUPERADMIN_EMAIL / SEED_SUPERADMIN_PASSWORD (bcrypt cost 12)
  *  - "Demo Bistro" (slug demo, ACTIVE, ordering BOTH) with the Cyan Fresh theme,
  *    3 categories, 8 dishes, 5 tables (T1–T5, nanoid(12) qrTokens)
- *  - one user per restaurant role: owner/manager/waiter/chef@demo.renza.in (SEED_DEMO_STAFF_PASSWORD)
+ *  - one user per restaurant role: owner/manager/waiter/chef@demo.scanzaa.in (SEED_DEMO_STAFF_PASSWORD)
  */
 import { PrismaClient, RestaurantRole } from '@prisma/client';
-import { THEME_PRESETS, type TenantTheme } from '@renza/shared';
+import { THEME_PRESETS, type TenantTheme } from '@scanzaa/shared';
 import bcrypt from 'bcryptjs';
 import { nanoid } from 'nanoid';
 
@@ -128,10 +128,10 @@ const menu: {
 ];
 
 const demoStaff: { role: RestaurantRole; name: string; email: string }[] = [
-  { role: RestaurantRole.OWNER, name: 'Demo Owner', email: 'owner@demo.renza.in' },
-  { role: RestaurantRole.MANAGER, name: 'Demo Manager', email: 'manager@demo.renza.in' },
-  { role: RestaurantRole.WAITER, name: 'Demo Waiter', email: 'waiter@demo.renza.in' },
-  { role: RestaurantRole.CHEF, name: 'Demo Chef', email: 'chef@demo.renza.in' },
+  { role: RestaurantRole.OWNER, name: 'Demo Owner', email: 'owner@demo.scanzaa.in' },
+  { role: RestaurantRole.MANAGER, name: 'Demo Manager', email: 'manager@demo.scanzaa.in' },
+  { role: RestaurantRole.WAITER, name: 'Demo Waiter', email: 'waiter@demo.scanzaa.in' },
+  { role: RestaurantRole.CHEF, name: 'Demo Chef', email: 'chef@demo.scanzaa.in' },
 ];
 
 async function main() {

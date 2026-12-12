@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { BULK_TABLES_MAX, tableLabelSchema, type TableDto } from '@renza/shared';
+import { BULK_TABLES_MAX, tableLabelSchema, type TableDto } from '@scanzaa/shared';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';

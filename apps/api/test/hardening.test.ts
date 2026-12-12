@@ -4,7 +4,7 @@ import {
   OrderStatus,
   type OrderStatus as OrderStatusT,
   type RestaurantRole,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import jwt from 'jsonwebtoken';
 import { nanoid } from 'nanoid';
 import request from 'supertest';

@@ -2,7 +2,7 @@
 
 import { createPortal } from 'react-dom';
 import { Printer } from 'lucide-react';
-import type { BillSummaryDto, RestaurantDetailDto } from '@renza/shared';
+import type { BillSummaryDto, RestaurantDetailDto } from '@scanzaa/shared';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { formatDateTime, formatPrice, plural } from '@/lib/format';
@@ -86,7 +86,7 @@ function BillSheet({ bill, restaurant }: { bill: BillSummaryDto; restaurant?: Re
 }
 
 /**
- * Bill summary after closing a table's session (RENZA.md Prompt 17). "Print" prints only the bill: a copy is
+ * Bill summary after closing a table's session (SCANZAA.md Prompt 17). "Print" prints only the bill: a copy is
  * portalled to <body> and globals.css hides everything else in print.
  */
 export function BillModal({

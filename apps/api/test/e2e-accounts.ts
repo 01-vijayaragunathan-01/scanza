@@ -3,7 +3,7 @@
  *   create  → a throwaway Super Admin, chef and waiter in the test domain, each with a fresh random password,
  *             printed once as JSON on stdout (never written to disk);
  *   cleanup → deletes every test-domain user and what they created (restaurants, orders, activity).
- * Real accounts are never touched: everything is matched by the @test.renza.local domain.
+ * Real accounts are never touched: everything is matched by the @test.scanzaa.local domain.
  */
 import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';

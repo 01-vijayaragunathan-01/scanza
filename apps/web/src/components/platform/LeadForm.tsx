@@ -12,7 +12,7 @@ import {
   type LeadAssigneeDto,
   type LeadDto,
   type UpdateLeadInput,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';

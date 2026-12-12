@@ -33,7 +33,7 @@ describe('POST /auth/login', () => {
     const wrong = await request(app).post(api('/login')).send({ email, password: 'nope-nope' });
     const unknown = await request(app)
       .post(api('/login'))
-      .send({ email: 'nobody@test.renza.local', password: 'nope-nope' });
+      .send({ email: 'nobody@test.scanzaa.local', password: 'nope-nope' });
     for (const res of [wrong, unknown]) {
       expect(res.status).toBe(401);
       expect(res.body).toMatchObject({ success: false, error: { code: 'INVALID_CREDENTIALS' } });

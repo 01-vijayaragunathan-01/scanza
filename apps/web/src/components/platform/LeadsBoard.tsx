@@ -20,7 +20,7 @@ import {
   type LeadConversionPrefill,
   type LeadDto,
   type LeadStatus,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -57,7 +57,7 @@ async function fetchAllLeads(
 }
 
 /**
- * /dashboard/leads — kanban by stage (RENZA.md Prompt 15). Drag a card to another column, or use its
+ * /dashboard/leads — kanban by stage (SCANZAA.md Prompt 15). Drag a card to another column, or use its
  * "Move to" menu (keyboard and touch). Admins see every lead and can convert one into a website.
  */
 export function LeadsBoard() {

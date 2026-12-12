@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import type { RestaurantDetailDto } from '@renza/shared';
+import type { RestaurantDetailDto } from '@scanzaa/shared';
 import { NoAccess, PageHeader } from '@/components/dashboard/ComingSoon';
 import { WebsiteEditor } from '@/components/restaurant/website/WebsiteEditor';
 import { restaurantSection, serverApi } from '@/lib/server-session';

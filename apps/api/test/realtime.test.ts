@@ -6,7 +6,7 @@ import {
   type PlatformRole,
   type ServerToClientEvents,
   type SocketAck,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import jwt from 'jsonwebtoken';
 import { nanoid } from 'nanoid';
 import { io as connectClient, type Socket } from 'socket.io-client';

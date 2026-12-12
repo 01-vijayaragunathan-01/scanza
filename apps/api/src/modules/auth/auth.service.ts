@@ -1,4 +1,4 @@
-import type { AuthMe, PlatformRole } from '@renza/shared';
+import type { AuthMe, PlatformRole } from '@scanzaa/shared';
 import bcrypt from 'bcryptjs';
 import type { Request } from 'express';
 import { BCRYPT_COST, REFRESH_REUSE_GRACE_MS } from '../../config/auth';
@@ -13,7 +13,7 @@ export type IssuedTokens = { accessToken: string; refreshToken: string };
 
 /** Hash compared against when the email is unknown, so response time doesn't reveal which emails exist. */
 let dummyHash: Promise<string> | undefined;
-const getDummyHash = () => (dummyHash ??= bcrypt.hash('renza-timing-equalizer', BCRYPT_COST));
+const getDummyHash = () => (dummyHash ??= bcrypt.hash('scanzaa-timing-equalizer', BCRYPT_COST));
 
 const invalidCredentials = () =>
   new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');

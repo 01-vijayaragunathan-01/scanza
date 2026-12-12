@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { MAX_LINE_QUANTITY, MAX_ORDER_LINES } from '@renza/shared';
+import { MAX_LINE_QUANTITY, MAX_ORDER_LINES } from '@scanzaa/shared';
 
 // ---------- table (sessionStorage: this tab, this visit) ----------
 
@@ -15,7 +15,7 @@ export type TableContext = {
   sessionId: string | null;
 };
 
-const tableKey = (slug: string) => `renza:table:${slug}`;
+const tableKey = (slug: string) => `scanzaa:table:${slug}`;
 
 export function readTable(slug: string): TableContext | null {
   try {
@@ -32,7 +32,7 @@ export function saveTable(slug: string, table: TableContext) {
   } catch {
     // Private mode / storage full: ordering still works for this page view.
   }
-  window.dispatchEvent(new Event('renza:table'));
+  window.dispatchEvent(new Event('scanzaa:table'));
 }
 
 export function clearTable(slug: string) {
@@ -41,7 +41,7 @@ export function clearTable(slug: string) {
   } catch {
     // ignore
   }
-  window.dispatchEvent(new Event('renza:table'));
+  window.dispatchEvent(new Event('scanzaa:table'));
 }
 
 /** The table this tab was opened from (undefined until read on the client, null when browsing). */
@@ -50,8 +50,8 @@ export function useTable(slug: string): TableContext | null | undefined {
   useEffect(() => {
     const read = () => setTable(readTable(slug));
     read();
-    window.addEventListener('renza:table', read);
-    return () => window.removeEventListener('renza:table', read);
+    window.addEventListener('scanzaa:table', read);
+    return () => window.removeEventListener('scanzaa:table', read);
   }, [slug]);
   return table;
 }
@@ -131,7 +131,7 @@ export const useCartStore = create<CartState>()(
         }),
     }),
     {
-      name: 'renza-cart',
+      name: 'scanzaa-cart',
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({ carts: s.carts }),

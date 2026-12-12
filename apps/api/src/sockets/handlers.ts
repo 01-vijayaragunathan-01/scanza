@@ -7,7 +7,7 @@ import {
   type RestaurantRole,
   type ServerToClientEvents,
   type SocketAck,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import type { Socket } from 'socket.io';
 import type { z } from 'zod';
 import { logger } from '../lib/logger';
@@ -17,7 +17,7 @@ import { publicRestaurantId } from '../modules/restaurants/restaurants.service';
 import { AppError } from '../utils/AppError';
 import type { SocketData } from './instance';
 
-type RenzaSocket = Socket<
+type ScanzaaSocket = Socket<
   ClientToServerEvents,
   ServerToClientEvents,
   Record<string, never>,
@@ -32,7 +32,7 @@ const fail = (code: string, message: string): SocketAck => ({
   error: { code, message },
 });
 
-/** Which rooms a role gets (RENZA.md "Realtime rooms"); platform admins may watch both. */
+/** Which rooms a role gets (SCANZAA.md "Realtime rooms"); platform admins may watch both. */
 function roomsFor(restaurantId: string, role: RestaurantRole | 'PLATFORM_ADMIN'): string[] {
   switch (role) {
     case 'OWNER':
@@ -47,7 +47,7 @@ function roomsFor(restaurantId: string, role: RestaurantRole | 'PLATFORM_ADMIN')
 }
 
 /** Same rule as requireRestaurantRole: active membership of an active user in a live restaurant; admins pass. */
-async function restaurantRole(socket: RenzaSocket, restaurantId: string) {
+async function restaurantRole(socket: ScanzaaSocket, restaurantId: string) {
   const auth = socket.data.auth;
   if (!auth || auth.expiresAt <= Date.now()) throw AppError.unauthorized();
   if (auth.platformRole === 'SUPER_ADMIN' || auth.platformRole === 'ADMIN') {
@@ -74,7 +74,7 @@ async function restaurantRole(socket: RenzaSocket, restaurantId: string) {
  * never lets a bad client crash the server.
  */
 function handler<S extends z.ZodType>(
-  socket: RenzaSocket,
+  socket: ScanzaaSocket,
   schema: S,
   run: (payload: z.infer<S>) => Promise<string[]>,
 ) {
@@ -101,7 +101,7 @@ function handler<S extends z.ZodType>(
   };
 }
 
-export function registerHandlers(socket: RenzaSocket) {
+export function registerHandlers(socket: ScanzaaSocket) {
   // Super admins follow the platform activity feed automatically.
   if (socket.data.auth?.platformRole === 'SUPER_ADMIN') void socket.join(rooms.platformAdmins);
 

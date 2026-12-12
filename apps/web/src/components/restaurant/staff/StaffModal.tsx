@@ -10,7 +10,7 @@ import {
   nameSchema,
   phoneSchema,
   type StaffMemberDto,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
@@ -125,7 +125,7 @@ export function StaffModal({
           hint={
             member
               ? undefined
-              : 'If they already have a Renza account, it is added to this restaurant.'
+              : 'If they already have a Scanzaa account, it is added to this restaurant.'
           }
           error={errors.email?.message}
           {...register('email')}

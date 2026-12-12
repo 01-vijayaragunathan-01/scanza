@@ -28,7 +28,7 @@ export default async function AccountPage() {
       <dl className="mt-6 divide-y divide-line rounded-xl border border-line text-sm">
         {me.platformRole && (
           <div className="flex items-center justify-between gap-3 p-3">
-            <dt className="text-muted">Renza team</dt>
+            <dt className="text-muted">Scanzaa team</dt>
             <dd>
               <Badge tone="brand">{PLATFORM_ROLE_LABEL[me.platformRole]}</Badge>
             </dd>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { canTransitionOrder, type OrderDto, type OrderStatus } from '@renza/shared';
+import { canTransitionOrder, type OrderDto, type OrderStatus } from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * interacted with it, so sound starts off until "Enable sound" is pressed (remembered per device; after a reload
  * the first tap anywhere on the page switches it back on). Tones are generated with Web Audio: no sound files.
  */
-const PREF_KEY = 'renza:alert-sound';
+const PREF_KEY = 'scanzaa:alert-sound';
 
 export type AlertKind = 'new' | 'ready' | 'call';
 const TONES: Record<AlertKind, { freq: number[]; ms: number }> = {

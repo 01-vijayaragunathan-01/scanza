@@ -1,4 +1,4 @@
-import { Permission, UPLOAD_IMAGE_TYPES, UPLOAD_MAX_BYTES } from '@renza/shared';
+import { Permission, UPLOAD_IMAGE_TYPES, UPLOAD_MAX_BYTES } from '@scanzaa/shared';
 import { Router, type RequestHandler } from 'express';
 import multer from 'multer';
 import { authenticate } from '../../middlewares/authenticate';

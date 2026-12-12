@@ -2,7 +2,7 @@ import type { OrderItemStatus, OrderStatus, RestaurantRole } from './enums';
 import type { OrderDto, PublicOrderDto } from './types';
 
 /**
- * Order lifecycle (RENZA.md "Order lifecycle"):
+ * Order lifecycle (SCANZAA.md "Order lifecycle"):
  * PLACED → ACCEPTED → PREPARING → READY → SERVED → COMPLETED, and CANCELLED from any step before SERVED.
  */
 export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {

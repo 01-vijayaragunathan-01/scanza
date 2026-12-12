@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { BellRing, ListChecks, Plus, Users } from 'lucide-react';
-import { canTransitionOrder, Permission, type OrderDto, type TableDto } from '@renza/shared';
+import { canTransitionOrder, Permission, type OrderDto, type TableDto } from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';

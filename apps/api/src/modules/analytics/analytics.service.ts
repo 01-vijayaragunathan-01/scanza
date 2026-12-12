@@ -1,4 +1,4 @@
-import { TOP_DISHES_LIMIT, type RestaurantAnalyticsDto } from '@renza/shared';
+import { TOP_DISHES_LIMIT, type RestaurantAnalyticsDto } from '@scanzaa/shared';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { rangeStart } from '../../utils/time';
@@ -7,7 +7,7 @@ import type { AnalyticsSummaryQuery } from './analytics.schema';
 const ACTIVE_STATUSES = ['PLACED', 'ACCEPTED', 'PREPARING', 'READY'] as const;
 
 /**
- * Overview numbers for one restaurant (RENZA.md Prompt 17). Read-only; every query is scoped by restaurantId
+ * Overview numbers for one restaurant (SCANZAA.md Prompt 17). Read-only; every query is scoped by restaurantId
  * (Rule 6). "Revenue" = total (incl. tax) of the range's non-cancelled orders, in-progress ones included, so the
  * number moves as orders come in; settled bills are a subset of it.
  */

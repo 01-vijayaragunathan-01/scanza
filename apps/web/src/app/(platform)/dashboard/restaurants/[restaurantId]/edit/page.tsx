@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Permission, type RestaurantDetailDto } from '@renza/shared';
+import { Permission, type RestaurantDetailDto } from '@scanzaa/shared';
 import { NoAccess, PageHeader } from '@/components/dashboard/ComingSoon';
 import { RestaurantWizard } from '@/components/restaurant-wizard/RestaurantWizard';
 import { requirePlatformPermission, serverApi } from '@/lib/server-session';

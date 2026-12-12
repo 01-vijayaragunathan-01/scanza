@@ -1,6 +1,6 @@
 import { Clock, Mail, MapPin, MessageCircle, Navigation, Phone } from 'lucide-react';
 import type { ReactNode } from 'react';
-import type { SiteDecor, SiteSectionOf } from '@renza/shared';
+import type { SiteDecor, SiteSectionOf } from '@scanzaa/shared';
 import { cn } from '@/lib/cn';
 import { OpeningHours } from './OpeningHours';
 import { SectionHeading, SectionShell, type SectionTone } from './parts';

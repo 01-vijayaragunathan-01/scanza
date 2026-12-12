@@ -1,4 +1,4 @@
-import { WEEK_DAYS, type OpeningDay } from '@renza/shared';
+import { WEEK_DAYS, type OpeningDay } from '@scanzaa/shared';
 
 const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);

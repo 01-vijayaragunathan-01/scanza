@@ -1,4 +1,4 @@
-import type { PlatformRole } from '@renza/shared';
+import type { PlatformRole } from '@scanzaa/shared';
 import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';

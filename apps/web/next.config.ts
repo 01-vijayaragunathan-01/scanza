@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
    * Same-origin API in dev: the browser calls /api/v1 on whichever host it is on (app.localhost:3000), so the
    * API's httpOnly cookies are stored for that host and sent back on page loads (server-side guards).
    * `*.localhost` hosts are separate sites to the browser, so cookies on localhost:4000 would never reach them.
-   * In production NEXT_PUBLIC_API_URL points at https://api.renza.in and these rewrites go unused.
+   * In production NEXT_PUBLIC_API_URL points at https://api.scanzaa.in and these rewrites go unused.
    */
   async rewrites() {
     return [

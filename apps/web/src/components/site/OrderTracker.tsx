@@ -3,7 +3,11 @@
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ReceiptText } from 'lucide-react';
-import { type OrderStatus, type PublicOrderDto, type PublicSessionOrdersDto } from '@renza/shared';
+import {
+  type OrderStatus,
+  type PublicOrderDto,
+  type PublicSessionOrdersDto,
+} from '@scanzaa/shared';
 import { ApiError, apiGet } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatPrice } from '@/lib/format';

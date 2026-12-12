@@ -15,7 +15,7 @@ import {
   type TenantTheme,
   type ThemeUpdateResult,
   type UpdateRestaurantInput,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { takeLeadPrefill } from '@/components/platform/leadPrefill';
 import { TenantPreview, type PreviewDevice } from '@/components/tenant/TenantPreview';
 import { Button } from '@/components/ui/Button';
@@ -66,7 +66,7 @@ function themeWithImages(
 const uploadedUrl = (img: ImageValue) => (img.kind === 'url' ? img.url : undefined);
 
 /**
- * Add Website wizard (RENZA.md Prompt 16), also used to edit a restaurant. Five steps when creating (Basics,
+ * Add Website wizard (SCANZAA.md Prompt 16), also used to edit a restaurant. Five steps when creating (Basics,
  * Ordering, Branding, Theme, Owner), four when editing. Logo and hero image upload after the restaurant exists.
  */
 export function RestaurantWizard({
@@ -81,7 +81,7 @@ export function RestaurantWizard({
   const router = useRouter();
   const confirm = useConfirm();
   const steps = stepsFor(mode);
-  // Publishing a draft is PATCH /status (restaurant.suspend): the Renza team only, not owners.
+  // Publishing a draft is PATCH /status (restaurant.suspend): the Scanzaa team only, not owners.
   const canPublish = usePermission(Permission.RESTAURANT_SUSPEND);
   const [baseline, setBaseline] = useState(initialRestaurant);
 

@@ -1,11 +1,11 @@
 import { Quote, Star } from 'lucide-react';
-import type { SiteDecor, SiteReview, SiteSectionOf } from '@renza/shared';
+import type { SiteDecor, SiteReview, SiteSectionOf } from '@scanzaa/shared';
 import { cn } from '@/lib/cn';
 import { SectionHeading, SectionShell, type SectionTone } from './parts';
 import { Scroller } from './Scroller';
 
 /**
- * Reviews the restaurant entered itself (Renza never invents any). Cards, a swipeable row or large quotes.
+ * Reviews the restaurant entered itself (Scanzaa never invents any). Cards, a swipeable row or large quotes.
  */
 export function ReviewsSection({
   section: s,

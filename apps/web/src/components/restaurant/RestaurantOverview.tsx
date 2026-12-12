@@ -17,7 +17,7 @@ import type {
   RestaurantAnalyticsDto,
   StaffOrderEventDto,
   StatsRange,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -34,7 +34,7 @@ const FEED_SIZE = 12;
 const isStaffEvent = (p: unknown): p is StaffOrderEventDto =>
   typeof p === 'object' && p !== null && 'restaurantId' in p && 'order' in p;
 
-/** /r/[restaurantId] for owners, managers and admins (RENZA.md Prompt 17). */
+/** /r/[restaurantId] for owners, managers and admins (SCANZAA.md Prompt 17). */
 export function RestaurantOverview({ restaurantId }: { restaurantId: string }) {
   const qc = useQueryClient();
   const [range, setRange] = useState<StatsRange>('today');

@@ -42,3 +42,19 @@ export const listLeadsQuerySchema = paginationQuerySchema.extend({
   search: searchSchema.optional(),
 });
 export type ListLeadsQuery = z.infer<typeof listLeadsQuerySchema>;
+
+/**
+ * "Get a demo" form on the landing page (POST /public/leads, no sign-in). `website` is a honeypot that people
+ * never see; `formMs` is how long the form was open. The API accepts both and quietly drops likely bots.
+ */
+export const publicLeadSchema = z.object({
+  restaurantName,
+  contactName: nameSchema,
+  phone: phoneSchema,
+  email: z.union([z.literal(''), emailSchema]).optional(),
+  city: z.union([z.literal(''), city]).optional(),
+  message: z.string().trim().max(1000).optional(),
+  website: z.string().max(200).optional(),
+  formMs: z.number().int().min(0).max(86_400_000).optional(),
+});
+export type PublicLeadInput = z.infer<typeof publicLeadSchema>;

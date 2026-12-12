@@ -10,7 +10,7 @@ import {
   type OrderSource,
   type OrderStatus,
   type StaffMemberDto,
-} from '@renza/shared';
+} from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
