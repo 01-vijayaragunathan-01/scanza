@@ -21,3 +21,8 @@ no attribution required (credited here anyway). Downloaded 2026-12-12 as WebP, c
 | food/idli.webp | @vathikulam | https://unsplash.com/photos/H0_rN4gHc4k |
 | food/paneer.webp | Viktor Forgacs (@sonance) | https://unsplash.com/photos/WmKXu-bzygo |
 | food/tandoori.webp | Nathan Dumlao (@nate_dumlao) | https://unsplash.com/photos/8Uv6eanQWzY |
+
+## Generated
+| File | Source |
+| --- | --- |
+| hero-scene.webp | Generated with ChatGPT (image model) from Scanzaa's own prompt, supplied by the Scanzaa team (2026-12-12). Not a stock photo. |

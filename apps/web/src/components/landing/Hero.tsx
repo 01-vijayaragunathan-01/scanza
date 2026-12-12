@@ -9,6 +9,7 @@ import momos from '../../../public/landing/food/momos.webp';
 import paneer from '../../../public/landing/food/paneer.webp';
 import tandoori from '../../../public/landing/food/tandoori.webp';
 import tikkaNaan from '../../../public/landing/food/tikka-naan.webp';
+import heroScene from '../../../public/landing/hero-scene.webp';
 
 type Dish = {
   src: StaticImageData;
@@ -101,6 +102,18 @@ export function Hero() {
       className="relative isolate overflow-hidden pb-16 pt-14 sm:pt-20 xl:min-h-[max(calc(100svh-4rem),48rem)] xl:pb-24"
     >
       {/* Faint grid behind everything, fading out towards the edges. */}
+      {/* Guests scanning table QR codes in a restaurant, at 10 %, faded at the edges; the grid sits on top. */}
+      <div aria-hidden className="hero-scene pointer-events-none absolute inset-0 -z-10">
+        <Image
+          src={heroScene}
+          alt=""
+          fill
+          sizes="100vw"
+          quality={70}
+          placeholder="blur"
+          className="object-cover opacity-10"
+        />
+      </div>
       <div aria-hidden className="hero-grid pointer-events-none absolute inset-0 -z-10" />
       <div
         aria-hidden

@@ -378,6 +378,11 @@ dialog::backdrop {
   mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
 }
 
+/* Hero scene photo (components/landing/Hero.tsx): 10 % behind the hero, melting into the page at every edge. */
+.hero-scene {
+  mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 45%, transparent 100%);
+}
+
 /* Hero grid (components/landing/Hero.tsx): thin lines every 56px at low opacity, faded out by a radial mask. */
 .hero-grid {
   --grid-line: rgb(7 26 28 / 0.07);
