@@ -570,7 +570,7 @@ pills or decorative divider lines; no invented testimonials or stats.
 2. **Hero** — headline in the centre ("Scan Discover Dine", no full stops, rises word by word), large square 1:1
    food photo cards floating on the left and right (xl+, width scales with the screen, scroll parallax); below xl
    they drift past in a strip under the text. Behind it: a generated photo of guests scanning table QR codes in a restaurant
-   (`public/landing/hero-scene.webp`, 10 % opacity, radial fade, `.hero-scene`), then a faint 56 px grid (`.hero-grid`, ~6–7 % opacity, radial fade) sits
+   (`public/landing/hero-scene.webp`, 20 % opacity, radial fade, `.hero-scene`), then a faint 56 px grid (`.hero-grid`, ~6–7 % opacity, radial fade) sits
    behind it in both themes. No word-separator dots anywhere on the landing page.
 3. **Marquee** and **Statement** (words light up one by one with scroll).
 4. **How it works** (`landing/Journey.tsx`, `#how-it-works`) — an S-shaped path that starts inside card 1, passes

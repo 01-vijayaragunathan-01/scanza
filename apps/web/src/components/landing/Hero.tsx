@@ -102,7 +102,7 @@ export function Hero() {
       className="relative isolate overflow-hidden pb-16 pt-14 sm:pt-20 xl:min-h-[max(calc(100svh-4rem),48rem)] xl:pb-24"
     >
       {/* Faint grid behind everything, fading out towards the edges. */}
-      {/* Guests scanning table QR codes in a restaurant, at 10 %, faded at the edges; the grid sits on top. */}
+      {/* Guests scanning table QR codes in a restaurant, at 20 %, faded at the edges; the grid sits on top. */}
       <div aria-hidden className="hero-scene pointer-events-none absolute inset-0 -z-10">
         <Image
           src={heroScene}
@@ -111,7 +111,7 @@ export function Hero() {
           sizes="100vw"
           quality={70}
           placeholder="blur"
-          className="object-cover opacity-10"
+          className="object-cover opacity-20"
         />
       </div>
       <div aria-hidden className="hero-grid pointer-events-none absolute inset-0 -z-10" />
