@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { startTopLoader } from '@/components/ui/TopLoader';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Mail } from 'lucide-react';
@@ -31,6 +32,7 @@ export function LoginForm({ next }: { next?: string }) {
       toast.success(`Welcome, ${me.name.split(' ')[0] ?? me.name}`);
       // replace() already fetches the signed-in page fresh (dynamic pages aren't kept in the router cache);
       // an extra refresh() rendered the whole dashboard a second time.
+      startTopLoader();
       router.replace(afterLoginPath(me, next));
     } catch (err) {
       toast.error(err);

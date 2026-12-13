@@ -64,7 +64,7 @@ from one place.
 |---|---|
 | Frontend | **Next.js 15 (App Router) + TypeScript** |
 | Styling | **Tailwind CSS v4** (decided in Prompt 1; CSS-first config via `@theme` in `globals.css`) |
-| Dev performance | `npm run dev` also runs `scripts/warm-dev.mjs` (compiles every page in the background; `WARM=0` skips). Google fonts that are variable are loaded without fixed weights (fixed weights can break Turbopack dev). API keeps its DB pool warm (`warmPool`). Dashboards have `loading.tsx` skeletons |
+| Dev performance | `npm run dev` also runs `scripts/warm-dev.mjs` (compiles every page in the background; `WARM=0` skips). Google fonts that are variable are loaded without fixed weights (fixed weights can break Turbopack dev). API keeps its DB pool warm (`warmPool`). Dashboards have `loading.tsx` skeletons, and every Scanzaa page shows a thin brand loading bar at the top while switching pages (`components/ui/TopLoader.tsx`, mounted by `ScanzaaTheme`; `startTopLoader()` for code-driven navigation) |
 | Animation | **GSAP** + `@gsap/react` (`useGSAP`), ScrollTrigger. Public pages load GSAP lazily on idle via `useIdleGsap` (`apps/web/src/lib/gsap.ts`) for mobile performance. Landing page smooth wheel scrolling: **Lenis** (MIT; desktop + motion allowed only) |
 | Notifications | **react-hot-toast** |
 | Forms / validation | react-hook-form + zod |

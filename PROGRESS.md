@@ -807,6 +807,13 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
 - **Checks:** typecheck, lint, API auth tests 11/11, `next build` OK.
 - **You:** stop and restart `npm run dev` once so your server picks up the font fix and the warm-up.
 
+### Loading bar + re-check of speed — 2026-12-13
+- **Top loading bar** like Reddit's while switching pages (`components/ui/TopLoader.tsx`): starts on internal link
+  clicks, back/forward and after login; completes when the new page arrives. Landing, sign-in, dashboards only.
+- **Speed re-check** (fresh dev server, warmed): login → dashboard 1.9 s; platform pages 0.4–1.5 s; restaurant
+  dashboard pages 0.3–1.4 s; bar seen on every click.
+- The dev server that was still slow had been running since 11:59 (before the fixes); it must be fully restarted.
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 

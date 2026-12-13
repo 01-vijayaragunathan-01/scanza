@@ -360,6 +360,13 @@ dialog::backdrop {
   }
 }
 
+/* Page-switch loading bar (components/ui/TopLoader.tsx): brand colour with a soft glow at its leading edge. */
+.top-loader {
+  box-shadow:
+    0 0 10px var(--color-brand-500),
+    0 0 4px var(--color-brand-500);
+}
+
 /* Dashboards (DashboardShell): a faint, fixed brand glow in the top corner, like the landing backdrop but still. */
 .app-glow {
   background-image:
