@@ -11,7 +11,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "npm run build -w @scanzaa/shared && concurrently -k -n shared,api,web -c magenta,blue,cyan \"npm:dev -w @scanzaa/shared\" \"npm:dev -w @scanzaa/api\" \"npm:dev -w @scanzaa/web\"",
+    "dev": "npm run build -w @scanzaa/shared && concurrently -k -n shared,api,web,warm -c magenta,blue,cyan,gray \"npm:dev -w @scanzaa/shared\" \"npm:dev -w @scanzaa/api\" \"npm:dev -w @scanzaa/web\" \"node scripts/warm-dev.mjs\"",
     "build": "npm run build -w @scanzaa/shared && npm run build -w @scanzaa/api && npm run build -w @scanzaa/web",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run build -w @scanzaa/shared && npm run typecheck --workspaces --if-present",

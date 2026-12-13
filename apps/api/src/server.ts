@@ -2,6 +2,7 @@ import http from 'node:http';
 import { createApp } from './app';
 import { env } from './config/env';
 import { logger } from './lib/logger';
+import { warmPool } from './lib/prisma';
 import { runShutdownHooks } from './lib/shutdown';
 import { closeSockets, initSockets } from './sockets/io';
 
@@ -16,6 +17,8 @@ server.listen(env.PORT, () => {
   logger.info(
     `API listening on http://localhost:${env.PORT}/api/v1 (${env.NODE_ENV}), sockets on /socket`,
   );
+  // Open the database connections now, not on the first visitors' requests.
+  void warmPool();
 });
 
 let shuttingDown = false;

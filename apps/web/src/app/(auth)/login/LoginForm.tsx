@@ -29,8 +29,9 @@ export function LoginForm({ next }: { next?: string }) {
     try {
       const me = await apiPost<AuthMe>('/auth/login', values, { skipAuthRedirect: true });
       toast.success(`Welcome, ${me.name.split(' ')[0] ?? me.name}`);
+      // replace() already fetches the signed-in page fresh (dynamic pages aren't kept in the router cache);
+      // an extra refresh() rendered the whole dashboard a second time.
       router.replace(afterLoginPath(me, next));
-      router.refresh();
     } catch (err) {
       toast.error(err);
       resetField('password');

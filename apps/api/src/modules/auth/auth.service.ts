@@ -84,22 +84,26 @@ export async function login(req: Request, input: LoginInput) {
   if (!(await bcrypt.compare(input.password, user.passwordHash))) throw invalidCredentials();
   if (!user.isActive) throw new AppError(403, 'ACCOUNT_DISABLED', 'This account has been disabled');
 
+  // Everything after the password check is independent, so it runs in parallel: one database round trip of
+  // waiting instead of five (the region is far away, ~90 ms each).
   const now = new Date();
-  await Promise.all([
+  const [, , tokens, , me] = await Promise.all([
     prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: now } }),
     // housekeeping: drop this user's expired refresh tokens
     prisma.refreshToken.deleteMany({ where: { userId: user.id, expiresAt: { lt: now } } }),
+    issueTokens(user.id, user.platformRole),
+    logActivity(req, {
+      actorId: user.id,
+      action: 'auth.login',
+      entityType: 'User',
+      entityId: user.id,
+      meta: { userAgent: req.get('user-agent') ?? null },
+    }),
+    getMe(user.id),
   ]);
-  const tokens = await issueTokens(user.id, user.platformRole);
-  await logActivity(req, {
-    actorId: user.id,
-    action: 'auth.login',
-    entityType: 'User',
-    entityId: user.id,
-    meta: { userAgent: req.get('user-agent') ?? null },
-  });
 
-  return { tokens, me: await getMe(user.id) };
+  // getMe ran alongside the update, so report this sign-in as the last one (as before).
+  return { tokens, me: { ...me, lastLoginAt: now.toISOString() } };
 }
 
 /**

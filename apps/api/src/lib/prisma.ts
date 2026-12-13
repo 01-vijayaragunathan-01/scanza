@@ -27,10 +27,30 @@ if (!isProd) globalForPrisma.prisma = prisma;
 const keepAliveSeconds = env.DB_KEEPALIVE_SECONDS ?? (env.NODE_ENV === 'development' ? 240 : 0);
 let keepAlive: ReturnType<typeof setInterval> | undefined;
 if (keepAliveSeconds > 0 && !isTest) {
-  keepAlive = setInterval(() => {
-    prisma.$queryRaw`SELECT 1`.catch(() => undefined); // a failed ping just reconnects on the next query
-  }, keepAliveSeconds * 1000);
+  keepAlive = setInterval(() => void warmPool(), keepAliveSeconds * 1000);
   keepAlive.unref();
+}
+
+/** Pool size Prisma uses: `connection_limit` in DATABASE_URL (Prisma's own default otherwise; we assume 5). */
+function poolSize(): number {
+  try {
+    const n = Number(new URL(process.env.DATABASE_URL ?? '').searchParams.get('connection_limit'));
+    return Number.isInteger(n) && n > 0 ? Math.min(n, 20) : 5;
+  } catch {
+    return 5;
+  }
+}
+
+/**
+ * Opens (or keeps open) every pooled connection at once. Prisma connects lazily, and each new TLS connection to
+ * a far-away Neon region costs ~1 s, so the first requests that ran queries in parallel (login, the overview,
+ * any page right after a restart) paid it several times. Called on boot (server.ts) and by the keep-alive.
+ * Never throws: a failed ping just reconnects on the next query.
+ */
+export async function warmPool(): Promise<void> {
+  await Promise.all(
+    Array.from({ length: poolSize() }, () => prisma.$queryRaw`SELECT 1`.catch(() => undefined)),
+  );
 }
 
 onShutdown('prisma', () => {

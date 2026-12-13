@@ -55,9 +55,10 @@ const lato = Lato({
   preload: false,
 });
 
+// Variable font (weights 300–700): fixed weights made Google answer with "kit" URLs that Turbopack's dev font
+// loader cannot parse ("next/font/google queries have exactly one entry"), breaking every page that previews a site.
 const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
   style: ['normal', 'italic'],
   variable: '--tf-cormorant',
   display: 'swap',

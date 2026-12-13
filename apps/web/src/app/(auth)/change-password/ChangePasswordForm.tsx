@@ -45,8 +45,7 @@ export function ChangePasswordForm({ done, forced }: { done: string; forced: boo
       // The API sets fresh cookies and ends this account's other sessions.
       await apiPost('/auth/change-password', body);
       toast.success('Password changed');
-      router.replace(done);
-      router.refresh();
+      router.replace(done); // fetches the next page fresh; no second refresh() render needed
     } catch (err) {
       if (err instanceof ApiError && err.code === 'INVALID_CREDENTIALS') {
         setError('currentPassword', { message: err.message }, { shouldFocus: true });

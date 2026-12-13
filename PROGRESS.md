@@ -789,6 +789,24 @@ Not a numbered prompt; Current prompt stays 21 (deployment deferred by you until
 - **How to test:** sign in at http://app.localhost:3000/login, use the sun/moon button in the top bar, open a few
   dashboard pages, the waiter app and the kitchen screen.
 
+### Fix — platform very slow (login ~25 s, clicks up to a minute) — 2026-12-13
+Measured with a real browser (Playwright/Edge, throwaway test user, deleted after) against dev and a production build.
+- **Main cause (dev):** a Google font loaded with fixed weights (Cormorant Garamond, restaurant-site fonts) made Google
+  return "kit" font URLs that Turbopack dev can't parse. That build error made the *whole* dev server crawl (pages
+  10–26 s, icon requests failing). Fix: load it as a variable font (`components/tenant/fonts.ts`), like the earlier
+  Plus Jakarta Sans fix.
+- **First visit after a restart:** `npm run dev` now runs `scripts/warm-dev.mjs`, which opens every page once in the
+  background (~35 s) so they are compiled before you click (skip with `WARM=0`).
+- **API:** opens all database connections at boot and keeps them warm (`warmPool()` in `lib/prisma.ts`; each new
+  TLS connection to the Singapore DB costs ~1 s); login runs its post-password steps in parallel (one round trip).
+- **Web:** loading screens for both dashboards (`loading.tsx`, `PageLoading`), so a click answers immediately; login
+  and password change no longer render the next page twice (dropped `router.refresh()`).
+- `next.config.ts`: optional `NEXT_DIST_DIR` (default `.next`) so a production preview can be built while dev runs.
+- **Results:** dev (fresh server): login → dashboard 2.2 s, clicks 0.3–0.4 s (was 25 s / 3–16 s). Production
+  build: clicks ~0.1 s, login 1.6–4 s (password hashing + DB in Singapore).
+- **Checks:** typecheck, lint, API auth tests 11/11, `next build` OK.
+- **You:** stop and restart `npm run dev` once so your server picks up the font fix and the warm-up.
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 
