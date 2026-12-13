@@ -22,7 +22,7 @@ const base =
   'disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 ' +
   '[&_svg]:shrink-0';
 
-/** Primary is the logo teal (#00d7bc) with brand-950 text (7.4:1, WCAG AA); other text on white uses brand-700+. */
+/** Primary is the logo teal (#479087) with brand-950 text (7.4:1, WCAG AA); other text on white uses brand-700+. */
 const variants: Record<ButtonVariant, string> = {
   primary:
     'bg-brand-500 font-semibold text-brand-950 shadow-sm shadow-brand-500/30 hover:bg-brand-400 active:bg-brand-600',

@@ -17,9 +17,9 @@ export const contentType = 'image/png';
 const logo = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="228 302 1510 440">` +
     `<path transform="${MARK_TRANSFORM}" d="${MARK_PATH}" fill="#fff" fill-rule="evenodd"/>` +
-    `<path d="${SPARKLE_PATH}" stroke="#00d7bc" stroke-width="9"/>` +
+    `<path d="${SPARKLE_PATH}" stroke="#479087" stroke-width="9"/>` +
     `<path transform="${SCAN_TRANSFORM}" d="${SCAN_PATH}" fill="#fff" fill-rule="evenodd"/>` +
-    `<path transform="${ZAA_TRANSFORM}" d="${ZAA_PATH}" fill="#00d7bc" fill-rule="evenodd"/>` +
+    `<path transform="${ZAA_TRANSFORM}" d="${ZAA_PATH}" fill="#479087" fill-rule="evenodd"/>` +
     `</svg>`,
 )}`;
 
@@ -36,7 +36,7 @@ export default function OpengraphImage() {
         padding: 80,
         backgroundColor: '#060b0d',
         backgroundImage:
-          'radial-gradient(circle at 85% 15%, rgba(0,215,188,0.35), transparent 45%)',
+          'radial-gradient(circle at 85% 15%, rgba(71,144,135,0.35), transparent 45%)',
         color: '#e9f5f3',
         fontFamily: 'sans-serif',
       }}
@@ -55,7 +55,7 @@ export default function OpengraphImage() {
         >
           Guests scan, order, and your kitchen sees it instantly.
         </div>
-        <div style={{ display: 'flex', gap: 40, fontSize: 30, color: '#00d7bc', letterSpacing: 6 }}>
+        <div style={{ display: 'flex', gap: 40, fontSize: 30, color: '#479087', letterSpacing: 6 }}>
           <span>SCAN</span>
           <span>DISCOVER</span>
           <span>DINE</span>

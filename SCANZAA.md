@@ -506,11 +506,11 @@ or `orderingMode = WAITER_ONLY`. Prices are always recalculated server-side.
 
 ### Scanzaa platform theme (landing + dashboards)
 **Rebrand 2026-12-12:** the product is **Scanzaa** (domain `scanzaa.in`, packages `@scanzaa/*`, spec file
-SCANZAA.md); everything named Renza was renamed. Brand colour **#00D7BC** on white, with a dark mode.
+SCANZAA.md); everything named Renza was renamed. Brand colour **#479087** on white, with a dark mode.
 
 | Token | Light | Dark |
 |---|---|---|
-| `--brand-50 … 950` | `#e8fffb` … **`#00d7bc` (500)** … `#00806f` (700) … `#003530` (950) | same scale |
+| `--brand-50 … 950` | `#e8fffb` … **`#479087` (500)** … `#00806f` (700) … `#003530` (950) | same scale |
 | background | `#ffffff` | `#060b0d` |
 | surface | `#f6faf9` | `#0d1619` |
 | ink (text) / muted | `#071a1c` / `#5b6b70` | `#e9f5f3` / `#94a7ab` |
@@ -555,7 +555,7 @@ popover so they stay above open modals. Showcase: `/ui-kit` (dev only).
 `<Button variant="primary|secondary|outline|ghost|danger" size="sm|md|lg" loading>` wraps this.
 
 ### Landing page (scanzaa.in) — redesigned 2026-12-12
-Clean and modern, brand #00D7BC on white with a dark mode, real photos (Unsplash licence, credited in
+Clean and modern, brand #479087 on white with a dark mode, real photos (Unsplash licence, credited in
 `apps/web/public/landing/CREDITS.md`, lazy-loaded via `next/image`), GSAP scroll animation. No eyebrow labels, badge
 pills or decorative divider lines; no invented testimonials or stats.
 

@@ -110,7 +110,7 @@ export function Footer() {
         <svg viewBox={WORD_VIEWBOX} className="w-full overflow-visible" data-footer-word>
           <defs>
             <linearGradient id="footer-fill" x1="0" x2="1">
-              <stop offset="0" stopColor="#00d7bc" />
+              <stop offset="0" stopColor="#479087" />
               <stop offset="1" stopColor="#7cf3e1" />
             </linearGradient>
           </defs>
