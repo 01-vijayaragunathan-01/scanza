@@ -58,6 +58,7 @@ export function RestaurantsList() {
   const [page, setPage] = useState(1);
   const [searchText, setSearchText] = useState('');
   const [status, setStatus] = useState<'' | RestaurantStatus>('');
+  const [compliance, setCompliance] = useState<'' | ComplianceFilter>('');
   const [view, setView] = useState<View>('cards');
   const search = useDebouncedValue(searchText.trim());
 
@@ -75,6 +76,7 @@ export function RestaurantsList() {
     limit: PAGE_SIZE,
     ...(search ? { search } : {}),
     ...(status ? { status } : {}),
+    ...(compliance ? { compliance } : {}),
   };
   const list = useQuery({
     queryKey: [...restaurantsKey, 'list', params],
@@ -223,6 +225,12 @@ export function RestaurantsList() {
       ),
     },
     {
+      id: 'compliance',
+      header: 'GSTIN / FSSAI',
+      hideOnMobile: true,
+      cell: (r) => <ComplianceBadge r={r} />,
+    },
+    {
       id: 'mode',
       header: 'Ordering',
       hideOnMobile: true,
@@ -296,6 +304,22 @@ export function RestaurantsList() {
             { value: 'SUSPENDED', label: 'Suspended' },
           ]}
           wrapperClassName="sm:w-44"
+        />
+        <Select
+          aria-label="GSTIN / FSSAI verification"
+          value={compliance}
+          onChange={(e) => {
+            setCompliance(e.target.value as '' | ComplianceFilter);
+            setPage(1);
+          }}
+          options={[
+            { value: '', label: 'Any verification' },
+            { value: 'UNVERIFIED', label: 'Needs verifying' },
+            { value: 'VERIFIED', label: 'Verified' },
+            { value: 'REJECTED', label: 'Rejected' },
+            { value: 'MISSING', label: 'No GSTIN / FSSAI yet' },
+          ]}
+          wrapperClassName="sm:w-52"
         />
         <div
           role="group"
@@ -396,6 +420,7 @@ export function RestaurantsList() {
                     {restaurantStatusMeta[r.status].label}
                   </Badge>
                   <Badge tone="neutral">{orderingChannelsLabel(r)}</Badge>
+                  <ComplianceBadge r={r} />
                 </div>
                 <dl className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-surface p-3 text-center">
                   {(
@@ -452,5 +477,27 @@ export function RestaurantsList() {
         </>
       )}
     </>
+  );
+}
+
+type ComplianceFilter = 'UNVERIFIED' | 'VERIFIED' | 'REJECTED' | 'MISSING';
+
+const COMPLIANCE_BADGE = {
+  UNVERIFIED: { label: 'Needs verifying', tone: 'warning' },
+  VERIFIED: { label: 'Verified', tone: 'success' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
+} as const;
+
+/** GSTIN / FSSAI verification (Prompt 23); opens the restaurant's billing settings, where admins verify. */
+function ComplianceBadge({ r }: { r: RestaurantSummaryDto }) {
+  const meta = r.compliance ? COMPLIANCE_BADGE[r.compliance.status] : null;
+  return (
+    <Link
+      href={`/r/${r.id}/billing/settings`}
+      className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+      title="GSTIN / FSSAI — open billing settings"
+    >
+      <Badge tone={meta?.tone ?? 'neutral'}>{meta?.label ?? 'No GSTIN / FSSAI'}</Badge>
+    </Link>
   );
 }

@@ -70,11 +70,13 @@ export function requireRestaurantRole(...roles: RestaurantRole[]): RequestHandle
  * Checks the permission matrix (packages/shared/permissions.ts) against the user's platform role
  * and, on restaurant routes, the restaurant role set by requireRestaurantRole.
  * "Own"-scoped cells (OWN_SCOPED) must still be filtered in the service.
+ * Several permissions = any of them is enough (e.g. billing settings: read by whoever bills or configures).
  */
-export function requirePermission(permission: Permission): RequestHandler {
+export function requirePermission(...permissions: [Permission, ...Permission[]]): RequestHandler {
   return named('requirePermission', (req: Request, _res: Response, next: NextFunction) => {
     const auth = requireAuth(req);
-    if (!canAny([auth.platformRole, auth.restaurantRole], permission)) {
+    const roles = [auth.platformRole, auth.restaurantRole];
+    if (!permissions.some((p) => canAny(roles, p))) {
       next(AppError.forbidden());
       return;
     }

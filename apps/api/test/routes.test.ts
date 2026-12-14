@@ -87,7 +87,7 @@ describe('route policy (static)', () => {
         ...GUARDS.map((g) => r.chain.lastIndexOf(g)),
       );
       // Uploads take the restaurant id from ?restaurantId=, which must be read before the membership check.
-      if (key(r) === 'POST /uploads/image') return false;
+      if (key(r) === 'POST /uploads/image' || key(r) === 'POST /uploads/document') return false;
       return r.chain.some((n, i) => n === 'validate' && i < lastGuard);
     });
     expect(early.map(key)).toEqual([]);

@@ -17,5 +17,6 @@ export * from './schemas/tables';
 export * from './schemas/orders';
 export * from './schemas/analytics';
 export * from './orders';
+export * from './billing';
 export * from './realtime';
 export * from './schemas/realtime';

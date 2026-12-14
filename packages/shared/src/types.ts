@@ -9,6 +9,7 @@ import type {
   RestaurantRole,
   RestaurantStatus,
 } from './enums';
+import type { ComplianceSummary } from './billing';
 import type { ContrastWarning, TenantTheme } from './theme';
 
 /** GET /auth/me response (also returned by POST /auth/login). */
@@ -114,6 +115,8 @@ export type RestaurantSummaryDto = OrderingChannels & {
   /** Public site address, from TENANT_URL_TEMPLATE. */
   siteUrl: string;
   counts: { tables: number; dishes: number; staff: number };
+  /** GSTIN / FSSAI verification (Prompt 23); null when billing settings were never saved. */
+  compliance: ComplianceSummary | null;
   createdAt: string;
   updatedAt: string;
 };

@@ -66,6 +66,8 @@ export type UpdateRestaurantStatusInput = z.infer<typeof updateRestaurantStatusS
 export const listRestaurantsQuerySchema = paginationQuerySchema.extend({
   search: searchSchema.optional(),
   status: z.enum(RestaurantStatus).optional(),
+  /** Billing compliance (Prompt 23): MISSING = no GSTIN and no FSSAI entered yet. */
+  compliance: z.enum(['UNVERIFIED', 'VERIFIED', 'REJECTED', 'MISSING']).optional(),
 });
 export type ListRestaurantsQuery = z.infer<typeof listRestaurantsQuerySchema>;
 

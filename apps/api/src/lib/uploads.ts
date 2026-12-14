@@ -15,6 +15,14 @@ export function restaurantUploadDir(restaurantId: string): string {
 export const restaurantUploadUrl = (restaurantId: string, fileName: string) =>
   `${env.UPLOAD_PUBLIC_URL}/${restaurantId}/${fileName}`;
 
+/** True when `url` is a certificate uploaded for this restaurant (POST /uploads/document): WebP or PDF. */
+export function isRestaurantDocumentUrl(restaurantId: string, url: string): boolean {
+  const prefix = `${env.UPLOAD_PUBLIC_URL}/${restaurantId}/`;
+  return (
+    url.startsWith(prefix) && /^[A-Za-z0-9_-]{8,64}\.(webp|pdf)$/.test(url.slice(prefix.length))
+  );
+}
+
 /** True when `url` is an image uploaded for this restaurant (POST /uploads/image). */
 export function isRestaurantUploadUrl(restaurantId: string, url: string): boolean {
   const prefix = `${env.UPLOAD_PUBLIC_URL}/${restaurantId}/`;

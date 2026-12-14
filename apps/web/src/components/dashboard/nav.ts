@@ -1,6 +1,7 @@
 import {
   ChefHat,
   ClipboardList,
+  FileCheck2,
   Globe,
   History,
   LayoutDashboard,
@@ -142,6 +143,13 @@ export const restaurantNav: readonly NavItem[] = [
     segment: 'website',
     icon: Globe,
     permission: Permission.RESTAURANT_THEME_EDIT,
+  },
+  {
+    key: 'billing-settings',
+    label: 'Billing settings',
+    segment: 'billing/settings',
+    icon: FileCheck2,
+    permission: Permission.BILLING_SETTINGS,
   },
   {
     key: 'settings',

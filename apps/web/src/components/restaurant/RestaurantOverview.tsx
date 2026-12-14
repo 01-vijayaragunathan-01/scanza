@@ -1,6 +1,6 @@
 'use client';
 
-import { orderPlaceLabel } from '@scanzaa/shared';
+import { orderPlaceLabel, Permission, type RestaurantBillingDto } from '@scanzaa/shared';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -29,6 +29,9 @@ import { formatNumber, formatPrice, formatRelative, plural, todayIst } from '@/l
 import { useSocketConnected, useSocketEvent, useSocketRoom } from '@/lib/socket';
 import { ORDER_SOURCE_LABEL, ORDER_STATUS_LABEL, ORDER_STATUS_TONE } from './orderLabels';
 import { RANGE_LABEL, RangePicker } from './RangePicker';
+import { billingKey } from './billing/BillingSettings';
+import { ComplianceReminder } from './billing/ComplianceReminder';
+import { usePermission } from '@/lib/auth';
 
 const FEED_SIZE = 12;
 
@@ -41,6 +44,14 @@ export function RestaurantOverview({ restaurantId }: { restaurantId: string }) {
   const [range, setRange] = useState<StatsRange>('today');
   const summaryKey = ['r', restaurantId, 'analytics', range] as const;
   const feedKey = ['r', restaurantId, 'orders', 'feed'] as const;
+
+  // FSSAI / GSTIN reminders (Prompt 23); only the Owner (and admins) get the link to fix them.
+  const billing = useQuery({
+    queryKey: billingKey(restaurantId),
+    queryFn: () => apiGet<RestaurantBillingDto>(`/restaurants/${restaurantId}/billing`),
+    staleTime: 5 * 60_000,
+  });
+  const canEditBilling = usePermission(Permission.BILLING_SETTINGS, restaurantId);
 
   const summary = useQuery({
     queryKey: summaryKey,
@@ -101,6 +112,11 @@ export function RestaurantOverview({ restaurantId }: { restaurantId: string }) {
         description="How the restaurant is doing, and orders as they come in."
         actions={<RangePicker value={range} onChange={setRange} label="Period for the numbers" />}
       />
+      {billing.data && (
+        <div className="mb-6">
+          <ComplianceReminder billing={billing.data} showLink={canEditBilling} />
+        </div>
+      )}
 
       {summary.isError ? (
         <EmptyState

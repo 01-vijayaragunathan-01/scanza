@@ -514,6 +514,7 @@ model Lead {
 | Public (no auth) | `POST /public/leads` (landing demo form, see Part 8), `GET /public/restaurants/:slug`, `GET /public/restaurants/:slug/menu`, `GET /public/tables/:qrToken`, `POST /public/tables/:qrToken/orders`, `GET /public/sessions/:id/orders?qrToken=`, `POST /public/tables/:qrToken/call-waiter` |
 | Uploads | `POST /uploads/image?restaurantId=` (multipart field `file`; OWNER, MANAGER, admins; max 2 MB, jpg/png/webp → webp, max 1200 px) |
 | Analytics | `GET /restaurants/:rid/analytics/summary?range=today|7d|30d` |
+| Billing settings (Prompt 23) | `GET/PATCH /restaurants/:rid/billing`, `POST /restaurants/:rid/billing/verify` (admins), `POST /uploads/document?restaurantId=` (certificates), `GET /restaurants?compliance=` |
 
 Public order endpoint rules: rate limit per IP + per qrToken, reject if table inactive, restaurant not ACTIVE,
 or QR ordering is off (`qrOrdering = false`, 403 `ORDERING_DISABLED`). Prices are always recalculated server-side.
@@ -1044,6 +1045,9 @@ verifiedById?, gstCertUrl?, fssaiCertUrl?, timestamps. GST rate stays Restaurant
 no GSTIN, no tax lines).
 Validation: GSTIN format + check character + state code; FSSAI 14 digits with a valid structure. Only the Owner (and
 platform admins) edit GSTIN/FSSAI; a change resets complianceStatus to UNVERIFIED; ActivityLog keeps old → new.
+Implementation note: billing settings also store `stateCode` (GST state code picked from a list), because restaurants
+have no structured state; the GSTIN must start with it. A changed number without the declaration → 400
+`DECLARATION_REQUIRED`. Admins verify on the restaurant's Billing settings page (`/r/{id}/billing/settings`).
 Uploads: certificates as image or PDF (≤ 2 MB). Platform admins: "Unverified" badge + filter on Restaurants, a
 Verify / Reject action with a note, and links to the public FoSCoS and GST lookups. Owners see a reminder when FSSAI
 is missing and 30 days before fssaiExpiresOn. Numbers print on bills even while unverified.

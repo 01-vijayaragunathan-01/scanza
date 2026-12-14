@@ -1,4 +1,9 @@
-import { Permission, UPLOAD_IMAGE_TYPES, UPLOAD_MAX_BYTES } from '@scanzaa/shared';
+import {
+  Permission,
+  UPLOAD_DOCUMENT_TYPES,
+  UPLOAD_IMAGE_TYPES,
+  UPLOAD_MAX_BYTES,
+} from '@scanzaa/shared';
 import { Router, type RequestHandler } from 'express';
 import multer from 'multer';
 import { authenticate } from '../../middlewares/authenticate';
@@ -60,4 +65,42 @@ uploadsRoutes.post(
   uploadRateLimit,
   parseImage,
   asyncHandler(ctrl.uploadImage),
+);
+
+const DOCUMENT_TYPES: readonly string[] = UPLOAD_DOCUMENT_TYPES;
+const multerDocument = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: UPLOAD_MAX_BYTES, files: 1, fields: 5, parts: 6 },
+  fileFilter: (_req, file, cb) => {
+    if (DOCUMENT_TYPES.includes(file.mimetype)) cb(null, true);
+    else cb(AppError.badRequest('Only PDF, JPG, PNG or WebP files are allowed'));
+  },
+}).single('file');
+const parseDocument: RequestHandler = (req, res, next) => {
+  multerDocument(req, res, (err: unknown) => {
+    if (!err) return next();
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return next(new AppError(413, 'PAYLOAD_TOO_LARGE', 'Files must be 2 MB or smaller'));
+      }
+      return next(AppError.badRequest(`Upload error: ${err.message}`));
+    }
+    next(err);
+  });
+};
+
+/**
+ * POST /uploads/document?restaurantId=… (multipart, field "file"): GSTIN / FSSAI certificates (Prompt 23).
+ * Who: whoever may edit billing settings (Owner, platform admins).
+ */
+uploadsRoutes.post(
+  '/document',
+  authenticate,
+  validate({ query: uploadImageQuerySchema }),
+  ridFromQuery,
+  requireRestaurantRole(),
+  requirePermission(Permission.BILLING_SETTINGS),
+  uploadRateLimit,
+  parseDocument,
+  asyncHandler(ctrl.uploadDocument),
 );

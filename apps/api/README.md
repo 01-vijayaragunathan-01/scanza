@@ -121,6 +121,20 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
   applies EXIF rotation, resizes to fit 1200 px, strips metadata and saves `UPLOAD_DIR/{restaurantId}/{nanoid}.webp`.
   Returns `{ url, width, height, bytes }`. Outside production the API serves `/uploads` itself
   (`Cross-Origin-Resource-Policy: cross-origin`, 30-day immutable cache); Nginx does it in production.
+- `POST /uploads/document?restaurantId=…` (Prompt 23; Owner / platform admins): GSTIN / FSSAI certificate, PDF (kept
+  if its header is `%PDF-`) or image (WebP, up to 2400 px), 2 MB. Returns `{ url, kind: 'pdf' | 'image', bytes }`.
+
+## Billing settings (Prompt 23)
+
+- `GET /restaurants/:rid/billing` (Owner, Manager, Cashier, platform admins): settings with defaults when never saved,
+  plus the restaurant's name / address / phone / logo / `taxPercent` (bill fallbacks).
+- `PATCH /restaurants/:rid/billing` (Owner, platform admins): any subset; `null` clears. GSTIN (format, check
+  character, must match `stateCode`) and FSSAI (14 digits, structure) are validated; changing either needs
+  `declaration: true` (else 400 `DECLARATION_REQUIRED`) and resets `complianceStatus` to `UNVERIFIED`. Certificate
+  links must be this restaurant's uploads. Logged as `billing.update` with old → new numbers.
+- `POST /restaurants/:rid/billing/verify` (Super Admin, Admin): `{ status: VERIFIED | REJECTED, note? }`; 409 when
+  there is no number yet. Logged as `billing.verify` / `billing.reject`.
+- `GET /restaurants?compliance=UNVERIFIED|VERIFIED|REJECTED|MISSING`; list items carry `compliance`.
 
 ## Tables & QR codes (Prompt 9)
 

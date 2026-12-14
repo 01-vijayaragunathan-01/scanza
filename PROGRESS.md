@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 23
+**Current prompt:** 24
 **Last updated:** 2026-12-15
 
 ---
@@ -39,7 +39,7 @@
 ## Phase E — Ordering channels, billing & kiosk (added 2026-12-14)
 - [x] Prompt 21 — Ordering channels (QR / Waiter / Kiosk switches) + Cashier role
 - [x] Prompt 22 — Orders without a table: order type & new sources
-- [ ] Prompt 23 — Billing settings & compliance (GSTIN / FSSAI)
+- [x] Prompt 23 — Billing settings & compliance (GSTIN / FSSAI)
 - [ ] Prompt 24 — Billing core: bills, totals, professional printed bill
 - [ ] Prompt 25 — Counter quick bill (POS) + day-end report
 - [ ] Prompt 26 — Kiosk ordering
@@ -863,6 +863,28 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
   kitchen and analytics); `next build` OK; Playwright e2e passed on a production build.
 - **How to test:** nothing creates table-less orders from the UI yet (counter in Prompt 25, kiosk in 26). Existing
   flows should look the same; on Live orders try the new source and Dine in / Takeaway filters.
+
+### Prompt 23 — Billing settings & compliance (GSTIN / FSSAI) — 2026-12-15
+- **Migration** `20261215120000_restaurant_billing` (applied, no drift): `RestaurantBilling` (one per restaurant:
+  bill name / address / phone, `stateCode`, GSTIN, FSSAI + expiry, prices-include-GST, bill prefix / footer, paper
+  width, verification status / note / by / at, certificate links), enums `PaperWidth`, `ComplianceStatus`.
+- **Shared** (`billing.ts`): Indian states with GST codes; GSTIN check (format, mod-36 check character, state code,
+  must match the chosen state); FSSAI check (14 digits, licence/registration, state code, no fillers); schemas, DTOs,
+  `fssaiDaysLeft`. `requirePermission` now accepts several permissions (any).
+- **API:** `GET/PATCH /restaurants/:rid/billing`, `POST …/billing/verify` (admins), `POST /uploads/document`
+  (PDF by real header, or image), restaurant list `compliance` + filter. Changing GSTIN/FSSAI needs the owner's
+  declaration and resets verification; all logged.
+- **Web:** Owner-only **Billing settings** page (`/r/{id}/billing/settings`): bill details, state, GST (rate shown,
+  prices-include-GST switch), FSSAI + expiry, certificates, bill layout, live GSTIN/FSSAI errors, declaration
+  checkbox; admins get Verify / Reject with FoSCoS and GST-search links. Reminder bar (FSSAI missing / expiring in
+  30 days / expired / rejected / GST charged without GSTIN) there and on the restaurant overview. Platform
+  Restaurants: GSTIN / FSSAI badge (links to the page) and a verification filter.
+- **Checks:** typecheck, lint, prettier; `npm test` 170/170 (new `billing.test.ts`); `next build` OK; Playwright
+  e2e passed; scripted owner → admin run on a throwaway restaurant (saved, listed as "Needs verifying", verified),
+  deleted afterwards.
+- **How to test:** as the restaurant Owner open **Billing settings**; pick a state, enter a GSTIN from another state
+  (error), fix it, add the FSSAI number and an expiry date within 30 days, tick the declaration, Save, upload a
+  certificate. As Super Admin: Restaurants list → "Needs verifying" badge → Mark verified.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

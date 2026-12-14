@@ -60,6 +60,18 @@ enum OrderType {
   TAKEAWAY
 }
 
+// + added (Prompt 23): billing settings
+enum PaperWidth {
+  MM_80
+  MM_58
+}
+
+enum ComplianceStatus {
+  UNVERIFIED
+  VERIFIED
+  REJECTED
+}
+
 enum LeadStatus {
   NEW
   CONTACTED
@@ -69,26 +81,27 @@ enum LeadStatus {
 }
 
 model User {
-  id                 String             @id @default(cuid())
+  id                 String              @id @default(cuid())
   name               String
-  email              String             @unique
+  email              String              @unique
   phone              String?
   passwordHash       String
   platformRole       PlatformRole? // null = restaurant-only user
-  isActive           Boolean            @default(true)
-  mustChangePassword Boolean            @default(false) // + added: set true when created with a temp password
+  isActive           Boolean             @default(true)
+  mustChangePassword Boolean             @default(false) // + added: set true when created with a temp password
   lastLoginAt        DateTime?
   createdById        String?
   deletedAt          DateTime? // + added: soft delete
   memberships        RestaurantMember[]
   activities         ActivityLog[]
   refreshTokens      RefreshToken[]
-  restaurantsCreated Restaurant[]       @relation("RestaurantCreator") // + added
-  assignedLeads      Lead[]             @relation("LeadAssignee") // + added
-  ordersTaken        Order[]            @relation("OrderWaiter") // + added
-  ordersServed       Order[]            @relation("OrderServer") // + added (Prompt 7)
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  verifiedBillings   RestaurantBilling[] @relation("BillingVerifier") // + added (Prompt 23)
+  restaurantsCreated Restaurant[]        @relation("RestaurantCreator") // + added
+  assignedLeads      Lead[]              @relation("LeadAssignee") // + added
+  ordersTaken        Order[]             @relation("OrderWaiter") // + added
+  ordersServed       Order[]             @relation("OrderServer") // + added (Prompt 7)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 
   @@index([platformRole, isActive]) // + added
 }
@@ -133,6 +146,7 @@ model Restaurant {
   tables         Table[]
   tableSessions  TableSession[] // + added
   orders         Order[]
+  billing        RestaurantBilling? // + added (Prompt 23)
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
@@ -302,4 +316,34 @@ model Lead {
   updatedAt      DateTime    @updatedAt
 
   @@index([assignedToId, status]) // + added
+}
+
+/// Billing settings & compliance, one per restaurant (Prompt 23). Printed on every bill (Prompt 24).
+/// GST rate stays Restaurant.taxPercent (0 = not GST-registered: no GSTIN, no tax lines).
+model RestaurantBilling {
+  id               String           @id @default(cuid())
+  restaurantId     String           @unique
+  legalName        String?
+  billAddress      String?
+  billPhone        String?
+  stateCode        String? // GST state code, e.g. "32" Kerala; a GSTIN must start with it
+  gstin            String?
+  fssaiNumber      String?
+  fssaiExpiresOn   DateTime?        @db.Date
+  pricesIncludeTax Boolean          @default(false)
+  billPrefix       String?
+  billFooter       String?
+  paperWidth       PaperWidth       @default(MM_80)
+  complianceStatus ComplianceStatus @default(UNVERIFIED)
+  complianceNote   String?
+  verifiedAt       DateTime?
+  verifiedById     String?
+  gstCertUrl       String?
+  fssaiCertUrl     String?
+  restaurant       Restaurant       @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  verifiedBy       User?            @relation("BillingVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([complianceStatus])
 }

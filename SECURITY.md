@@ -53,6 +53,13 @@ It then calls every non-public route without a session and expects 401. It also 
 - Uploads: images only (JPEG/PNG/WebP), 2 MB, 1 file per request. Each upload is decoded and re-encoded to WebP by
   sharp, with a pixel limit, so whatever the client claims about the file, only a clean image is stored. Only staff
   with menu or theme permissions can upload, 30 a minute.
+- Certificates (`POST /uploads/document`, Prompt 23): PDF or image, 2 MB, Owner / platform admins only. A PDF is kept
+  only if its real header is `%PDF-` (the MIME type is just a hint); images are re-encoded to WebP like other uploads.
+  Files get unguessable names under the restaurant's folder and are served like other uploads (`nosniff`). GSTIN and
+  FSSAI certificates are public-register documents, so link secrecy is enough; billing settings only accept links to
+  the restaurant's own uploads.
+- GSTIN / FSSAI numbers: format + GSTIN check character + state checks; only the Owner and platform admins change
+  them, with a declaration; every change (old → new) and every verify / reject is in the activity log.
 - React escapes all rendered text. Restaurant-supplied links (website editor) must be `http(s)` URLs without spaces.
 
 ## 4. Abuse and rate limits

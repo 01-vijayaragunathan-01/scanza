@@ -52,6 +52,7 @@ const restaurantSelect = {
   createdById: true,
   createdAt: true,
   updatedAt: true,
+  billing: { select: { complianceStatus: true, gstin: true, fssaiNumber: true } },
   _count: {
     select: {
       tables: true,
@@ -78,6 +79,14 @@ function toSummary(r: RestaurantRow): RestaurantSummaryDto {
     currency: r.currency,
     taxPercent: r.taxPercent,
     siteUrl: tenantSiteUrl(r.slug),
+    compliance:
+      r.billing && (r.billing.gstin || r.billing.fssaiNumber)
+        ? {
+            status: r.billing.complianceStatus,
+            hasGstin: !!r.billing.gstin,
+            hasFssai: !!r.billing.fssaiNumber,
+          }
+        : null,
     counts: { tables: r._count.tables, dishes: r._count.dishes, staff: r._count.members },
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
@@ -136,12 +145,25 @@ async function assertSlugAvailable(slug: string, excludeRestaurantId?: string) {
 
 // ---------- list / get ----------
 
+/** Platform filter on GSTIN / FSSAI verification (Prompt 23). MISSING = no number entered yet. */
+function complianceWhere(c: ListRestaurantsQuery['compliance']): Prisma.RestaurantWhereInput {
+  if (!c) return {};
+  const hasNumber: Prisma.RestaurantBillingWhereInput = {
+    OR: [{ gstin: { not: null } }, { fssaiNumber: { not: null } }],
+  };
+  if (c === 'MISSING') {
+    return { OR: [{ billing: null }, { billing: { gstin: null, fssaiNumber: null } }] };
+  }
+  return { billing: { complianceStatus: c, ...hasNumber } };
+}
+
 export async function listRestaurants(auth: AuthContext, query: ListRestaurantsQuery) {
   const where: Prisma.RestaurantWhereInput = {
     deletedAt: null,
     // Sales executives see the restaurants that came from their own leads.
     ...(auth.platformRole === 'SALES_EXECUTIVE' ? { lead: { assignedToId: auth.userId } } : {}),
     ...(query.status ? { status: query.status } : {}),
+    ...complianceWhere(query.compliance),
     ...(query.search
       ? {
           OR: [
