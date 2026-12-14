@@ -12,6 +12,7 @@ import {
   type OrderItemStatus,
   type OrderSource,
   type OrderStatus,
+  type OrderType,
   type PublicOrderDto,
   type PublicSessionOrdersDto,
 } from '@scanzaa/shared';
@@ -50,6 +51,7 @@ const orderSelect = {
   orderDate: true,
   status: true,
   source: true,
+  orderType: true,
   sessionId: true,
   customerName: true,
   customerPhone: true,
@@ -86,8 +88,9 @@ function toOrderDto(o: OrderRow): OrderDto {
     orderDate: o.orderDate.toISOString().slice(0, 10),
     status: o.status,
     source: o.source,
+    orderType: o.orderType,
     sessionId: o.sessionId,
-    table: o.session.table,
+    table: o.session?.table ?? null,
     waiter: o.waiter,
     servedBy: o.servedBy,
     customerName: o.customerName,
@@ -176,7 +179,9 @@ async function priceLines(restaurantId: string, lines: Line[], taxPercent: numbe
 
 type NewOrder = {
   restaurantId: string;
-  tableId: string;
+  /** null: kiosk / takeaway / counter order without a table (Prompt 22) — no table session. */
+  tableId: string | null;
+  orderType?: OrderType;
   source: OrderSource;
   status: OrderStatus;
   waiterId: string | null;
@@ -192,7 +197,7 @@ type NewOrder = {
  */
 async function insertOrder(o: NewOrder, log?: { req: Request }) {
   return prisma.$transaction(async (tx) => {
-    const sessionId = await openSessionTx(tx, o.restaurantId, o.tableId);
+    const sessionId = o.tableId ? await openSessionTx(tx, o.restaurantId, o.tableId) : null;
     const ymd = istDateString();
     const orderDate = dateOnly(ymd);
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`order-number:${o.restaurantId}:${ymd}`}))`;
@@ -208,6 +213,7 @@ async function insertOrder(o: NewOrder, log?: { req: Request }) {
         orderNumber: (last._max.orderNumber ?? 0) + 1,
         status: o.status,
         source: o.source,
+        orderType: o.orderType ?? 'DINE_IN',
         waiterId: o.waiterId,
         customerName: o.customerName ?? null,
         customerPhone: o.customerPhone ?? null,
@@ -351,6 +357,7 @@ export async function listOrders(restaurantId: string, q: ListOrdersQuery) {
     restaurantId,
     ...(status !== undefined ? { status } : {}),
     ...(q.source ? { source: q.source } : {}),
+    ...(q.orderType ? { orderType: q.orderType } : {}),
     ...(q.waiterId ? { waiterId: q.waiterId } : {}),
     ...(q.sessionId ? { sessionId: q.sessionId } : {}),
     ...(q.tableId ? { session: { tableId: q.tableId } } : {}),

@@ -50,6 +50,14 @@ enum OrderItemStatus {
 enum OrderSource {
   CUSTOMER_QR
   WAITER
+  KIOSK // + added (Prompt 22)
+  COUNTER // + added (Prompt 22): quick bill at the counter
+}
+
+// + added (Prompt 22)
+enum OrderType {
+  DINE_IN
+  TAKEAWAY
 }
 
 enum LeadStatus {
@@ -209,13 +217,14 @@ model TableSession {
 }
 
 model Order {
-  id            String       @id @default(cuid())
+  id            String        @id @default(cuid())
   restaurantId  String
-  sessionId     String
-  orderDate     DateTime     @db.Date // + added: IST calendar day, scopes the daily orderNumber
+  sessionId     String? // + changed (Prompt 22): kiosk / takeaway / counter orders have no table
+  orderDate     DateTime      @db.Date // + added: IST calendar day, scopes the daily orderNumber
   orderNumber   Int // per-restaurant daily counter
-  status        OrderStatus  @default(PLACED)
+  status        OrderStatus   @default(PLACED)
   source        OrderSource
+  orderType     OrderType     @default(DINE_IN) // + added (Prompt 22)
   waiterId      String?
   customerName  String?
   customerPhone String?
@@ -226,13 +235,13 @@ model Order {
   cancelReason  String?
   servedAt      DateTime? // + added (Prompt 7): when it was marked SERVED
   servedById    String? // + added (Prompt 7): staff member who marked it SERVED
-  restaurant    Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  session       TableSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  waiter        User?        @relation("OrderWaiter", fields: [waiterId], references: [id], onDelete: SetNull) // + added
-  servedBy      User?        @relation("OrderServer", fields: [servedById], references: [id], onDelete: SetNull) // + added (Prompt 7)
+  restaurant    Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  session       TableSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  waiter        User?         @relation("OrderWaiter", fields: [waiterId], references: [id], onDelete: SetNull) // + added
+  servedBy      User?         @relation("OrderServer", fields: [servedById], references: [id], onDelete: SetNull) // + added (Prompt 7)
   items         OrderItem[]
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   @@unique([restaurantId, orderDate, orderNumber]) // + added: transaction-safe daily numbering
   @@index([restaurantId, status, createdAt])

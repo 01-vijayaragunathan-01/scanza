@@ -4,6 +4,7 @@ import type {
   OrderingChannels,
   OrderSource,
   OrderStatus,
+  OrderType,
   PlatformRole,
   RestaurantRole,
   RestaurantStatus,
@@ -267,8 +268,11 @@ export type OrderDto = {
   orderDate: string;
   status: OrderStatus;
   source: OrderSource;
-  sessionId: string;
-  table: { id: string; label: string };
+  /** Dine in / takeaway (Prompt 22). */
+  orderType: OrderType;
+  /** null for orders without a table: kiosk, takeaway, counter (Prompt 22). */
+  sessionId: string | null;
+  table: { id: string; label: string } | null;
   waiter: { id: string; name: string } | null;
   servedBy: { id: string; name: string } | null;
   customerName: string | null;

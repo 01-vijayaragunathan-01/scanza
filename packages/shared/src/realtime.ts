@@ -39,7 +39,8 @@ export type DishAvailabilityEventDto = {
 export type OrderItemUpdatedEventDto = {
   restaurantId: string;
   orderId: string;
-  sessionId: string;
+  /** null for orders without a table (Prompt 22). */
+  sessionId: string | null;
   itemId: string;
   status: OrderItemStatus;
 };

@@ -40,7 +40,9 @@ function emitOrder(name: 'order:created' | 'order:updated', { restaurantId, orde
     restaurantId,
     order,
   });
-  io.to(rooms.session(order.sessionId)).emit(name, { order: toPublicOrder(order) });
+  // Orders without a table (kiosk, takeaway, counter) have no guest session to tell.
+  if (order.sessionId)
+    io.to(rooms.session(order.sessionId)).emit(name, { order: toPublicOrder(order) });
 }
 
 /** order:created → staff, kitchen (full order) and the table's session room (public view) */
@@ -53,7 +55,11 @@ export const emitOrderUpdated = (event: OrderEvent) => emitOrder('order:updated'
 export function emitOrderItemUpdated(event: OrderItemEvent): void {
   const rid = event.restaurantId;
   getIo()
-    ?.to([rooms.staff(rid), rooms.kitchen(rid), rooms.session(event.sessionId)])
+    ?.to([
+      rooms.staff(rid),
+      rooms.kitchen(rid),
+      ...(event.sessionId ? [rooms.session(event.sessionId)] : []),
+    ])
     .emit('orderItem:updated', event);
 }
 

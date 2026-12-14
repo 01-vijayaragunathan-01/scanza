@@ -466,6 +466,71 @@ describe('order lifecycle', () => {
   });
 });
 
+describe('orders without a table (Prompt 22)', () => {
+  it('kiosk / takeaway orders list, filter, move through the kitchen and count in analytics', async () => {
+    const k = await restaurant();
+    const kOwner = (await member(k.id, 'OWNER')).c;
+    const kChef = (await member(k.id, 'CHEF')).c;
+    // No endpoint creates them yet (counter: Prompt 25, kiosk: Prompt 26), so insert one as the service would.
+    const kiosk = await prisma.order.create({
+      data: {
+        restaurantId: k.id,
+        sessionId: null,
+        orderDate: dateOnly(istDateString()),
+        orderNumber: 1,
+        status: 'PLACED',
+        source: 'KIOSK',
+        orderType: 'TAKEAWAY',
+        subtotalPaise: 9000,
+        taxPaise: 450,
+        totalPaise: 9450,
+        items: {
+          create: [{ dishId: k.dishId, nameSnapshot: 'Dosa', pricePaise: 9000, quantity: 1 }],
+        },
+      },
+      include: { items: true },
+    });
+
+    const list = await request(app).get(S('/orders', k.id)).set('Cookie', kOwner);
+    expect(list.status).toBe(200);
+    expect(list.body.data).toHaveLength(1);
+    expect(list.body.data[0]).toMatchObject({
+      id: kiosk.id,
+      source: 'KIOSK',
+      orderType: 'TAKEAWAY',
+      sessionId: null,
+      table: null,
+    });
+    const byType = (q: Record<string, string>) =>
+      request(app).get(S('/orders', k.id)).query(q).set('Cookie', kOwner);
+    expect((await byType({ orderType: 'TAKEAWAY' })).body.data).toHaveLength(1);
+    expect((await byType({ orderType: 'DINE_IN' })).body.data).toHaveLength(0);
+    expect((await byType({ source: 'KIOSK' })).body.data).toHaveLength(1);
+    expect((await byType({ source: 'COUNTER' })).body.data).toHaveLength(0);
+
+    // Through the kitchen like any other order.
+    const move = (c: string, status: string) =>
+      request(app)
+        .patch(S(`/orders/${kiosk.id}/status`, k.id))
+        .set('Cookie', c)
+        .send({ status });
+    expect((await move(kOwner, 'ACCEPTED')).status).toBe(200);
+    const item = await request(app)
+      .patch(S(`/order-items/${kiosk.items[0]!.id}/status`, k.id))
+      .set('Cookie', kChef)
+      .send({ status: 'READY' });
+    expect(item.status).toBe(200);
+    const ready = await request(app)
+      .get(S(`/orders/${kiosk.id}`, k.id))
+      .set('Cookie', kOwner);
+    expect(ready.body.data).toMatchObject({ status: 'READY', table: null });
+
+    const stats = await request(app).get(S('/analytics/summary', k.id)).set('Cookie', kOwner);
+    expect(stats.status).toBe(200);
+    expect(stats.body.data).toMatchObject({ orders: 1, revenuePaise: 9450 });
+  });
+});
+
 describe('cashier (Prompt 21)', () => {
   it('sees live orders but cannot take, move or cancel them, nor edit the menu', async () => {
     const cashier = (await member(R.id, 'CASHIER')).c;

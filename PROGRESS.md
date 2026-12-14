@@ -3,8 +3,8 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 22
-**Last updated:** 2026-12-14
+**Current prompt:** 23
+**Last updated:** 2026-12-15
 
 ---
 
@@ -38,7 +38,7 @@
 
 ## Phase E — Ordering channels, billing & kiosk (added 2026-12-14)
 - [x] Prompt 21 — Ordering channels (QR / Waiter / Kiosk switches) + Cashier role
-- [ ] Prompt 22 — Orders without a table: order type & new sources
+- [x] Prompt 22 — Orders without a table: order type & new sources
 - [ ] Prompt 23 — Billing settings & compliance (GSTIN / FSSAI)
 - [ ] Prompt 24 — Billing core: bills, totals, professional printed bill
 - [ ] Prompt 25 — Counter quick bill (POS) + day-end report
@@ -847,6 +847,22 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
 - **How to test:** Dashboard → Restaurants → edit one (or Restaurant → Settings) → "How guests order": try turning
   QR off (the site's QR menu then shows "Call waiter"), turn Kiosk on, try turning all off (refused). Staff → Add →
   role Cashier; sign in as that cashier: only Live orders.
+
+### Prompt 22 — Orders without a table: order type & new sources — 2026-12-15
+- **Migration** `20261215090000_orders_without_table` (applied, no drift): `Order.sessionId` optional; new enum
+  `OrderType` (`DINE_IN` / `TAKEAWAY`, existing orders `DINE_IN`); `OrderSource` + `KIOSK`, `COUNTER`.
+- **Shared:** `OrderDto.table` / `sessionId` may be null, `orderType` added; `ORDER_SOURCE_LABEL`,
+  `ORDER_TYPE_LABEL`, `orderPlaceLabel()` ("T4", "T4 · Takeaway", "Kiosk · Takeaway", "Counter · Dine in");
+  order lists filter by `orderType`.
+- **API:** order mapper and live events handle orders without a table (no guest session room); the order insert
+  opens a table session only when there is a table (ready for Prompts 25–26).
+- **Web:** kitchen tickets, live board, order cards, waiter alerts and the overview feed use `orderPlaceLabel`;
+  live board gets "Every source" (QR / Waiter / Kiosk / Counter) and "Dine in / Takeaway" filters; the waiter's
+  table grid skips table-less orders (they are on Live orders).
+- **Checks:** typecheck, lint, prettier; `npm test` 164/164 (new: kiosk takeaway order through lists, filters,
+  kitchen and analytics); `next build` OK; Playwright e2e passed on a production build.
+- **How to test:** nothing creates table-less orders from the UI yet (counter in Prompt 25, kiosk in 26). Existing
+  flows should look the same; on Live orders try the new source and Dine in / Takeaway filters.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

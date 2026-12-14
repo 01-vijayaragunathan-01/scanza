@@ -41,7 +41,8 @@ export function WaiterTables({ restaurantId }: { restaurantId: string }) {
 
   const byTable = useMemo(() => {
     const m = new Map<string, OrderDto[]>();
-    for (const o of orders) m.set(o.table.id, [...(m.get(o.table.id) ?? []), o]);
+    // The grid is per table; orders without one (kiosk, takeaway, counter) are on Live orders instead.
+    for (const o of orders) if (o.table) m.set(o.table.id, [...(m.get(o.table.id) ?? []), o]);
     return m;
   }, [orders]);
 

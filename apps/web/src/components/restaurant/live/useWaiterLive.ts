@@ -1,5 +1,6 @@
 'use client';
 
+import { orderPlaceLabel } from '@scanzaa/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import type { OrderDto } from '@scanzaa/shared';
 import { apiPatch } from '@/lib/api';
@@ -24,11 +25,11 @@ export function useWaiterLive(restaurantId: string) {
     if (isNew) {
       // Orders I just took already got a "sent to the kitchen" toast.
       if (o.source === 'WAITER' && o.waiter?.id === user?.id) return;
-      toast.info(`New order #${o.orderNumber} · ${o.table.label}`, { id: `new-${o.id}` });
+      toast.info(`New order #${o.orderNumber} · ${orderPlaceLabel(o)}`, { id: `new-${o.id}` });
       // A new order may have opened a table session: refresh occupancy.
       void qc.invalidateQueries({ queryKey: ['r', restaurantId, 'tables'] });
     } else if (o.status === 'READY' && previous !== 'READY' && isMine(o, user?.id)) {
-      toast.success(`#${o.orderNumber} for ${o.table.label} is ready to serve`, {
+      toast.success(`#${o.orderNumber} for ${orderPlaceLabel(o)} is ready to serve`, {
         id: `ready-${o.id}`,
         duration: 8000,
       });

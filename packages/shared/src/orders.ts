@@ -1,4 +1,4 @@
-import type { OrderItemStatus, OrderStatus, RestaurantRole } from './enums';
+import type { OrderItemStatus, OrderSource, OrderStatus, OrderType, RestaurantRole } from './enums';
 import type { OrderDto, PublicOrderDto } from './types';
 
 /**
@@ -72,4 +72,30 @@ export function toPublicOrder(order: OrderDto): PublicOrderDto {
     ...rest
   } = order;
   return rest;
+}
+
+// ---------- where an order is (Prompt 22) ----------
+
+export const ORDER_SOURCE_LABEL: Record<OrderSource, string> = {
+  CUSTOMER_QR: 'QR',
+  WAITER: 'Waiter',
+  KIOSK: 'Kiosk',
+  COUNTER: 'Counter',
+};
+export const ORDER_TYPE_LABEL: Record<OrderType, string> = {
+  DINE_IN: 'Dine in',
+  TAKEAWAY: 'Takeaway',
+};
+
+/**
+ * Short label for where an order goes, for cards, tickets and toasts: the table ("T4", "T4 · Takeaway") or, for
+ * orders without a table, the channel and type ("Kiosk · Takeaway", "Counter · Dine in").
+ */
+export function orderPlaceLabel(o: {
+  table: { label: string } | null;
+  source: OrderSource;
+  orderType: OrderType;
+}): string {
+  if (o.table) return o.orderType === 'TAKEAWAY' ? `${o.table.label} · Takeaway` : o.table.label;
+  return `${ORDER_SOURCE_LABEL[o.source]} · ${ORDER_TYPE_LABEL[o.orderType]}`;
 }

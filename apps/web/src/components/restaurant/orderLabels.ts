@@ -1,4 +1,4 @@
-import type { OrderSource, OrderStatus } from '@scanzaa/shared';
+import type { OrderStatus } from '@scanzaa/shared';
 import type { BadgeTone } from '@/components/ui/Badge';
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
@@ -21,7 +21,5 @@ export const ORDER_STATUS_TONE: Record<OrderStatus, BadgeTone> = {
   CANCELLED: 'danger',
 };
 
-export const ORDER_SOURCE_LABEL: Record<OrderSource, string> = {
-  CUSTOMER_QR: 'QR',
-  WAITER: 'Waiter',
-};
+/** Source names live in @scanzaa/shared (KIOSK / COUNTER added in Prompt 22). */
+export { ORDER_SOURCE_LABEL, ORDER_TYPE_LABEL } from '@scanzaa/shared';

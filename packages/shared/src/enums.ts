@@ -64,8 +64,19 @@ export type OrderItemStatus = (typeof OrderItemStatus)[keyof typeof OrderItemSta
 export const OrderSource = {
   CUSTOMER_QR: 'CUSTOMER_QR',
   WAITER: 'WAITER',
+  /** Self-order kiosk (Prompt 26). */
+  KIOSK: 'KIOSK',
+  /** Quick bill at the counter (Prompt 25). */
+  COUNTER: 'COUNTER',
 } as const;
 export type OrderSource = (typeof OrderSource)[keyof typeof OrderSource];
+
+/** Dine in or takeaway (Prompt 22). Orders taken at a table are DINE_IN. */
+export const OrderType = {
+  DINE_IN: 'DINE_IN',
+  TAKEAWAY: 'TAKEAWAY',
+} as const;
+export type OrderType = (typeof OrderType)[keyof typeof OrderType];
 
 export const LeadStatus = {
   NEW: 'NEW',

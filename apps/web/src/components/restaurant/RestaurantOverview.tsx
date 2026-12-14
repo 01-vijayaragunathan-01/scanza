@@ -1,5 +1,6 @@
 'use client';
 
+import { orderPlaceLabel } from '@scanzaa/shared';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -234,7 +235,7 @@ export function RestaurantOverview({ restaurantId }: { restaurantId: string }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">
-                      {o.table.label} ·{' '}
+                      {orderPlaceLabel(o)} ·{' '}
                       {plural(
                         o.items.reduce((n, i) => n + i.quantity, 0),
                         'item',

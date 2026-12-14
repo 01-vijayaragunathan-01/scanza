@@ -9,6 +9,8 @@ import {
   type OrderItemDto,
   type OrderItemStatus,
   type OrderStatus,
+  ORDER_SOURCE_LABEL,
+  orderPlaceLabel,
 } from '@scanzaa/shared';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -48,10 +50,10 @@ export function KitchenBoard({ restaurantId }: { restaurantId: string }) {
   const { orders, query, connected, upsert } = useLiveOrders(restaurantId, (c) => {
     const o = c.order;
     if (c.isNew) {
-      toast.info(`New order #${o.orderNumber} · ${o.table.label}`, { id: `new-${o.id}` });
+      toast.info(`New order #${o.orderNumber} · ${orderPlaceLabel(o)}`, { id: `new-${o.id}` });
       alert('new');
     } else if (c.previous === 'PLACED' && o.status === 'ACCEPTED') {
-      toast.info(`Order #${o.orderNumber} accepted · ${o.table.label}`, { id: `acc-${o.id}` });
+      toast.info(`Order #${o.orderNumber} accepted · ${orderPlaceLabel(o)}`, { id: `acc-${o.id}` });
       alert('new');
     }
   });
@@ -276,12 +278,11 @@ function TicketCard({
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 id={`t-${o.id}`} className="text-lg leading-tight font-bold">
-            {o.table.label}
+            {orderPlaceLabel(o)}
             <span className="ml-2 text-sm font-medium text-muted">#{o.orderNumber}</span>
           </h3>
           <p className="text-xs text-muted">
-            {o.source === 'CUSTOMER_QR' ? 'QR order' : (o.waiter?.name ?? 'Waiter')} ·{' '}
-            {plural(count, 'item')}
+            {o.waiter?.name ?? `${ORDER_SOURCE_LABEL[o.source]} order`} · {plural(count, 'item')}
           </p>
         </div>
         <Elapsed since={o.createdAt} now={now} dark />

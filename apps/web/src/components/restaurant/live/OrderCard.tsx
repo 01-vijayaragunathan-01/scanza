@@ -1,5 +1,6 @@
 'use client';
 
+import { orderPlaceLabel } from '@scanzaa/shared';
 import type { ReactNode } from 'react';
 import type { OrderDto } from '@scanzaa/shared';
 import { Badge } from '@/components/ui/Badge';
@@ -36,7 +37,7 @@ export function OrderCard({
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 id={`oc-${o.id}`} className="text-lg leading-tight font-semibold">
-            {o.table.label}
+            {orderPlaceLabel(o)}
             <span className="ml-2 text-sm font-medium text-muted">#{o.orderNumber}</span>
           </h3>
           <p className="mt-0.5 text-xs text-muted">

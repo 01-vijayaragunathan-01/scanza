@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OrderItemStatus, OrderSource, OrderStatus } from '../enums';
+import { OrderItemStatus, OrderSource, OrderStatus, OrderType } from '../enums';
 import { paginationQuerySchema, phoneSchema } from './common';
 
 const id = z.string().trim().min(1).max(64);
@@ -51,6 +51,7 @@ const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 export const listOrdersQuerySchema = paginationQuerySchema.extend({
   status: z.enum(OrderStatus).optional(),
   source: z.enum(OrderSource).optional(),
+  orderType: z.enum(OrderType).optional(),
   waiterId: id.optional(),
   tableId: id.optional(),
   sessionId: id.optional(),

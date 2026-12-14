@@ -12,6 +12,7 @@ import {
   type MenuCategoryDto,
   type OrderDto,
   type TableDto,
+  orderPlaceLabel,
 } from '@scanzaa/shared';
 import { VegMark } from '@/components/tenant/MenuParts';
 import { Button } from '@/components/ui/Button';
@@ -127,7 +128,9 @@ export function OrderPicker({
       return apiPost<OrderDto>(`${base}/orders`, body);
     },
     onSuccess: (order) => {
-      toast.success(`Order #${order.orderNumber} for ${order.table.label} sent to the kitchen`);
+      toast.success(
+        `Order #${order.orderNumber} for ${orderPlaceLabel(order)} sent to the kitchen`,
+      );
       onPlaced(order);
       close();
     },

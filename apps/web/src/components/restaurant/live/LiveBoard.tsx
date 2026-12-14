@@ -7,9 +7,13 @@ import {
   canTransitionOrder,
   Permission,
   type OrderDto,
+  ORDER_SOURCE_LABEL,
+  ORDER_TYPE_LABEL,
   type OrderSource,
+  type OrderType,
   type OrderStatus,
   type StaffMemberDto,
+  orderPlaceLabel,
 } from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { Button } from '@/components/ui/Button';
@@ -60,7 +64,7 @@ export function LiveBoard({ restaurantId }: { restaurantId: string }) {
     restaurantId,
     ({ order: o, isNew }) => {
       if (isNew) {
-        toast.info(`New order #${o.orderNumber} · ${o.table.label}`, { id: `new-${o.id}` });
+        toast.info(`New order #${o.orderNumber} · ${orderPlaceLabel(o)}`, { id: `new-${o.id}` });
         alert('new');
       }
       if (pending.current) clearTimeout(pending.current);
@@ -87,6 +91,7 @@ export function LiveBoard({ restaurantId }: { restaurantId: string }) {
   // ---- filters ----
   const [status, setStatus] = useState<OrderStatus | ''>('');
   const [source, setSource] = useState<OrderSource | ''>('');
+  const [orderType, setOrderType] = useState<OrderType | ''>('');
   const [waiter, setWaiter] = useState('');
   const [search, setSearch] = useState('');
   const shown = useMemo(() => {
@@ -95,11 +100,12 @@ export function LiveBoard({ restaurantId }: { restaurantId: string }) {
       (o) =>
         (!status || o.status === status) &&
         (!source || o.source === source) &&
+        (!orderType || o.orderType === orderType) &&
         (!waiter || (waiter === UNASSIGNED ? !o.waiter : o.waiter?.id === waiter)) &&
-        (!q || o.table.label.toLowerCase().includes(q) || String(o.orderNumber) === q),
+        (!q || orderPlaceLabel(o).toLowerCase().includes(q) || String(o.orderNumber) === q),
     );
-  }, [orders, status, source, waiter, search]);
-  const filtered = status || source || waiter || search.trim();
+  }, [orders, status, source, orderType, waiter, search]);
+  const filtered = status || source || orderType || waiter || search.trim();
   const countBy = (s: OrderStatus) => orders.filter((o) => o.status === s).length;
 
   // ---- actions ----
@@ -212,9 +218,21 @@ export function LiveBoard({ restaurantId }: { restaurantId: string }) {
               value={source}
               onChange={(e) => setSource(e.target.value as OrderSource | '')}
               options={[
-                { value: '', label: 'QR and waiter orders' },
-                { value: 'CUSTOMER_QR', label: 'QR orders' },
-                { value: 'WAITER', label: 'Waiter orders' },
+                { value: '', label: 'Every source' },
+                ...(Object.keys(ORDER_SOURCE_LABEL) as OrderSource[]).map((s) => ({
+                  value: s,
+                  label: `${ORDER_SOURCE_LABEL[s]} orders`,
+                })),
+              ]}
+            />
+            <Select
+              aria-label="Dine in or takeaway"
+              value={orderType}
+              onChange={(e) => setOrderType(e.target.value as OrderType | '')}
+              options={[
+                { value: '', label: 'Dine in and takeaway' },
+                { value: 'DINE_IN', label: ORDER_TYPE_LABEL.DINE_IN },
+                { value: 'TAKEAWAY', label: ORDER_TYPE_LABEL.TAKEAWAY },
               ]}
             />
             <Select
@@ -250,6 +268,7 @@ export function LiveBoard({ restaurantId }: { restaurantId: string }) {
                     onClick={() => {
                       setStatus('');
                       setSource('');
+                      setOrderType('');
                       setWaiter('');
                       setSearch('');
                     }}
@@ -412,7 +431,9 @@ export function LiveBoard({ restaurantId }: { restaurantId: string }) {
         open={reassigning !== null}
         onClose={() => setReassigning(null)}
         title={
-          reassigning ? `Waiter for #${reassigning.orderNumber} · ${reassigning.table.label}` : ''
+          reassigning
+            ? `Waiter for #${reassigning.orderNumber} · ${orderPlaceLabel(reassigning)}`
+            : ''
         }
         footer={
           <>
