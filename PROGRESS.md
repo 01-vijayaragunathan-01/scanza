@@ -4,7 +4,7 @@
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
 **Current prompt:** 21
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-14
 
 ---
 
@@ -33,9 +33,20 @@
 - [x] Prompt 18 — Tenant public site (customer QR ordering)
 - [x] Prompt 19 — Waiter app, Kitchen Display & live order board
 
-## Phase D — Hardening & deployment
+## Phase D — Hardening
 - [x] Prompt 20 — Testing, security & performance pass
-- [ ] Prompt 21 — Deployment to Hostinger VPS with load balancing
+
+## Phase E — Ordering channels, billing & kiosk (added 2026-12-14)
+- [ ] Prompt 21 — Ordering channels (QR / Waiter / Kiosk switches) + Cashier role
+- [ ] Prompt 22 — Orders without a table: order type & new sources
+- [ ] Prompt 23 — Billing settings & compliance (GSTIN / FSSAI)
+- [ ] Prompt 24 — Billing core: bills, totals, professional printed bill
+- [ ] Prompt 25 — Counter quick bill (POS) + day-end report
+- [ ] Prompt 26 — Kiosk ordering
+- [ ] Prompt 27 — Printing upgrades & "Now serving" screen (after printer answers)
+
+## Phase F — Deployment
+- [ ] Prompt 28 — Deployment to Hostinger VPS with load balancing
 
 ---
 
@@ -818,14 +829,17 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 
 ### Needed from you (accounts / keys) — not blocking until the prompt shown
+- [ ] **Kiosk & billing details from the client** *(before Prompts 25–27)*: kiosk hardware per outlet; whether to print
+  order-number slips; collect at counter or served at table; printer brand/model, 80 or 58 mm, USB/LAN/Bluetooth;
+  counter device (PC / tablet); packaging charge on takeaway; day-end report contents.
 - [x] **Neon**: project `scanzaa` in **AWS ap-southeast-1 (Singapore)**, both connection strings in `apps/api/.env`
   (database `neondb`). Moved from us-east-1 on 2026-12-06.
 - [x] **Seed super admin** email + password set.
 - [x] **Neon region**: moved to Singapore. **You:** delete the old US project (`my-first-project`) in the Neon console
   when convenient — nothing uses it any more.
-- [ ] **Domain `scanzaa.in`**: confirm you own it and which DNS provider. Wildcard SSL via certbot needs **Cloudflare** DNS + an API token *(before Prompt 21)*.
-- [ ] **Hostinger VPS** plan choice (Setup A / B / C from Part 10) + SSH access *(before Prompt 21)*.
-- [ ] **GitHub repo** URL for the Actions deploy workflow + deploy SSH key as a repo secret *(before Prompt 21)*.
+- [ ] **Domain `scanzaa.in`**: confirm you own it and which DNS provider. Wildcard SSL via certbot needs **Cloudflare** DNS + an API token *(before Prompt 28)*.
+- [ ] **Hostinger VPS** plan choice (Setup A / B / C from Part 10) + SSH access *(before Prompt 28)*.
+- [ ] **GitHub repo** URL for the Actions deploy workflow + deploy SSH key as a repo secret *(before Prompt 28)*.
 - [ ] **Landing page content**: contact email (placeholder `hello@scanzaa.in`), phone / WhatsApp and social links
   (empty = hidden) in `apps/web/src/config/site.ts`.
 - [ ] **Franchise font licence**: the landing headings should use Franchise (Derek Weathersbee). Lost Type, its

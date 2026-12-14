@@ -234,7 +234,8 @@ Contract (event names, payloads, room names, acks) lives in `packages/shared/src
 ## 5. Roles & Permission Matrix
 
 **Platform roles** (`User.platformRole`): `SUPER_ADMIN`, `ADMIN`, `SALES_EXECUTIVE`
-**Restaurant roles** (`RestaurantMember.role`): `OWNER`, `MANAGER`, `WAITER`, `CHEF`
+**Restaurant roles** (`RestaurantMember.role`): `OWNER`, `MANAGER`, `WAITER`, `CHEF`, `CASHIER` (Cashier added
+in Prompt 21: bills and views live orders only)
 
 | Action | Super Admin | Admin | Sales Exec | Owner | Manager | Waiter | Chef |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
@@ -256,8 +257,18 @@ Contract (event names, payloads, room names, acks) lives in `packages/shared/src
 | Cancel order | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | Reassign waiter (live board) | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | Waiter performance reports | ✅ | ✅ | ❌ | ✅ | ✅ | own | ❌ |
+| Create / print / settle bills (Phase E) | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Discounts, custom bill items, void bills | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Billing settings (GSTIN, FSSAI, bill layout) | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| Verify GSTIN / FSSAI | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Manage kiosks (pairing) | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
 
-\* only if restaurant `orderingMode` is `WAITER_ONLY` or `BOTH`.
+\* only if the restaurant's waiter ordering is on (Prompt 21: `waiterOrdering`; before that `orderingMode`
+`WAITER_ONLY` / `BOTH`).
+
+**Cashier** (Prompt 21): same rights as the Manager for *creating, printing and settling bills* and viewing live
+orders; no menu, staff, tables, settings, discounts or voids. The bill rows above apply to the Cashier like this:
+create/print/settle ✅, discounts/custom items/void ❌, billing settings ❌.
 
 The matrix lives in code at `packages/shared/src/permissions.ts` as `PERMISSIONS: Record<Permission, Role[]>`
 and is used by both backend guards and frontend UI (hide buttons the user can't use).
@@ -981,7 +992,105 @@ guest's `X-Forwarded-For` on its fresh reads. A tiny local `@font-face` ("Scanza
 stack so ₹ doesn't pull Google's latin-ext files. Route policy (validate, guards, order, public limits) is enforced by
 `apps/api/test/routes.test.ts`. See SECURITY.md.
 
-**Prompt 21 — Deployment to Hostinger VPS with load balancing**
+### Phase E — Ordering channels, billing & kiosk (added 2026-12-14)
+
+Decisions (2026-12-14, with the client): one ordering system for **Customer QR, Waiter and Kiosk** in any combination;
+a **billing system without payments** (Scanzaa prints the bill; the guest pays the restaurant directly, e.g. the
+manager types the amount into GPay and the guest scans; staff only *record* how it was paid); **Owner, Manager and a
+new Cashier role** can bill; GSTIN/FSSAI entered once in billing settings, **printed even while unverified**, flagged
+to platform admins until verified; each restaurant chooses whether **menu prices include GST**. Kiosk software is one
+web app that runs on tablet, countertop and floor-standing kiosks; their payment terminals are not used.
+
+**Prompt 21 — Ordering channels (QR / Waiter / Kiosk switches) + Cashier role**
+```
+Read SCANZAA.md Phase E decisions and Part 5. Schema migration (data-preserving):
+- Restaurant: replace orderingMode with qrOrdering Boolean @default(true), waiterOrdering Boolean @default(true),
+  kioskOrdering Boolean @default(false). Map CUSTOMER_ONLY → qr only, WAITER_ONLY → waiter only, BOTH → qr + waiter.
+  Drop the OrderingMode enum. At least one channel must stay on (zod + service check).
+- RestaurantRole: add CASHIER.
+- @scanzaa/shared: channel helpers/schemas; permissions: BILLING_MANAGE (Owner, Manager, Cashier), BILLING_ADJUST
+  (discounts, custom items, void: Owner, Manager), BILLING_SETTINGS (Owner), KIOSK_MANAGE (Owner, Manager); Cashier
+  also gets ORDER_VIEW. Owner/Manager can add/remove Cashiers (same as waiters/chefs).
+- API: create/update restaurant + wizard accept the three switches; QR order endpoints refuse when qrOrdering is off,
+  waiter order creation when waiterOrdering is off (403 CHANNEL_DISABLED). Kiosk endpoints arrive in Prompt 26.
+- Web: wizard + restaurant settings show three switches; tenant site shows QR ordering only when qrOrdering; waiter
+  screens hidden when waiterOrdering is off; staff screen can add Cashiers; cashier sees Live orders (Billing in 24);
+  landing "Choose how your tables order" shows QR / Waiter / Kiosk.
+- Update every orderingMode use (API, seed, web, tests). Tests: migration mapping, channel guards, cashier permissions.
+```
+
+**Prompt 22 — Orders without a table: order type & new sources**
+```
+Schema: Order.sessionId becomes optional; enum OrderType { DINE_IN TAKEAWAY } (Order.orderType default DINE_IN);
+OrderSource adds KIOSK and COUNTER. Existing rows keep their session and DINE_IN.
+API: order lists/filters by type and source; totals and analytics include every source; tenant isolation unchanged.
+Web: kitchen display, live board, order cards and waiter views label orders without a table ("Takeaway #27",
+"Kiosk #31"); filters for source/type. Tests for table-less orders across kitchen/live/analytics.
+```
+
+**Prompt 23 — Billing settings & compliance (GSTIN / FSSAI)**
+```
+Schema: model RestaurantBilling (1:1 Restaurant): legalName?, billAddress?, billPhone?, gstin?, fssaiNumber?,
+fssaiExpiresOn?, pricesIncludeTax Boolean @default(false), billPrefix?, billFooter?, paperWidth (MM_80 | MM_58,
+default MM_80), complianceStatus (UNVERIFIED | VERIFIED | REJECTED, default UNVERIFIED), complianceNote?, verifiedAt?,
+verifiedById?, gstCertUrl?, fssaiCertUrl?, timestamps. GST rate stays Restaurant.taxPercent (0 = not GST-registered:
+no GSTIN, no tax lines).
+Validation: GSTIN format + check character + state code; FSSAI 14 digits with a valid structure. Only the Owner (and
+platform admins) edit GSTIN/FSSAI; a change resets complianceStatus to UNVERIFIED; ActivityLog keeps old → new.
+Uploads: certificates as image or PDF (≤ 2 MB). Platform admins: "Unverified" badge + filter on Restaurants, a
+Verify / Reject action with a note, and links to the public FoSCoS and GST lookups. Owners see a reminder when FSSAI
+is missing and 30 days before fssaiExpiresOn. Numbers print on bills even while unverified.
+```
+
+**Prompt 24 — Billing core: bills, totals, professional printed bill**
+```
+Schema: enum BillStatus { OPEN PAID VOID }, enum PaymentMode { CASH UPI CARD OTHER }; model Bill (restaurantId,
+financialYear "2026-27" (Apr–Mar, IST), billNumber (per restaurant per FY, transaction-safe, never reused; voids keep
+their number), sessionId? @unique, orderType, tableLabel snapshot, subtotalPaise, discountPaise, discountReason?,
+taxPaise, roundOffPaise, totalPaise, paymentMode?, paidAt?, paidById?, printedCount, voidReason?, createdById,
+timestamps; @@unique([restaurantId, financialYear, billNumber])) and model BillItem (billId, name, quantity,
+unitPricePaise, amountPaise, orderItemId?, isCustom).
+Rules: one bill per table session (all non-cancelled orders), or per takeaway/kiosk/counter order; an OPEN bill
+refreshes when new orders arrive; tax exclusive or inclusive per RestaurantBilling (CGST/SGST = half each), round off
+to the rupee, amount in words (Indian numbering). Discounts and custom items need BILLING_ADJUST.
+Billing page (Owner, Manager, Cashier): Open (tables and orders waiting), Paid today, search by bill number; bill
+screen with lines, totals, Print, Mark paid (Cash / UPI / Card / Other — record only, closes the table session),
+reprint, void with reason (Owner/Manager). Printed bill: 80 mm / 58 mm thermal layout via browser print (header with
+logo, name, address, phone, GSTIN, FSSAI; bill no., date/time, table or order no., type, served by; items; totals;
+amount in words; paid by; footer). ActivityLog on every mutation; live updates via sockets. Tests: numbering under
+concurrency, FY rollover, inclusive/exclusive tax maths, permissions, voids.
+```
+
+**Prompt 25 — Counter quick bill (POS) + day-end report**
+```
+Quick bill for walk-in / phone orders: search menu, quantities, custom items, Dine in (optional table) or Takeaway,
+optional "send to kitchen"; creates a COUNTER order + bill → print. Day-end report for a chosen date: bills, sales,
+tax, discounts, voids, split by payment mode and source; printable on 80 mm and A4.
+```
+
+**Prompt 26 — Kiosk ordering**
+```
+Schema: model KioskDevice (restaurantId, name, tokenHash @unique, pairingCodeHash?, pairingExpiresAt?, isActive,
+lastSeenAt?, createdAt); Order.kioskDeviceId?.
+Dashboard "Kiosks" (Owner, Manager; needs kioskOrdering): add a kiosk → 6-digit pairing code valid 10 minutes; list,
+rename, disconnect, last seen.
+Tenant site /kiosk: pairing screen → long-lived httpOnly device cookie → attract screen ("Tap to order") → Dine in /
+Takeaway → menu → cart → Place order (source KIOSK, rate-limited per device, prices recalculated server-side) → big
+order number → reset. Idle reset after 60 s (with a 10 s warning). Large touch targets; layouts for 10–13" tablets up
+to 32" portrait kiosks. Orders reach the kitchen and Billing like any other.
+Docs: KIOSK.md — tablet (Android kiosk browser / screen pinning, iPad Guided Access), countertop and floor-standing
+(Chrome --kiosk, auto-start on boot), pairing steps.
+```
+
+**Prompt 27 — Printing upgrades & "Now serving" screen** *(after the client's printer answers)*
+```
+Silent printing via a local print helper or printer cloud printing (decided by the printers the client buys); order-
+number slip on kiosks that have printers; optional "Now serving" TV screen with preparing/ready order numbers.
+```
+
+### Phase F — Deployment
+
+**Prompt 28 — Deployment to Hostinger VPS with load balancing**
 ```
 Read SCANZAA.md Parts 4 and 10. Create deploy/ with:
 - deploy/scripts/setup-server.sh for Ubuntu 24.04: create non-root user, ufw (22,80,443), fail2ban, Node 20 via nvm,
