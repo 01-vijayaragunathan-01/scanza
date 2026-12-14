@@ -21,12 +21,14 @@ export const STAFF_ROLE_LABEL: Record<RestaurantRole, string> = {
   MANAGER: 'Manager',
   WAITER: 'Waiter',
   CHEF: 'Chef',
+  CASHIER: 'Cashier',
 };
 export const STAFF_ROLE_HINT: Record<RestaurantRole, string> = {
   OWNER: 'Everything, including settings and managers',
-  MANAGER: 'Menu, tables, orders and waiters / chefs',
+  MANAGER: 'Menu, tables, orders, bills and waiters / chefs / cashiers',
   WAITER: 'Takes orders and serves tables',
   CHEF: 'Kitchen screen and sold-out dishes',
+  CASHIER: 'Live orders and bills: print and settle',
 };
 
 const schema = z.object({

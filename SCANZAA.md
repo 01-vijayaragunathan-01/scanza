@@ -41,12 +41,16 @@ from one place.
 6. **Manager** creates multiple waiters and monitors them (orders taken, served, response times).
 7. **Super Admin** CRUDs Admins and monitors every admin action (audit log).
 
-### Ordering modes (chosen per restaurant at creation, editable later)
-| Mode | Customer QR ordering | Waiter order taking |
+### Ordering channels (chosen per restaurant at creation, editable later)
+Since Prompt 21 each restaurant has three switches, any combination with at least one on (`Restaurant.qrOrdering`,
+`waiterOrdering`, `kioskOrdering`). Before Prompt 21 this was one `orderingMode` (CUSTOMER_ONLY / WAITER_ONLY / BOTH),
+migrated as CUSTOMER_ONLY → QR, WAITER_ONLY → Waiter, BOTH → QR + Waiter.
+
+| Switch | What it allows | When off |
 |---|---|---|
-| `CUSTOMER_ONLY` | ✅ | ❌ (waiters can still view/serve) |
-| `WAITER_ONLY` | ❌ (QR shows menu in view-only mode + "Call waiter") | ✅ |
-| `BOTH` | ✅ | ✅ |
+| QR | Guests order from the table QR on their phone | The QR shows the menu to browse + "Call waiter" (if waiters are on) |
+| Waiter | Waiters take orders at the table on their phones | Waiters still see, serve and help |
+| Kiosk (Prompt 26) | Self-order touchscreen in the restaurant, order number | — |
 
 ### Assumptions (change here if wrong)
 - **Sales Executive** manages leads (restaurants interested in Scanzaa), can view restaurants they onboarded and
@@ -296,8 +300,8 @@ datasource db {
 }
 
 enum PlatformRole   { SUPER_ADMIN ADMIN SALES_EXECUTIVE }
-enum RestaurantRole { OWNER MANAGER WAITER CHEF }
-enum OrderingMode   { CUSTOMER_ONLY WAITER_ONLY BOTH }
+enum RestaurantRole { OWNER MANAGER WAITER CHEF CASHIER }   // CASHIER + added (Prompt 21)
+// enum OrderingMode removed in Prompt 21 (replaced by the three Restaurant switches)
 enum RestaurantStatus { DRAFT ACTIVE SUSPENDED }
 enum OrderStatus    { PLACED ACCEPTED PREPARING READY SERVED COMPLETED CANCELLED }
 enum OrderItemStatus { PENDING PREPARING READY }
@@ -337,7 +341,9 @@ model Restaurant {
   slug          String           @unique
   customDomain  String?          @unique
   status        RestaurantStatus @default(DRAFT)
-  orderingMode  OrderingMode     @default(BOTH)
+  qrOrdering     Boolean         @default(true)   // Prompt 21: replaced orderingMode
+  waiterOrdering Boolean         @default(true)
+  kioskOrdering  Boolean         @default(false)  // at least one on (DB CHECK constraint)
   address       String?
   phone         String?
   logoUrl       String?
@@ -510,7 +516,7 @@ model Lead {
 | Analytics | `GET /restaurants/:rid/analytics/summary?range=today|7d|30d` |
 
 Public order endpoint rules: rate limit per IP + per qrToken, reject if table inactive, restaurant not ACTIVE,
-or `orderingMode = WAITER_ONLY`. Prices are always recalculated server-side.
+or QR ordering is off (`qrOrdering = false`, 403 `ORDERING_DISABLED`). Prices are always recalculated server-side.
 
 ---
 
@@ -1012,7 +1018,8 @@ Read SCANZAA.md Phase E decisions and Part 5. Schema migration (data-preserving)
   (discounts, custom items, void: Owner, Manager), BILLING_SETTINGS (Owner), KIOSK_MANAGE (Owner, Manager); Cashier
   also gets ORDER_VIEW. Owner/Manager can add/remove Cashiers (same as waiters/chefs).
 - API: create/update restaurant + wizard accept the three switches; QR order endpoints refuse when qrOrdering is off,
-  waiter order creation when waiterOrdering is off (403 CHANNEL_DISABLED). Kiosk endpoints arrive in Prompt 26.
+  waiter order creation when waiterOrdering is off (403 ORDERING_DISABLED, the existing code). Kiosk endpoints arrive
+  in Prompt 26.
 - Web: wizard + restaurant settings show three switches; tenant site shows QR ordering only when qrOrdering; waiter
   screens hidden when waiterOrdering is off; staff screen can add Cashiers; cashier sees Live orders (Billing in 24);
   landing "Choose how your tables order" shows QR / Waiter / Kiosk.

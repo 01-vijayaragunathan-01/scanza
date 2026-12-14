@@ -27,7 +27,7 @@ export const Permission = {
   DISH_AVAILABILITY: 'dish.availability',
   /** CRUD tables / regenerate QR */
   TABLES_MANAGE: 'tables.manage',
-  /** Take order for a table (only if orderingMode is WAITER_ONLY or BOTH — checked in the service) */
+  /** Take order for a table (only if the restaurant's waiterOrdering is on — checked in the service) */
   ORDER_TAKE: 'order.take',
   /** View live orders (CHEF: kitchen view) */
   ORDER_VIEW: 'order.view',
@@ -41,6 +41,14 @@ export const Permission = {
   ORDER_REASSIGN: 'order.reassign',
   /** Waiter performance reports (WAITER: own stats only) */
   REPORTS_WAITER: 'reports.waiter',
+  /** Create, print and settle bills (Phase E, Prompt 24) */
+  BILLING_MANAGE: 'billing.manage',
+  /** Discounts, custom bill items, voiding bills */
+  BILLING_ADJUST: 'billing.adjust',
+  /** Billing settings: GSTIN, FSSAI, bill layout (Prompt 23) */
+  BILLING_SETTINGS: 'billing.settings',
+  /** Pair and manage kiosk devices (Prompt 26) */
+  KIOSK_MANAGE: 'kiosk.manage',
 } as const;
 export type Permission = (typeof Permission)[keyof typeof Permission];
 
@@ -51,6 +59,7 @@ const OW = 'OWNER';
 const MG = 'MANAGER';
 const WT = 'WAITER';
 const CH = 'CHEF';
+const CA = 'CASHIER';
 
 export const PERMISSIONS: Record<Permission, readonly Role[]> = {
   [Permission.PLATFORM_USERS_MANAGE]: [SA],
@@ -65,12 +74,16 @@ export const PERMISSIONS: Record<Permission, readonly Role[]> = {
   [Permission.DISH_AVAILABILITY]: [SA, AD, OW, MG, CH],
   [Permission.TABLES_MANAGE]: [SA, AD, OW, MG],
   [Permission.ORDER_TAKE]: [OW, MG, WT],
-  [Permission.ORDER_VIEW]: [SA, AD, OW, MG, WT, CH],
+  [Permission.ORDER_VIEW]: [SA, AD, OW, MG, WT, CH, CA],
   [Permission.ORDER_ITEM_STATUS]: [OW, MG, CH],
   [Permission.ORDER_MARK_SERVED]: [OW, MG, WT],
   [Permission.ORDER_CANCEL]: [OW, MG],
   [Permission.ORDER_REASSIGN]: [OW, MG],
   [Permission.REPORTS_WAITER]: [SA, AD, OW, MG, WT],
+  [Permission.BILLING_MANAGE]: [OW, MG, CA],
+  [Permission.BILLING_ADJUST]: [OW, MG],
+  [Permission.BILLING_SETTINGS]: [SA, AD, OW],
+  [Permission.KIOSK_MANAGE]: [SA, AD, OW, MG],
 };
 
 /**
@@ -103,13 +116,19 @@ export function isOwnScoped(role: Role | null | undefined, permission: Permissio
 
 // ---------- staff management (SCANZAA.md Prompt 7) ----------
 
-const RESTAURANT_ROLES: readonly RestaurantRole[] = ['OWNER', 'MANAGER', 'WAITER', 'CHEF'];
+const RESTAURANT_ROLES: readonly RestaurantRole[] = [
+  'OWNER',
+  'MANAGER',
+  'WAITER',
+  'CHEF',
+  'CASHIER',
+];
 const isPlatformAdminRole = (r: PlatformRole | null | undefined) =>
   r === 'SUPER_ADMIN' || r === 'ADMIN';
 
 /**
  * Can this actor create / edit / deactivate a member whose role is `targetRole`?
- * OWNER/MANAGER members need staff.managersManage; WAITER/CHEF need staff.crewManage.
+ * OWNER/MANAGER members need staff.managersManage; WAITER/CHEF/CASHIER need staff.crewManage.
  * (So a MANAGER can't touch owners or other managers — "nobody below OWNER can edit an OWNER".)
  */
 export function canManageStaffRole(
@@ -126,7 +145,7 @@ export function canManageStaffRole(
 
 /**
  * Roles this actor may give someone (create or role change). Only the Scanzaa team can make an OWNER;
- * an OWNER can add MANAGER/WAITER/CHEF, a MANAGER only WAITER/CHEF.
+ * an OWNER can add MANAGER/WAITER/CHEF/CASHIER, a MANAGER only WAITER/CHEF/CASHIER.
  */
 export function assignableRestaurantRoles(
   platformRole: PlatformRole | null | undefined,

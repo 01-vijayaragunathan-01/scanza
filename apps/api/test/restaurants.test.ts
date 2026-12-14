@@ -32,7 +32,6 @@ const theme: TenantTheme = {
 const body = (overrides: Record<string, unknown> = {}) => ({
   name: 'Test Kitchen',
   slug: newSlug(),
-  orderingMode: 'BOTH',
   phone: '+91 90000 11111',
   theme,
   owner: { name: 'Owner Person', email: testEmail('owner') },
@@ -101,7 +100,9 @@ describe('POST /restaurants', () => {
     expect(data.restaurant).toMatchObject({
       slug: input.slug,
       status: 'ACTIVE',
-      orderingMode: 'BOTH',
+      qrOrdering: true,
+      waiterOrdering: true,
+      kioskOrdering: false,
       taxPercent: 5,
     });
     expect(data.restaurant.siteUrl).toContain(input.slug);
@@ -238,9 +239,30 @@ describe('managing a restaurant', () => {
     const info = await request(app)
       .patch(`/api/v1/restaurants/${rid}`)
       .set('Cookie', ownerCookie)
-      .send({ address: '1 Park Street, Kolkata', orderingMode: 'WAITER_ONLY', taxPercent: 12 });
+      .send({
+        address: '1 Park Street, Kolkata',
+        qrOrdering: false,
+        kioskOrdering: true,
+        taxPercent: 12,
+      });
     expect(info.status).toBe(200);
-    expect(info.body.data).toMatchObject({ orderingMode: 'WAITER_ONLY', taxPercent: 12 });
+    expect(info.body.data).toMatchObject({
+      qrOrdering: false,
+      waiterOrdering: true,
+      kioskOrdering: true,
+      taxPercent: 12,
+    });
+    // Switching off the last remaining ways to order is refused, also when spread over requests.
+    const none = await request(app)
+      .patch(`/api/v1/restaurants/${rid}`)
+      .set('Cookie', ownerCookie)
+      .send({ waiterOrdering: false, kioskOrdering: false });
+    expect(none.status).toBe(400);
+    const allOff = await request(app)
+      .patch(`/api/v1/restaurants/${rid}`)
+      .set('Cookie', ownerCookie)
+      .send({ qrOrdering: false, waiterOrdering: false, kioskOrdering: false });
+    expect(allOff.status).toBe(400);
 
     const lowContrast = {
       ...theme,
@@ -347,9 +369,11 @@ describe('managing a restaurant', () => {
         'address',
         'currency',
         'logoUrl',
+        'kioskOrdering',
         'name',
-        'orderingMode',
         'phone',
+        'qrOrdering',
+        'waiterOrdering',
         'slug',
         'taxPercent',
         'theme',

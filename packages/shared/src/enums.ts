@@ -15,18 +15,26 @@ export const RestaurantRole = {
   MANAGER: 'MANAGER',
   WAITER: 'WAITER',
   CHEF: 'CHEF',
+  /** Bills and views live orders (Prompt 21). */
+  CASHIER: 'CASHIER',
 } as const;
 export type RestaurantRole = (typeof RestaurantRole)[keyof typeof RestaurantRole];
 
 /** Any role a user can hold, platform-level or restaurant-level. */
 export type Role = PlatformRole | RestaurantRole;
 
-export const OrderingMode = {
-  CUSTOMER_ONLY: 'CUSTOMER_ONLY',
-  WAITER_ONLY: 'WAITER_ONLY',
-  BOTH: 'BOTH',
-} as const;
-export type OrderingMode = (typeof OrderingMode)[keyof typeof OrderingMode];
+/**
+ * How a restaurant takes orders (Prompt 21): any combination of guest QR, waiters and kiosks, at least one on.
+ * Replaced the single OrderingMode (CUSTOMER_ONLY / WAITER_ONLY / BOTH).
+ */
+export type OrderingChannels = {
+  qrOrdering: boolean;
+  waiterOrdering: boolean;
+  kioskOrdering: boolean;
+};
+export const ORDERING_CHANNEL_KEYS = ['qrOrdering', 'waiterOrdering', 'kioskOrdering'] as const;
+export const hasAnyOrderingChannel = (c: OrderingChannels) =>
+  c.qrOrdering || c.waiterOrdering || c.kioskOrdering;
 
 export const RestaurantStatus = {
   DRAFT: 'DRAFT',

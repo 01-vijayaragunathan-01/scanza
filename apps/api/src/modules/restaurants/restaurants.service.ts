@@ -1,4 +1,5 @@
 import {
+  hasAnyOrderingChannel,
   checkThemeContrast,
   slugProblem,
   type CreateRestaurantResult,
@@ -38,7 +39,9 @@ const restaurantSelect = {
   name: true,
   slug: true,
   status: true,
-  orderingMode: true,
+  qrOrdering: true,
+  waiterOrdering: true,
+  kioskOrdering: true,
   address: true,
   phone: true,
   logoUrl: true,
@@ -66,7 +69,9 @@ function toSummary(r: RestaurantRow): RestaurantSummaryDto {
     name: r.name,
     slug: r.slug,
     status: r.status,
-    orderingMode: r.orderingMode,
+    qrOrdering: r.qrOrdering,
+    waiterOrdering: r.waiterOrdering,
+    kioskOrdering: r.kioskOrdering,
     address: r.address,
     phone: r.phone,
     logoUrl: r.logoUrl,
@@ -214,7 +219,9 @@ export async function createRestaurant(
         name: input.name,
         slug: input.slug,
         status: input.status,
-        orderingMode: input.orderingMode,
+        qrOrdering: input.qrOrdering,
+        waiterOrdering: input.waiterOrdering,
+        kioskOrdering: input.kioskOrdering,
         address: input.address ?? null,
         phone: input.phone ?? null,
         logoUrl: input.logoUrl ?? null,
@@ -297,6 +304,16 @@ export async function updateRestaurant(req: Request, id: string, input: UpdateRe
     if (!isPlatformAdmin(auth))
       throw AppError.forbidden('Only the Scanzaa team can change the web address');
     await assertSlugAvailable(input.slug, id);
+  }
+
+  // At least one way to order must stay on, counting the switches this request leaves unchanged.
+  const channels = {
+    qrOrdering: input.qrOrdering ?? before.qrOrdering,
+    waiterOrdering: input.waiterOrdering ?? before.waiterOrdering,
+    kioskOrdering: input.kioskOrdering ?? before.kioskOrdering,
+  };
+  if (!hasAnyOrderingChannel(channels)) {
+    throw AppError.badRequest('Turn on at least one way to order: QR, waiter or kiosk');
   }
 
   const updated = await prisma.$transaction(async (tx) => {
@@ -466,7 +483,9 @@ export async function getPublicRestaurant(slug: string): Promise<PublicRestauran
       slug: true,
       status: true,
       deletedAt: true,
-      orderingMode: true,
+      qrOrdering: true,
+      waiterOrdering: true,
+      kioskOrdering: true,
       address: true,
       phone: true,
       logoUrl: true,
@@ -480,7 +499,9 @@ export async function getPublicRestaurant(slug: string): Promise<PublicRestauran
   return {
     name: r.name,
     slug: r.slug,
-    orderingMode: r.orderingMode,
+    qrOrdering: r.qrOrdering,
+    waiterOrdering: r.waiterOrdering,
+    kioskOrdering: r.kioskOrdering,
     address: r.address,
     phone: r.phone,
     logoUrl: r.logoUrl,

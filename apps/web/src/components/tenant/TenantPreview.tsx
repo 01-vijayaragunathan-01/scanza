@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { OrderingMode, PublicMenuDishDto, TenantTheme } from '@scanzaa/shared';
+import type { PublicMenuDishDto, TenantTheme } from '@scanzaa/shared';
 import { CartBar, CategoryNav, MenuSection } from './MenuParts';
 import { TenantButton } from './TenantButton';
 import { TenantHeader } from './TenantHeader';
@@ -67,15 +67,16 @@ export type PreviewDevice = 'desktop' | 'mobile';
 export function TenantPreview({
   theme,
   name,
-  orderingMode,
+  qrOrdering,
   device,
 }: {
   theme: TenantTheme;
   name: string;
-  orderingMode: OrderingMode;
+  /** Guests can order from the QR (Prompt 21 ordering channels). */
+  qrOrdering: boolean;
   device: PreviewDevice;
 }) {
-  const canOrder = orderingMode !== 'WAITER_ONLY';
+  const canOrder = qrOrdering;
   const width = device === 'desktop' ? 1024 : 375;
   return (
     <ScaledFrame width={width} maxHeight={device === 'desktop' ? 760 : 720}>

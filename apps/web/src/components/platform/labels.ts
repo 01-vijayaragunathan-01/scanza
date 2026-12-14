@@ -1,4 +1,4 @@
-import type { LeadStatus, OrderingMode, PlatformRole, RestaurantStatus } from '@scanzaa/shared';
+import type { LeadStatus, OrderingChannels, PlatformRole, RestaurantStatus } from '@scanzaa/shared';
 import type { BadgeProps } from '@/components/ui/Badge';
 
 type Tone = NonNullable<BadgeProps['tone']>;
@@ -9,11 +9,15 @@ export const restaurantStatusMeta: Record<RestaurantStatus, { label: string; ton
   SUSPENDED: { label: 'Suspended', tone: 'danger' },
 };
 
-export const orderingModeLabel: Record<OrderingMode, string> = {
-  CUSTOMER_ONLY: 'Guests order (QR)',
-  WAITER_ONLY: 'Waiters order',
-  BOTH: 'Guests and waiters',
-};
+/** "QR + Waiter + Kiosk" — which ordering channels a restaurant has on (Prompt 21). */
+export function orderingChannelsLabel(c: OrderingChannels): string {
+  const on = [
+    c.qrOrdering && 'QR',
+    c.waiterOrdering && 'Waiter',
+    c.kioskOrdering && 'Kiosk',
+  ].filter(Boolean);
+  return on.length === 1 ? `${on[0]} only` : on.join(' + ');
+}
 
 export const LEAD_STATUSES: readonly LeadStatus[] = ['NEW', 'CONTACTED', 'DEMO', 'WON', 'LOST'];
 

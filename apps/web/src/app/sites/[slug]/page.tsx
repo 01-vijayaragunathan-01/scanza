@@ -9,7 +9,7 @@ export default async function TenantHomePage({ params }: Props) {
   const { slug } = await params;
   const [r, m] = await Promise.all([getSiteRestaurant(slug), getSiteMenu(slug)]);
   if (!r.ok) return null; // the layout already shows why
-  const { theme, orderingMode } = r.data;
+  const { theme, qrOrdering } = r.data;
   const dishes = m.ok ? m.data.categories.flatMap((c) => c.dishes) : [];
   return (
     <SiteHome
@@ -17,7 +17,7 @@ export default async function TenantHomePage({ params }: Props) {
       info={r.data}
       dishes={dishes}
       menuHref="/menu"
-      primaryAction={<HomeCta slug={slug} orderingMode={orderingMode} />}
+      primaryAction={<HomeCta slug={slug} qrOrdering={qrOrdering} />}
     />
   );
 }

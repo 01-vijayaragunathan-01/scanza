@@ -37,6 +37,7 @@ function roomsFor(restaurantId: string, role: RestaurantRole | 'PLATFORM_ADMIN')
   switch (role) {
     case 'OWNER':
     case 'WAITER':
+    case 'CASHIER': // live orders for billing (Prompt 21)
       return [rooms.staff(restaurantId)];
     case 'CHEF':
       return [rooms.kitchen(restaurantId)];

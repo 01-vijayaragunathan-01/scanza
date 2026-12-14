@@ -28,10 +28,10 @@ export function SiteMenu({
   restaurant: PublicRestaurantDto;
   menu: PublicMenuDto;
 }) {
-  const { slug, theme, currency, orderingMode } = restaurant;
+  const { slug, theme, currency, qrOrdering, waiterOrdering } = restaurant;
   const table = useTable(slug);
   const atTable = !!table;
-  const canOrder = atTable && orderingMode !== 'WAITER_ONLY';
+  const canOrder = atTable && qrOrdering;
 
   // ---- live availability (the server copy can be up to 30 s old) ----
   const [availability, setAvailability] = useState(() => {
@@ -169,9 +169,7 @@ export function SiteMenu({
       </nav>
 
       <div className="mx-auto max-w-6xl px-4 @3xl:px-8">
-        {!atTable && table !== undefined && (
-          <ScanNotice orderingMode={orderingMode} className="mt-4" />
-        )}
+        {!atTable && table !== undefined && <ScanNotice channels={restaurant} className="mt-4" />}
 
         {/* Search + veg filter */}
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -250,7 +248,7 @@ export function SiteMenu({
           onClick={() => setCartOpen(true)}
         />
       )}
-      {atTable && orderingMode === 'WAITER_ONLY' && table && (
+      {atTable && !qrOrdering && waiterOrdering && table && (
         <div className="pointer-events-none sticky bottom-0 z-10 flex justify-center px-4 pt-2 pb-4">
           <CallWaiterButton
             table={table}

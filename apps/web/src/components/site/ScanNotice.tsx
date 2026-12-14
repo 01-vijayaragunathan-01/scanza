@@ -1,13 +1,13 @@
 import { QrCode } from 'lucide-react';
-import type { OrderingMode } from '@scanzaa/shared';
+import type { OrderingChannels } from '@scanzaa/shared';
 import { cn } from '@/lib/cn';
 
 /** Browse mode (site opened without a table QR): how to order. */
 export function ScanNotice({
-  orderingMode,
+  channels,
   className,
 }: {
-  orderingMode: OrderingMode;
+  channels: OrderingChannels;
   className?: string;
 }) {
   return (
@@ -18,9 +18,11 @@ export function ScanNotice({
       )}
     >
       <QrCode className="size-5 shrink-0 text-(--t-primary-text)" aria-hidden />
-      {orderingMode === 'WAITER_ONLY'
-        ? 'At the restaurant? Scan the QR code on your table to call a waiter.'
-        : 'Scan the QR on your table to order.'}
+      {channels.qrOrdering
+        ? 'Scan the QR on your table to order.'
+        : channels.waiterOrdering
+          ? 'At the restaurant? Scan the QR code on your table to call a waiter.'
+          : 'At the restaurant? Order at the self-order kiosk.'}
     </p>
   );
 }

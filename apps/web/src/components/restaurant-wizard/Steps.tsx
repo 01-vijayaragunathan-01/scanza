@@ -1,14 +1,13 @@
 'use client';
 
 import { useFormContext, useWatch } from 'react-hook-form';
-import { AlertTriangle, ConciergeBell, QrCode, Users } from 'lucide-react';
+import { AlertTriangle, ConciergeBell, MonitorSmartphone, QrCode } from 'lucide-react';
 import {
   BODY_FONTS,
   checkThemeContrast,
   HEADING_FONTS,
   readableTextOn,
   THEME_PRESETS,
-  type OrderingMode,
   type TenantTheme,
 } from '@scanzaa/shared';
 import { Button } from '@/components/ui/Button';
@@ -173,50 +172,83 @@ export function StepBasics({
 
 // ---------- 2. Ordering ----------
 
-const ORDERING: {
-  value: OrderingMode;
+const CHANNELS: {
+  name: 'qrOrdering' | 'waiterOrdering' | 'kioskOrdering';
   label: string;
   description: string;
   icon: React.ReactNode;
 }[] = [
   {
-    value: 'CUSTOMER_ONLY',
-    label: 'Guests order',
+    name: 'qrOrdering',
+    label: 'Guests order with the table QR',
     description:
-      'Guests scan the table QR, order and track it on their phone. Waiters serve and can see orders.',
+      'Guests scan the QR on their table, order and track it on their phone. When off, the QR only shows the menu with a “Call waiter” button.',
     icon: <QrCode />,
   },
   {
-    value: 'WAITER_ONLY',
-    label: 'Waiters order',
-    description:
-      'The QR shows the menu to browse with a “Call waiter” button. Waiters take every order.',
+    name: 'waiterOrdering',
+    label: 'Waiters take orders',
+    description: 'Waiters take orders at the table on their phones.',
     icon: <ConciergeBell />,
   },
   {
-    value: 'BOTH',
-    label: 'Both',
-    description: 'Guests can order from the QR, and waiters can also take orders at the table.',
-    icon: <Users />,
+    name: 'kioskOrdering',
+    label: 'Self-order kiosk',
+    description:
+      'Guests order on a touchscreen in the restaurant (tablet, counter or floor kiosk) and get an order number.',
+    icon: <MonitorSmartphone />,
   },
 ];
 
 export function StepOrdering() {
-  const { control, setValue } = useFormContext<WizardValues>();
-  const mode = useWatch({ control, name: 'orderingMode' });
+  const {
+    control,
+    setValue,
+    formState: { errors },
+  } = useFormContext<WizardValues>();
+  const values = useWatch({ control, name: ['qrOrdering', 'waiterOrdering', 'kioskOrdering'] });
+  const error = errors.qrOrdering?.message;
   return (
     <>
       <StepHeading
-        title="Ordering mode"
-        description="How orders reach the kitchen. You can change this later."
+        title="How guests order"
+        description="Turn on any combination. You can change this later."
       />
-      <ChoiceCards
-        name="orderingMode"
-        legend="Who places orders?"
-        value={mode}
-        onChange={(v) => setValue('orderingMode', v, { shouldDirty: true })}
-        options={ORDERING}
-      />
+      <fieldset aria-describedby={error ? 'ordering-error' : undefined}>
+        <legend className="sr-only">Ways to order</legend>
+        <ul className="flex flex-col gap-3">
+          {CHANNELS.map((c, i) => (
+            <li
+              key={c.name}
+              className={cn(
+                'flex items-start gap-4 rounded-xl border p-4 transition-colors',
+                values[i]
+                  ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-500/10'
+                  : 'border-line bg-card',
+              )}
+            >
+              <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 [&_svg]:size-5">
+                {c.icon}
+              </span>
+              <div className="min-w-0 flex-1">
+                <Switch
+                  checked={values[i] ?? false}
+                  onCheckedChange={(v) =>
+                    setValue(c.name, v, { shouldDirty: true, shouldValidate: true })
+                  }
+                  label={c.label}
+                  description={c.description}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+        {error && (
+          <p id="ordering-error" role="alert" className="mt-3 text-sm font-medium text-danger">
+            {error}
+          </p>
+        )}
+      </fieldset>
     </>
   );
 }

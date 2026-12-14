@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
   // A second build (e.g. a production preview while `npm run dev` runs) can use its own folder.
   distDir: process.env.NEXT_DIST_DIR || '.next',
   poweredByHeader: false,
+  // Image qualities in use (hero 70, faint section photos 45, default 75); required from Next.js 16.
+  images: { qualities: [45, 70, 75] },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

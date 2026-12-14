@@ -272,7 +272,9 @@ export function RestaurantWizard({
       const body: CreateRestaurantInput = {
         name: v.name,
         slug: v.slug,
-        orderingMode: v.orderingMode,
+        qrOrdering: v.qrOrdering,
+        waiterOrdering: v.waiterOrdering,
+        kioskOrdering: v.kioskOrdering,
         taxPercent: v.taxPercent,
         status,
         theme: themeWithImages(v.theme, uploadedUrl(logo), uploadedUrl(hero)),
@@ -348,7 +350,9 @@ export function RestaurantWizard({
         const patch: UpdateRestaurantInput = {};
         if (v.name !== baseline.name) patch.name = v.name;
         if (v.slug !== baseline.slug) patch.slug = v.slug;
-        if (v.orderingMode !== baseline.orderingMode) patch.orderingMode = v.orderingMode;
+        for (const k of ['qrOrdering', 'waiterOrdering', 'kioskOrdering'] as const) {
+          if (v[k] !== baseline[k]) patch[k] = v[k];
+        }
         if ((v.address.trim() || null) !== baseline.address)
           patch.address = v.address.trim() || null;
         if ((v.phone || null) !== baseline.phone) patch.phone = v.phone || null;
@@ -639,7 +643,7 @@ export function RestaurantWizard({
             <TenantPreview
               theme={previewTheme}
               name={values.name}
-              orderingMode={values.orderingMode}
+              qrOrdering={values.qrOrdering}
               device={device}
             />
           </aside>

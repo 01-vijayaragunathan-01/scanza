@@ -40,6 +40,8 @@ export function canTransitionOrder(
     case 'OWNER':
     case 'MANAGER':
       return true;
+    case 'CASHIER':
+      return false; // bills only (Prompt 21); never moves orders through the kitchen
     case 'CHEF':
       return (
         (from === 'ACCEPTED' && to === 'PREPARING') || (from === 'PREPARING' && to === 'READY')

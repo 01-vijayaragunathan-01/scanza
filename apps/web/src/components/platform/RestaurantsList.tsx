@@ -36,7 +36,7 @@ import { cn } from '@/lib/cn';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useDebouncedValue } from '@/lib/hooks';
 import { toast } from '@/lib/toast';
-import { orderingModeLabel, restaurantStatusMeta } from './labels';
+import { orderingChannelsLabel, restaurantStatusMeta } from './labels';
 
 const PAGE_SIZE = 12;
 const restaurantsKey = ['restaurants'] as const;
@@ -226,7 +226,7 @@ export function RestaurantsList() {
       id: 'mode',
       header: 'Ordering',
       hideOnMobile: true,
-      cell: (r) => <span className="text-sm">{orderingModeLabel[r.orderingMode]}</span>,
+      cell: (r) => <span className="text-sm">{orderingChannelsLabel(r)}</span>,
     },
     {
       id: 'counts',
@@ -395,7 +395,7 @@ export function RestaurantsList() {
                   <Badge tone={restaurantStatusMeta[r.status].tone}>
                     {restaurantStatusMeta[r.status].label}
                   </Badge>
-                  <Badge tone="neutral">{orderingModeLabel[r.orderingMode]}</Badge>
+                  <Badge tone="neutral">{orderingChannelsLabel(r)}</Badge>
                 </div>
                 <dl className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-surface p-3 text-center">
                   {(

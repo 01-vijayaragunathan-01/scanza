@@ -53,14 +53,21 @@ afterAll(async () => {
 
 describe('staff role rules (shared)', () => {
   it('maps who may manage and assign which role', () => {
-    expect(assignableRestaurantRoles(null, 'OWNER')).toEqual(['MANAGER', 'WAITER', 'CHEF']);
-    expect(assignableRestaurantRoles(null, 'MANAGER')).toEqual(['WAITER', 'CHEF']);
+    expect(assignableRestaurantRoles(null, 'OWNER')).toEqual([
+      'MANAGER',
+      'WAITER',
+      'CHEF',
+      'CASHIER',
+    ]);
+    expect(assignableRestaurantRoles(null, 'MANAGER')).toEqual(['WAITER', 'CHEF', 'CASHIER']);
+    expect(assignableRestaurantRoles(null, 'CASHIER')).toEqual([]);
     expect(assignableRestaurantRoles(null, 'WAITER')).toEqual([]);
     expect(assignableRestaurantRoles('ADMIN', undefined)).toEqual([
       'OWNER',
       'MANAGER',
       'WAITER',
       'CHEF',
+      'CASHIER',
     ]);
     expect(canManageStaffRole(null, 'OWNER', 'OWNER')).toBe(true); // can edit a co-owner, not create one
     expect(canManageStaffRole(null, 'MANAGER', 'MANAGER')).toBe(false);

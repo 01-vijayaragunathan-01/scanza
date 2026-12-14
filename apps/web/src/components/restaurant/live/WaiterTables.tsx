@@ -35,8 +35,8 @@ export function WaiterTables({ restaurantId }: { restaurantId: string }) {
   const role = membership(restaurantId)?.role;
   const canTake = usePermission(Permission.ORDER_TAKE, restaurantId);
   const canServe = canTransitionOrder(role, 'READY', 'SERVED');
-  const mode = restaurant.data?.orderingMode;
-  const takingAllowed = canTake && mode !== undefined && mode !== 'CUSTOMER_ONLY';
+  const waiterOrdering = restaurant.data?.waiterOrdering;
+  const takingAllowed = canTake && waiterOrdering === true;
   const now = useNow(15_000);
 
   const byTable = useMemo(() => {
@@ -76,8 +76,8 @@ export function WaiterTables({ restaurantId }: { restaurantId: string }) {
       <PageHeader
         title="Tables"
         description={
-          mode === 'CUSTOMER_ONLY'
-            ? 'Guests order with the QR code here; you serve and help.'
+          waiterOrdering === false
+            ? 'Guests order themselves here (QR or kiosk); you serve and help.'
             : 'Tap a table to see its orders or take a new one.'
         }
         actions={

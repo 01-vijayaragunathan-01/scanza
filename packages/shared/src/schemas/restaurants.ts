@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OrderingMode, RestaurantStatus } from '../enums';
+import { hasAnyOrderingChannel, RestaurantStatus } from '../enums';
 import { slugSchema } from '../slug';
 import { tenantThemeSchema } from '../theme';
 import { emailSchema } from './auth';
@@ -11,21 +11,28 @@ const httpUrl = z.url({ protocol: /^https?$/, error: 'Use an http(s) URL' }).max
 /** GST slabs go up to 28%. */
 const taxPercent = z.number().int().min(0).max(28);
 
-export const createRestaurantSchema = z.object({
-  name: restaurantName,
-  slug: slugSchema,
-  orderingMode: z.enum(OrderingMode).default('BOTH'),
-  address: address.optional(),
-  phone: phoneSchema.optional(),
-  logoUrl: httpUrl.optional(),
-  taxPercent: taxPercent.default(5),
-  theme: tenantThemeSchema,
-  /** Wizard: "Save as draft" or "Publish". */
-  status: z.enum([RestaurantStatus.DRAFT, RestaurantStatus.ACTIVE]).default('DRAFT'),
-  owner: z.object({ name: nameSchema, email: emailSchema, phone: phoneSchema.optional() }),
-  /** When created from a lead (POST /leads/:id/convert). */
-  leadId: z.string().trim().min(1).max(64).optional(),
-});
+const NO_CHANNEL = 'Turn on at least one way to order: QR, waiter or kiosk';
+
+export const createRestaurantSchema = z
+  .object({
+    name: restaurantName,
+    slug: slugSchema,
+    /** Ordering channels (Prompt 21): any combination, at least one on. */
+    qrOrdering: z.boolean().default(true),
+    waiterOrdering: z.boolean().default(true),
+    kioskOrdering: z.boolean().default(false),
+    address: address.optional(),
+    phone: phoneSchema.optional(),
+    logoUrl: httpUrl.optional(),
+    taxPercent: taxPercent.default(5),
+    theme: tenantThemeSchema,
+    /** Wizard: "Save as draft" or "Publish". */
+    status: z.enum([RestaurantStatus.DRAFT, RestaurantStatus.ACTIVE]).default('DRAFT'),
+    owner: z.object({ name: nameSchema, email: emailSchema, phone: phoneSchema.optional() }),
+    /** When created from a lead (POST /leads/:id/convert). */
+    leadId: z.string().trim().min(1).max(64).optional(),
+  })
+  .refine(hasAnyOrderingChannel, { message: NO_CHANNEL, path: ['qrOrdering'] });
 export type CreateRestaurantInput = z.infer<typeof createRestaurantSchema>;
 
 export const updateRestaurantSchema = z
@@ -33,14 +40,24 @@ export const updateRestaurantSchema = z
     name: restaurantName,
     /** Platform admins only — changing it breaks printed QR codes. */
     slug: slugSchema,
-    orderingMode: z.enum(OrderingMode),
+    qrOrdering: z.boolean(),
+    waiterOrdering: z.boolean(),
+    kioskOrdering: z.boolean(),
     address: address.nullable(),
     phone: phoneSchema.nullable(),
     logoUrl: httpUrl.nullable(),
     taxPercent,
   })
   .partial()
-  .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update' });
+  .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update' })
+  // Turning every channel off in one request; partial updates are checked against the saved ones in the API.
+  .refine(
+    (v) => !(v.qrOrdering === false && v.waiterOrdering === false && v.kioskOrdering === false),
+    {
+      message: NO_CHANNEL,
+      path: ['qrOrdering'],
+    },
+  );
 export type UpdateRestaurantInput = z.infer<typeof updateRestaurantSchema>;
 
 export const updateRestaurantStatusSchema = z.object({ status: z.enum(RestaurantStatus) });

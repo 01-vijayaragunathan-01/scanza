@@ -22,12 +22,7 @@ enum RestaurantRole {
   MANAGER
   WAITER
   CHEF
-}
-
-enum OrderingMode {
-  CUSTOMER_ONLY
-  WAITER_ONLY
-  BOTH
+  CASHIER // + added (Prompt 21): bills and views live orders only
 }
 
 enum RestaurantStatus {
@@ -103,31 +98,35 @@ model RefreshToken {
 }
 
 model Restaurant {
-  id            String             @id @default(cuid())
-  name          String
-  slug          String             @unique
-  customDomain  String?            @unique
-  status        RestaurantStatus   @default(DRAFT)
-  orderingMode  OrderingMode       @default(BOTH)
-  address       String?
-  phone         String?
-  logoUrl       String?
-  currency      String             @default("INR")
-  taxPercent    Int                @default(5)
-  theme         Json // TenantTheme, see Part 8
-  createdById   String
-  leadId        String?            @unique
-  deletedAt     DateTime? // + added: soft delete (Prompt 6)
-  createdBy     User               @relation("RestaurantCreator", fields: [createdById], references: [id]) // + added
-  lead          Lead?              @relation(fields: [leadId], references: [id], onDelete: SetNull) // + added
-  members       RestaurantMember[]
-  categories    MenuCategory[]
-  dishes        Dish[]
-  tables        Table[]
-  tableSessions TableSession[] // + added
-  orders        Order[]
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
+  id             String             @id @default(cuid())
+  name           String
+  slug           String             @unique
+  customDomain   String?            @unique
+  status         RestaurantStatus   @default(DRAFT)
+  // + changed (Prompt 21): the single orderingMode became three switches, any combination, at least one on
+  // (CHECK constraint Restaurant_ordering_channel_check in the migration).
+  qrOrdering     Boolean            @default(true)
+  waiterOrdering Boolean            @default(true)
+  kioskOrdering  Boolean            @default(false)
+  address        String?
+  phone          String?
+  logoUrl        String?
+  currency       String             @default("INR")
+  taxPercent     Int                @default(5)
+  theme          Json // TenantTheme, see Part 8
+  createdById    String
+  leadId         String?            @unique
+  deletedAt      DateTime? // + added: soft delete (Prompt 6)
+  createdBy      User               @relation("RestaurantCreator", fields: [createdById], references: [id]) // + added
+  lead           Lead?              @relation(fields: [leadId], references: [id], onDelete: SetNull) // + added
+  members        RestaurantMember[]
+  categories     MenuCategory[]
+  dishes         Dish[]
+  tables         Table[]
+  tableSessions  TableSession[] // + added
+  orders         Order[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
 
   @@index([status]) // + added
 }

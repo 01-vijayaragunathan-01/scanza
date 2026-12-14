@@ -36,6 +36,7 @@ const ROLE_GROUP: Record<RestaurantRole, string> = {
   MANAGER: 'Managers',
   WAITER: 'Waiters',
   CHEF: 'Chefs',
+  CASHIER: 'Cashiers',
 };
 
 /** /r/[restaurantId]/staff — the team by role, plus waiter performance (SCANZAA.md Prompt 17). */

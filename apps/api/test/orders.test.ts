@@ -1,4 +1,4 @@
-import type { OrderingMode, PlatformRole } from '@scanzaa/shared';
+import type { OrderingChannels, PlatformRole } from '@scanzaa/shared';
 import { nanoid } from 'nanoid';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -32,7 +32,7 @@ let bId: string;
 const P = '/api/v1/public';
 const S = (path: string, rid = R.id) => `/api/v1/restaurants/${rid}${path}`;
 
-async function member(rid: string, role: 'OWNER' | 'MANAGER' | 'WAITER' | 'CHEF') {
+async function member(rid: string, role: 'OWNER' | 'MANAGER' | 'WAITER' | 'CHEF' | 'CASHIER') {
   const u = await createTestUser({ name: `T ${role}` });
   await addMember(u.id, rid, role);
   return { id: u.id, c: cookie(u.id) };
@@ -40,10 +40,10 @@ async function member(rid: string, role: 'OWNER' | 'MANAGER' | 'WAITER' | 'CHEF'
 async function table(rid: string, label: string, isActive = true) {
   return prisma.table.create({ data: { restaurantId: rid, label, qrToken: nanoid(12), isActive } });
 }
-async function restaurant(mode: OrderingMode = 'BOTH') {
+async function restaurant(channels: Partial<OrderingChannels> = {}) {
   const r = await createTestRestaurant(adminId);
-  if (mode !== 'BOTH')
-    await prisma.restaurant.update({ where: { id: r.id }, data: { orderingMode: mode } });
+  if (Object.keys(channels).length > 0)
+    await prisma.restaurant.update({ where: { id: r.id }, data: channels });
   const cat = await prisma.menuCategory.create({ data: { restaurantId: r.id, name: 'Food' } });
   const dish = await prisma.dish.create({
     data: { restaurantId: r.id, categoryId: cat.id, name: 'Dosa', priceInPaise: 9000 },
@@ -185,7 +185,7 @@ describe('public orders', () => {
   });
 
   it('respects ordering mode, table and restaurant state', async () => {
-    const w = await restaurant('WAITER_ONLY');
+    const w = await restaurant({ qrOrdering: false });
     const wt = await table(w.id, 'W1');
     const disabledMode = await order(wt.qrToken, { items: [{ dishId: w.dishId, quantity: 1 }] });
     expect(disabledMode.status).toBe(403);
@@ -290,7 +290,7 @@ describe('staff orders (waiter mode)', () => {
       ).status,
     ).toBe(404);
 
-    const c = await restaurant('CUSTOMER_ONLY');
+    const c = await restaurant({ waiterOrdering: false });
     const ct = await table(c.id, 'C1');
     const cw = await member(c.id, 'WAITER');
     const res = await request(app)
@@ -463,6 +463,44 @@ describe('order lifecycle', () => {
     // The next guest gets a fresh session.
     const scan = await request(app).get(`${P}/tables/${t.qrToken}`);
     expect(scan.body.data.openSessionId).not.toBe(o1.sessionId);
+  });
+});
+
+describe('cashier (Prompt 21)', () => {
+  it('sees live orders but cannot take, move or cancel them, nor edit the menu', async () => {
+    const cashier = (await member(R.id, 'CASHIER')).c;
+    const t = await table(R.id, 'Cash-1');
+    const placed = (await order(t.qrToken, { items: [{ dishId: lassi, quantity: 1 }] })).body.data;
+
+    const list = await request(app)
+      .get(S('/orders'))
+      .query({ tableId: t.id })
+      .set('Cookie', cashier);
+    expect(list.status).toBe(200);
+    expect(list.body.data.map((o: { id: string }) => o.id)).toEqual([placed.id]);
+
+    const take = await request(app)
+      .post(S('/orders'))
+      .set('Cookie', cashier)
+      .send({ tableId: t.id, items: [{ dishId: lassi, quantity: 1 }] });
+    expect(take.status).toBe(403);
+    expect((await setStatus(cashier, placed.id, 'ACCEPTED')).status).toBe(403);
+    expect((await setStatus(cashier, placed.id, 'CANCELLED', 'test')).status).toBe(403);
+    const menu = await request(app)
+      .post(S('/categories'))
+      .set('Cookie', cashier)
+      .send({ name: 'Nope' });
+    expect(menu.status).toBe(403);
+  });
+
+  it('a manager can add a cashier to the team', async () => {
+    const email = `cashier-${Date.now()}@test.scanzaa.local`;
+    const res = await request(app)
+      .post(S('/staff'))
+      .set('Cookie', manager)
+      .send({ name: 'Counter Person', email, role: 'CASHIER' });
+    expect(res.status).toBe(201);
+    expect(res.body.data.member).toMatchObject({ email, role: 'CASHIER', isActive: true });
   });
 });
 

@@ -270,7 +270,7 @@ export async function placePublicOrder(
   input: CreatePublicOrderInput,
 ): Promise<PublicOrderDto> {
   const { table, restaurant } = await tableByToken(qrToken);
-  if (restaurant.orderingMode === 'WAITER_ONLY') {
+  if (!restaurant.qrOrdering) {
     throw new AppError(403, 'ORDERING_DISABLED', 'Please ask a waiter to take your order');
   }
   const priced = await priceLines(table.restaurantId, input.items, restaurant.taxPercent);
@@ -297,12 +297,12 @@ export async function placeStaffOrder(
 ) {
   const r = await prisma.restaurant.findFirst({
     where: { id: restaurantId, deletedAt: null },
-    select: { status: true, orderingMode: true, taxPercent: true },
+    select: { status: true, waiterOrdering: true, taxPercent: true },
   });
   if (!r) throw AppError.notFound('Restaurant not found');
   if (r.status !== 'ACTIVE')
     throw new AppError(409, 'RESTAURANT_UNAVAILABLE', 'This restaurant is not live');
-  if (r.orderingMode === 'CUSTOMER_ONLY') {
+  if (!r.waiterOrdering) {
     throw new AppError(
       403,
       'ORDERING_DISABLED',

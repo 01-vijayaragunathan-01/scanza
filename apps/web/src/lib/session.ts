@@ -53,4 +53,5 @@ export const RESTAURANT_ROLE_LABEL = {
   MANAGER: 'Manager',
   WAITER: 'Waiter',
   CHEF: 'Chef',
+  CASHIER: 'Cashier',
 } as const;

@@ -19,7 +19,7 @@ export const faqs = [
   },
   {
     q: 'Can we take orders only through our waiters?',
-    a: 'Yes. Choose the Waiter mode: guests see the menu and a Call waiter button, and waiters take the order on their phone. You can switch modes at any time.',
+    a: 'Yes. Turn on waiter ordering and turn off QR ordering: guests see the menu and a Call waiter button, and waiters take the order on their phone. You can change this at any time.',
   },
   {
     q: 'What happens when a dish runs out?',

@@ -4,7 +4,7 @@ import {
   DEFAULT_THEME_PRESET,
   emailSchema,
   nameSchema,
-  OrderingMode,
+  hasAnyOrderingChannel,
   phoneSchema,
   slugSchema,
   tenantThemeSchema,
@@ -39,12 +39,26 @@ const baseSchema = z.object({
     .int('Whole numbers only')
     .min(0, 'Enter a number from 0 to 28')
     .max(28, 'GST slabs go up to 28%'),
-  orderingMode: z.enum(OrderingMode),
+  qrOrdering: z.boolean(),
+  waiterOrdering: z.boolean(),
+  kioskOrdering: z.boolean(),
   theme: tenantThemeSchema,
 });
 
-export const createWizardSchema = baseSchema.extend({ owner: ownerSchema });
-export const editWizardSchema = baseSchema.extend({ owner: ownerSchema.optional() });
+/** At least one way to order (Prompt 21); shown on the Ordering step. */
+const oneChannel = <
+  T extends { qrOrdering: boolean; waiterOrdering: boolean; kioskOrdering: boolean },
+>(
+  v: T,
+) => hasAnyOrderingChannel(v);
+const NO_CHANNEL = { message: 'Turn on at least one way to order', path: ['qrOrdering'] };
+
+export const createWizardSchema = baseSchema
+  .extend({ owner: ownerSchema })
+  .refine(oneChannel, NO_CHANNEL);
+export const editWizardSchema = baseSchema
+  .extend({ owner: ownerSchema.optional() })
+  .refine(oneChannel, NO_CHANNEL);
 export type WizardValues = z.infer<typeof createWizardSchema>;
 
 export type WizardMode = 'create' | 'edit';
@@ -52,7 +66,7 @@ export type WizardMode = 'create' | 'edit';
 export type StepId = 'basics' | 'ordering' | 'branding' | 'theme' | 'owner';
 export const STEPS: { id: StepId; label: string; fields: string[] }[] = [
   { id: 'basics', label: 'Basics', fields: ['name', 'slug', 'address', 'phone', 'taxPercent'] },
-  { id: 'ordering', label: 'Ordering', fields: ['orderingMode'] },
+  { id: 'ordering', label: 'Ordering', fields: ['qrOrdering', 'waiterOrdering', 'kioskOrdering'] },
   { id: 'branding', label: 'Branding', fields: ['theme.hero.title', 'theme.hero.subtitle'] },
   { id: 'theme', label: 'Theme', fields: ['theme'] },
   { id: 'owner', label: 'Owner', fields: ['owner.name', 'owner.email', 'owner.phone'] },
@@ -103,7 +117,9 @@ export function createDefaults(): WizardValues {
     address: '',
     phone: '',
     taxPercent: 5,
-    orderingMode: 'BOTH',
+    qrOrdering: true,
+    waiterOrdering: true,
+    kioskOrdering: false,
     theme: { ...preset, hero: { title: '', subtitle: preset.hero.subtitle } },
     owner: { name: '', email: '', phone: '' },
   };
@@ -117,7 +133,9 @@ export function editDefaults(r: RestaurantDetailDto): WizardValues {
     address: r.address ?? '',
     phone: r.phone ?? '',
     taxPercent: r.taxPercent,
-    orderingMode: r.orderingMode,
+    qrOrdering: r.qrOrdering,
+    waiterOrdering: r.waiterOrdering,
+    kioskOrdering: r.kioskOrdering,
     // Images live in their own state (ImageValue) while editing.
     theme: { colors, button, font, layout, hero: { title: hero.title, subtitle: hero.subtitle } },
     owner: undefined as unknown as WizardValues['owner'],

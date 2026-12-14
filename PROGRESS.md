@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 21
+**Current prompt:** 22
 **Last updated:** 2026-12-14
 
 ---
@@ -37,7 +37,7 @@
 - [x] Prompt 20 — Testing, security & performance pass
 
 ## Phase E — Ordering channels, billing & kiosk (added 2026-12-14)
-- [ ] Prompt 21 — Ordering channels (QR / Waiter / Kiosk switches) + Cashier role
+- [x] Prompt 21 — Ordering channels (QR / Waiter / Kiosk switches) + Cashier role
 - [ ] Prompt 22 — Orders without a table: order type & new sources
 - [ ] Prompt 23 — Billing settings & compliance (GSTIN / FSSAI)
 - [ ] Prompt 24 — Billing core: bills, totals, professional printed bill
@@ -824,6 +824,29 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
 - **Speed re-check** (fresh dev server, warmed): login → dashboard 1.9 s; platform pages 0.4–1.5 s; restaurant
   dashboard pages 0.3–1.4 s; bar seen on every click.
 - The dev server that was still slow had been running since 11:59 (before the fixes); it must be fully restarted.
+
+### Prompt 21 — Ordering channels (QR / Waiter / Kiosk switches) + Cashier role — 2026-12-14
+- **Migration** `20261214100000_ordering_channels_cashier` (applied to Neon, no drift): `Restaurant.orderingMode` →
+  `qrOrdering` / `waiterOrdering` / `kioskOrdering` (CUSTOMER_ONLY → QR, WAITER_ONLY → Waiter, BOTH → QR + Waiter;
+  both existing restaurants were BOTH), `OrderingMode` enum dropped, DB CHECK "at least one channel on";
+  `RestaurantRole.CASHIER` added.
+- **Shared:** `OrderingChannels` + `hasAnyOrderingChannel`; create/update schemas with the three switches; permissions
+  `BILLING_MANAGE` (Owner, Manager, Cashier), `BILLING_ADJUST` (Owner, Manager), `BILLING_SETTINGS` (admins, Owner),
+  `KIOSK_MANAGE` (admins, Owner, Manager); Cashier gets `ORDER_VIEW`, never moves orders; Owners/Managers can add
+  Cashiers.
+- **API:** QR orders refused when QR is off, waiter orders when waiters are off (403 `ORDERING_DISABLED`); a scan
+  opens a session only when QR is on; turning every channel off (also across separate requests) → 400; Cashiers get
+  the staff live-update room.
+- **Web:** wizard / Settings "How guests order" with three switches (error if all off); restaurants list shows e.g.
+  "QR + Waiter"; restaurant site: QR ordering only when on, "Call waiter" when QR is off and waiters are on, "Order at
+  the kiosk" when only the kiosk is on; waiter screens respect the waiter switch; staff screen has Cashiers; cashiers
+  land on Live orders; landing "Choose how your tables order" shows Waiter / QR / Kiosk (kiosk "launching soon");
+  `images.qualities` set in next.config (Next 16 requirement).
+- **Checks:** typecheck, lint, prettier; `npm test` 163/163 (new Cashier + channel tests); `next build` OK;
+  Playwright e2e passed (production build; the dev-server runs timed out while the machine was short on memory).
+- **How to test:** Dashboard → Restaurants → edit one (or Restaurant → Settings) → "How guests order": try turning
+  QR off (the site's QR menu then shows "Call waiter"), turn Kiosk on, try turning all off (refused). Staff → Add →
+  role Cashier; sign in as that cashier: only Live orders.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

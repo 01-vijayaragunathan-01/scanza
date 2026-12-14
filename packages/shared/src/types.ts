@@ -1,7 +1,7 @@
 import type {
   LeadStatus,
   OrderItemStatus,
-  OrderingMode,
+  OrderingChannels,
   OrderSource,
   OrderStatus,
   PlatformRole,
@@ -100,12 +100,11 @@ export type LeadConversionPrefill = {
   owner: { name: string; email: string | null; phone: string };
 };
 
-export type RestaurantSummaryDto = {
+export type RestaurantSummaryDto = OrderingChannels & {
   id: string;
   name: string;
   slug: string;
   status: RestaurantStatus;
-  orderingMode: OrderingMode;
   address: string | null;
   phone: string | null;
   logoUrl: string | null;
@@ -142,10 +141,9 @@ export type SlugCheckResult = {
 };
 
 /** GET /public/restaurants/:slug — what a customer's browser may see. */
-export type PublicRestaurantDto = {
+export type PublicRestaurantDto = OrderingChannels & {
   name: string;
   slug: string;
-  orderingMode: OrderingMode;
   address: string | null;
   phone: string | null;
   logoUrl: string | null;
@@ -245,8 +243,7 @@ export type BulkCreateTablesResult = { created: TableDto[]; skipped: string[] };
 export type PublicTableDto = {
   restaurant: PublicRestaurantDto;
   table: { id: string; label: string };
-  orderingMode: OrderingMode;
-  /** Open session (created on scan unless orderingMode is WAITER_ONLY). */
+  /** Open session (created on scan only when the restaurant takes QR orders). */
   openSessionId: string | null;
 };
 

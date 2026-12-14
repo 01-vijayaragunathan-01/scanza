@@ -338,7 +338,7 @@ export async function ensureOpenSession(restaurantId: string, tableId: string): 
 
 /**
  * What the tenant site needs after a scan. Unknown/regenerated token → 404 NOT_FOUND; restaurant rules as
- * GET /public/restaurants/:slug; disabled table → 404 TABLE_UNAVAILABLE. Opens a session unless WAITER_ONLY
+ * GET /public/restaurants/:slug; disabled table → 404 TABLE_UNAVAILABLE. Opens a session unless QR ordering is off
  * (there the QR is a view-only menu, so a scan must not mark the table occupied).
  */
 export async function scanTable(qrToken: string): Promise<PublicTableDto> {
@@ -363,20 +363,19 @@ export async function scanTable(qrToken: string): Promise<PublicTableDto> {
     );
   }
 
-  const openSessionId =
-    restaurant.orderingMode === 'WAITER_ONLY'
-      ? ((
-          await prisma.tableSession.findFirst({
-            where: { restaurantId: t.restaurantId, tableId: t.id, closedAt: null },
-            select: { id: true },
-          })
-        )?.id ?? null)
-      : await ensureOpenSession(t.restaurantId, t.id);
+  // QR ordering off: never open a session from a scan (staff open it when they take the order).
+  const openSessionId = !restaurant.qrOrdering
+    ? ((
+        await prisma.tableSession.findFirst({
+          where: { restaurantId: t.restaurantId, tableId: t.id, closedAt: null },
+          select: { id: true },
+        })
+      )?.id ?? null)
+    : await ensureOpenSession(t.restaurantId, t.id);
 
   return {
     restaurant,
     table: { id: t.id, label: t.label },
-    orderingMode: restaurant.orderingMode,
     openSessionId,
   };
 }

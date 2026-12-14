@@ -297,8 +297,8 @@ describe('GET /public/tables/:qrToken', () => {
     expect(first.body.data).toMatchObject({
       restaurant: { slug: A.slug },
       table: { id: t.id, label: 'Scan' },
-      orderingMode: 'BOTH',
     });
+    expect(first.body.data.restaurant).toMatchObject({ qrOrdering: true, waiterOrdering: true });
     expect(first.body.data.restaurant.id).toBeUndefined();
     expect(typeof first.body.data.openSessionId).toBe('string');
     expect((await scan(t.qrToken)).body.data.openSessionId).toBe(first.body.data.openSessionId);
@@ -314,7 +314,7 @@ describe('GET /public/tables/:qrToken', () => {
     expect(await prisma.tableSession.count({ where: { tableId: t.id } })).toBe(1);
   });
 
-  it('disabled tables, WAITER_ONLY, unavailable restaurants and bad tokens', async () => {
+  it('disabled tables, QR ordering off, unavailable restaurants and bad tokens', async () => {
     const off = await newTable('Off');
     await request(app)
       .patch(`${tables()}/${off.id}`)
@@ -325,11 +325,12 @@ describe('GET /public/tables/:qrToken', () => {
     expect(disabled.body.error.code).toBe('TABLE_UNAVAILABLE');
 
     const w = await createTestRestaurant(adminId);
-    await prisma.restaurant.update({ where: { id: w.id }, data: { orderingMode: 'WAITER_ONLY' } });
+    await prisma.restaurant.update({ where: { id: w.id }, data: { qrOrdering: false } });
     const wt = await newTable('W1', w.id, admin);
     const viewOnly = await scan(wt.qrToken);
     expect(viewOnly.status).toBe(200);
-    expect(viewOnly.body.data).toMatchObject({ orderingMode: 'WAITER_ONLY', openSessionId: null });
+    expect(viewOnly.body.data).toMatchObject({ openSessionId: null });
+    expect(viewOnly.body.data.restaurant.qrOrdering).toBe(false);
     expect(await prisma.tableSession.count({ where: { tableId: wt.id } })).toBe(0);
 
     await prisma.restaurant.update({ where: { id: w.id }, data: { status: 'DRAFT' } });
