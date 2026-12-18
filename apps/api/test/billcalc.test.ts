@@ -2,6 +2,7 @@ import {
   amountInWords,
   computeBillTotals,
   discountPaiseFor,
+  filterByPlaceLabel,
   financialYearOf,
   formatBillNumber,
   orderTotals,
@@ -153,5 +154,32 @@ describe('amountInWords', () => {
     );
     expect(amountInWords(5_000_000_000)).toBe('Rupees Five Crore Only');
     expect(amountInWords(25_050)).toBe('Rupees Two Hundred Fifty and Fifty Paise Only');
+  });
+});
+
+describe('filterByPlaceLabel (finding a waiting order by the number a guest says)', () => {
+  const rows = ['Kiosk #4', 'Kiosk #14', 'Kiosk #41', 'Counter #14', 'T4', 'T14', 'Bar 2'].map(
+    (placeLabel) => ({ placeLabel }),
+  );
+  const find = (text: string) => filterByPlaceLabel(rows, text).map((r) => r.placeLabel);
+
+  it('empty text keeps everything', () => {
+    expect(find('')).toHaveLength(rows.length);
+    expect(find('   ')).toHaveLength(rows.length);
+  });
+  it('digits match the number exactly, not as a prefix or inside another number', () => {
+    expect(find('14')).toEqual(['Kiosk #14', 'Counter #14', 'T14']);
+    expect(find('4')).toEqual(['Kiosk #4', 'T4']);
+    expect(find('#14')).toEqual(['Kiosk #14', 'Counter #14', 'T14']);
+  });
+  it('words and letters narrow it further, in any case, with or without spaces and #', () => {
+    expect(find('kiosk 14')).toEqual(['Kiosk #14']);
+    expect(find('KIOSK#14')).toEqual(['Kiosk #14']);
+    expect(find('counter')).toEqual(['Counter #14']);
+    expect(find('t4')).toEqual(['T4']);
+  });
+  it('falls back to "contains" when no number is exactly that', () => {
+    expect(find('1')).toEqual(['Kiosk #14', 'Kiosk #41', 'Counter #14', 'T14']);
+    expect(find('99')).toEqual([]);
   });
 });

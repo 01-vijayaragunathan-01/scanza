@@ -106,6 +106,27 @@ export function orderTotals(
   return { taxPaise, totalPaise: subtotalPaise + taxPaise };
 }
 
+// ---------- finding what is waiting ----------
+
+/**
+ * Finds waiting orders by what a guest says at the counter: "14" (kiosk or counter number, or table T14),
+ * "kiosk 14", "T4". Digits alone match the number exactly ("1" does not bring up #14); if nothing has that exact
+ * number it falls back to "contains", so a half-typed number still shows something. Empty text keeps everything.
+ */
+export function filterByPlaceLabel<T extends { placeLabel: string }>(
+  items: T[],
+  text: string,
+): T[] {
+  const squash = (v: string) => v.toLowerCase().replace(/[\s#.·-]+/g, '');
+  const q = squash(text);
+  if (!q) return items;
+  if (/^\d+$/.test(q)) {
+    const exact = items.filter((w) => /(\d+)$/.exec(squash(w.placeLabel))?.[1] === q);
+    if (exact.length > 0) return exact;
+  }
+  return items.filter((w) => squash(w.placeLabel).includes(q));
+}
+
 // ---------- numbering ----------
 
 /** Indian financial year of a moment ("2026-27": April to March, by the IST calendar). */

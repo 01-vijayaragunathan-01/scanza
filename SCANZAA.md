@@ -1147,10 +1147,16 @@ Built 2026-12-18. Implementation notes (differences from the text above are on p
   every minute. Shared constants in `packages/shared/src/kiosk.ts`.
 - **Docs:** KIOSK.md at the repo root.
 
-**Prompt 27 — Printing upgrades & "Now serving" screen** *(after the client's printer answers)*
+**Prompt 27 — Find a kiosk order by its number + printing note** *(scope reduced 2026-12-18, with the client)*
 ```
-Silent printing via a local print helper or printer cloud printing (decided by the printers the client buys); order-
-number slip on kiosks that have printers; optional "Now serving" TV screen with preparing/ready order numbers.
+Decision (client): the kiosk shows the guest an order number; the guest says it to the owner / manager / cashier, who
+bill it in Billing and take the payment. No printer on the kiosk, no slip, no "Now serving" TV screen. Bills print
+from the dashboard through the browser's normal print window, so any printer works (80 mm / 58 mm thermal or A4).
+Silent printing and a local print helper are NOT built (optional: Chrome --kiosk-printing, documented in KIOSK.md).
+Built: Billing → To bill has "Find by order number": type 14 (or T4, "kiosk 14") and only the matching waiting orders
+show; with exactly one match Enter creates / opens its bill. Digits match the number exactly (1 does not show #14),
+falling back to "contains" when nothing has that number. `filterByPlaceLabel` in packages/shared (unit-tested).
+Not built, only if the client asks later: "Now serving" screen, cash-drawer / auto-cut helper, kiosk slip printing.
 ```
 
 ### Phase F — Deployment

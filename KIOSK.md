@@ -111,8 +111,19 @@ Also switch off screen blanking (`xset s off -dpms`, or the desktop's power sett
 | Several kiosks on one Wi-Fi           | Fine. Each screen is limited on its own, so one busy kiosk never blocks another.                 |
 | A kiosk was stolen or replaced        | Kiosks → ⋯ → **Disconnect** (or **Remove**). The old screen stops working immediately.           |
 
-## 5. Not included yet
+## 5. At the counter: from order number to bill
 
-- **Printing the order number** on a slip, and a **"Now serving" TV screen**, come after the printer choice
-  (SCANZAA.md Prompt 27). Until then guests read the number from the kiosk screen.
-- **Taking payment on the kiosk** is not planned: payment happens at the counter and is recorded in Billing.
+1. The guest tells staff the **order number** shown on the kiosk (for example 14).
+2. In **Billing → To bill**, type it in **Find by order number**. Only that order is shown (it appears as "Kiosk #14").
+   When exactly one order matches, press **Enter** to create its bill, or tap **Create bill**.
+3. Print the bill (**Print bill**) and take the payment: cash, UPI, card or other. Then **Mark paid**.
+
+The bill prints through the browser's normal print window, so **any printer works** (80 mm or 58 mm thermal, or A4).
+To skip the print window on the cashier's computer, start Chrome with `--kiosk-printing`: it then prints straight to the
+default printer.
+
+## 6. Not included
+
+- **A printer on the kiosk** (order-number slip) and a **"Now serving" TV screen**: the guest reads the number from the
+  kiosk screen and says it at the counter. They can be added later if the restaurant wants them.
+- **Taking payment on the kiosk**: payment happens at the counter and is recorded in Billing.

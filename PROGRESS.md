@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 27 (waits for the client's printer answer)
+**Current prompt:** 28 (deployment, postponed by the user)
 **Last updated:** 2026-12-18
 
 ---
@@ -43,7 +43,7 @@
 - [x] Prompt 24 — Billing core: bills, totals, professional printed bill
 - [x] Prompt 25 — Counter quick bill (POS) + day-end report
 - [x] Prompt 26 — Kiosk ordering
-- [ ] Prompt 27 — Printing upgrades & "Now serving" screen (after printer answers)
+- [x] Prompt 27 — Find a kiosk order by number + printing note (scope reduced with the client)
 
 ## Phase F — Deployment
 - [ ] Prompt 28 — Deployment to Hostinger VPS with load balancing
@@ -950,6 +950,21 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
 - **How to test:** Dashboard → **Kiosks** → **Add kiosk** → note the code. On the same computer open the address shown
   (`http://{slug}.localhost:3000/kiosk` in dev) in another window, type the code, tap through an order, then see it
   on **Live orders**. Try Disconnect, wait 60 s on the menu to see the idle reset, and read KIOSK.md for real devices.
+
+### Prompt 27 — Find a kiosk order by number + printing note — 2026-12-18
+- **Scope decided with the client:** kiosk guests say their order number at the counter; staff bill it. No printer on the
+  kiosk, no "Now serving" screen; bills print from the dashboard on any printer (browser print window). The client's
+  printer is an ordinary billing (thermal) printer. Silent printing / print helper not built.
+- **Web:** Billing → To bill → **Find by order number** (type 14, T4 or "kiosk 14"; Enter opens the bill when one order
+  matches; clear message when nothing matches). `filterByPlaceLabel` in `packages/shared/src/bills.ts`. No API or
+  schema change.
+- **Docs:** KIOSK.md section "At the counter" + the optional Chrome `--kiosk-printing` note; SCANZAA.md Prompt 27 rewritten.
+- **Checks:** typecheck, lint, prettier; shared-function tests (15 in billcalc, 4 new); `next build` OK; scripted run in
+  Edge on a throwaway restaurant (deleted): three kiosk orders #4, #14, #41 → "14" shows only #14, "4" shows only #4,
+  "99" shows the no-match message, Enter on #14 created that order's bill (₹105). No API code changed, so the API
+  suite from Prompt 26 (225/225) still applies.
+- **How to test:** Billing → To bill (have a few kiosk orders) → type an order number in **Find by order number** →
+  press Enter → Print bill.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

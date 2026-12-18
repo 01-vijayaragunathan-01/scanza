@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
+  filterByPlaceLabel,
   ORDER_TYPE_LABEL,
   PAYMENT_MODE_LABEL,
   type BillListItemDto,
@@ -83,6 +84,7 @@ export function BillingBoard({ restaurantId }: { restaurantId: string }) {
 
 function Waiting({ restaurantId }: { restaurantId: string }) {
   const router = useRouter();
+  const [findText, setFindText] = useState('');
   const qc = useQueryClient();
   const query = useQuery({
     queryKey: [...billsKey(restaurantId), 'waiting'],
@@ -132,50 +134,82 @@ function Waiting({ restaurantId }: { restaurantId: string }) {
       />
     );
   }
+  const shown = filterByPlaceLabel(query.data, findText);
   return (
-    <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {query.data.map((w) => {
-        const busy = open.isPending && open.variables?.key === w.key;
-        return (
-          <li
-            key={w.key}
-            className="flex flex-col rounded-2xl border border-line bg-card p-5 shadow-card"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="truncate font-heading text-3xl text-ink">{w.placeLabel}</h3>
-                <p className="mt-0.5 text-sm text-muted">
-                  {ORDER_TYPE_LABEL[w.orderType]}
-                  {w.orderCount > 0 && ` · ${plural(w.orderCount, 'order')}`} ·{' '}
-                  {plural(w.itemCount, 'item')}
-                </p>
-              </div>
-              {w.bill ? (
-                <Badge tone="warning">Billed · {w.bill.number.split('/').pop()}</Badge>
-              ) : w.inProgressCount > 0 ? (
-                <Badge tone="info">{w.inProgressCount} in progress</Badge>
-              ) : (
-                <Badge tone="success">Ready to bill</Badge>
-              )}
-            </div>
-            <p className="mt-4 font-heading text-4xl tabular-nums text-ink">
-              {formatPrice(w.estimatedTotalPaise)}
-            </p>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-              <Clock className="size-3.5" aria-hidden /> since {formatRelative(w.openedAt)}
-            </p>
-            <Button
-              className="mt-5"
-              variant={w.bill ? 'outline' : 'primary'}
-              loading={busy}
-              onClick={() => open.mutate(w)}
+    <>
+      <div className="mt-6 max-w-md">
+        <Input
+          label="Find by order number"
+          type="search"
+          inputMode="search"
+          placeholder="Type the guest’s number, e.g. 14 or T4"
+          leading={<Search className="size-4" aria-hidden />}
+          value={findText}
+          onChange={(e) => setFindText(e.target.value)}
+          onKeyDown={(e) => {
+            // One match: Enter creates (or opens) its bill, so a number said at the counter is two keystrokes.
+            if (e.key === 'Enter' && shown.length === 1 && findText.trim() && !open.isPending) {
+              e.preventDefault();
+              open.mutate(shown[0]!);
+            }
+          }}
+          hint={
+            findText.trim() && shown.length === 1
+              ? 'One match: press Enter to open its bill.'
+              : undefined
+          }
+        />
+      </div>
+      {shown.length === 0 && (
+        <div role="status" className="mt-8 text-center text-muted">
+          Nothing waiting matches “{findText.trim()}”. Check the number, or look in the{' '}
+          <strong className="font-semibold text-ink">Bills</strong> tab if it was already billed.
+        </div>
+      )}
+      <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {shown.map((w) => {
+          const busy = open.isPending && open.variables?.key === w.key;
+          return (
+            <li
+              key={w.key}
+              className="flex flex-col rounded-2xl border border-line bg-card p-5 shadow-card"
             >
-              <UtensilsCrossed aria-hidden /> {w.bill ? 'Open bill' : 'Create bill'}
-            </Button>
-          </li>
-        );
-      })}
-    </ul>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="truncate font-heading text-3xl text-ink">{w.placeLabel}</h3>
+                  <p className="mt-0.5 text-sm text-muted">
+                    {ORDER_TYPE_LABEL[w.orderType]}
+                    {w.orderCount > 0 && ` · ${plural(w.orderCount, 'order')}`} ·{' '}
+                    {plural(w.itemCount, 'item')}
+                  </p>
+                </div>
+                {w.bill ? (
+                  <Badge tone="warning">Billed · {w.bill.number.split('/').pop()}</Badge>
+                ) : w.inProgressCount > 0 ? (
+                  <Badge tone="info">{w.inProgressCount} in progress</Badge>
+                ) : (
+                  <Badge tone="success">Ready to bill</Badge>
+                )}
+              </div>
+              <p className="mt-4 font-heading text-4xl tabular-nums text-ink">
+                {formatPrice(w.estimatedTotalPaise)}
+              </p>
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+                <Clock className="size-3.5" aria-hidden /> since {formatRelative(w.openedAt)}
+              </p>
+              <Button
+                className="mt-5"
+                variant={w.bill ? 'outline' : 'primary'}
+                loading={busy}
+                onClick={() => open.mutate(w)}
+              >
+                <UtensilsCrossed aria-hidden /> {w.bill ? 'Open bill' : 'Create bill'}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
