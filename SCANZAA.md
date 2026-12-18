@@ -514,6 +514,7 @@ model Lead {
 | Public (no auth) | `POST /public/leads` (landing demo form, see Part 8), `GET /public/restaurants/:slug`, `GET /public/restaurants/:slug/menu`, `GET /public/tables/:qrToken`, `POST /public/tables/:qrToken/orders`, `GET /public/sessions/:id/orders?qrToken=`, `POST /public/tables/:qrToken/call-waiter` |
 | Uploads | `POST /uploads/image?restaurantId=` (multipart field `file`; OWNER, MANAGER, admins; max 2 MB, jpg/png/webp → webp, max 1200 px) |
 | Analytics | `GET /restaurants/:rid/analytics/summary?range=today|7d|30d` |
+| Kiosks (Prompt 26) | Staff, `kiosk.manage` (Owner, Manager): `GET/POST /restaurants/:rid/kiosks`, `PATCH/DELETE …/kiosks/:id`, `POST …/kiosks/:id/pairing-code`, `POST …/kiosks/:id/disconnect`. The device, no sign-in (cookie `scanzaa_kiosk`): `POST /public/kiosk/:slug/pair`, `GET …/session`, `POST …/orders`, `POST …/forget` |
 | Counter (Prompt 25) | `GET /restaurants/:rid/bills/menu` (what the counter can sell), `POST /restaurants/:rid/bills/quick`, `GET /restaurants/:rid/bills/report?date=` (day-end report) |
 | Bills (Prompt 24) | `GET /restaurants/:rid/bills/waiting`, `GET /restaurants/:rid/bills?date=&status=&search=`, `POST …/bills {sessionId \| orderId}` (idempotent), `GET …/bills/:id` (refreshes an OPEN bill), `POST …/bills/:id/items`, `DELETE …/bills/:id/items/:itemId`, `PUT/DELETE …/bills/:id/discount`, `POST …/bills/:id/print`, `POST …/bills/:id/pay`, `POST …/bills/:id/void` |
 | Billing settings (Prompt 23) | `GET/PATCH /restaurants/:rid/billing`, `POST /restaurants/:rid/billing/verify` (admins), `POST /uploads/document?restaurantId=` (certificates), `GET /restaurants?compliance=` |
@@ -1117,6 +1118,34 @@ to 32" portrait kiosks. Orders reach the kitchen and Billing like any other.
 Docs: KIOSK.md — tablet (Android kiosk browser / screen pinning, iPad Guided Access), countertop and floor-standing
 (Chrome --kiosk, auto-start on boot), pairing steps.
 ```
+Built 2026-12-18. Implementation notes (differences from the text above are on purpose):
+- **Schema:** `KioskDevice` has no `isActive`: a kiosk is in use when `tokenHash` is set, and "Disconnect" clears the
+  token, the code and `pairedAt` (the cookie stops working at once). `pairingCodeHash` is an HMAC of the code with the
+  server secret and the restaurant id (a 6-digit code is guessable offline); `tokenHash` is a SHA-256 of a 256-bit
+  random token. Neither the code nor the token is stored. `Order.kioskDeviceId` (set null if the kiosk is deleted).
+- **Pairing:** staff make a code (10 minutes, one use; the dashboard shows it once). The tablet posts it to
+  `/public/kiosk/:slug/pair` and gets an httpOnly `scanzaa_kiosk` cookie (5 years, path `/api/v1/public/kiosk`,
+  SameSite Lax, Secure in production). Pairing a second tablet to the same kiosk replaces the first. Wrong tries are
+  limited to 8 per 10 minutes per address and restaurant, and 40 per restaurant (successful pairings do not count).
+- **Orders:** `POST /public/kiosk/:slug/orders` `{ orderType, items: [{ dishId, quantity }], customerName? }` → order
+  number and totals (prices are always recalculated on the server). Source `KIOSK`, no table or session, status
+  `PLACED` (staff accept it like a QR order, then the kitchen cooks it), `order:created` is emitted, and Billing bills
+  it like any table-less order. 403 `ORDERING_DISABLED` when kiosk ordering is off; 409 for a sold-out dish. Limited to
+  10 per minute **per device** (by cookie), so kiosks sharing a Wi-Fi address don't block each other.
+- **Add / new code** need `kioskOrdering` on (409 `KIOSK_ORDERING_OFF`); at most 20 kiosks per restaurant.
+- **Dashboard:** `/r/:id/kiosks` (nav "Kiosks"): add, rename, show a new code, disconnect, remove; status (Online,
+  Not seen lately, Waiting for the code, Not connected) from the device's check-in (`GET …/session`, about once a
+  minute, counted as online for 2.5 minutes). The device's calls skip the sign-in refresh (`/public/kiosk` in
+  `NO_REFRESH`): a 401 there means "pair again".
+- **Kiosk app:** `{slug}.scanzaa.in/kiosk` (noindex). The tenant layout was split: `app/sites/[slug]/layout.tsx` is
+  only the theme root; the navbar, footer and skip link moved to the `(site)` route group, so `/kiosk` is a full-screen
+  app. Screens: pair keypad → "Tap to order" → Dine in / Takeaway → menu (category chips, dish tiles, order panel at
+  the side in landscape, a "View order" bar and full-screen sheet in portrait) → order number → reset. Idle: warning
+  after 50 s, start over after 60 s (the number screen resets after 20 s); the order panel is optional "Name for the
+  order". The page sets the root font size from the screen (`clamp(16px, 2.86vmin − 5px, 30px)`, about 18 px on an
+  800 px tablet, 26 px on a 1080 px portrait kiosk), asks the browser to keep the screen awake, and refreshes the menu
+  every minute. Shared constants in `packages/shared/src/kiosk.ts`.
+- **Docs:** KIOSK.md at the repo root.
 
 **Prompt 27 — Printing upgrades & "Now serving" screen** *(after the client's printer answers)*
 ```

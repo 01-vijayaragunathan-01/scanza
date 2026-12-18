@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 26
+**Current prompt:** 27 (waits for the client's printer answer)
 **Last updated:** 2026-12-18
 
 ---
@@ -42,7 +42,7 @@
 - [x] Prompt 23 — Billing settings & compliance (GSTIN / FSSAI)
 - [x] Prompt 24 — Billing core: bills, totals, professional printed bill
 - [x] Prompt 25 — Counter quick bill (POS) + day-end report
-- [ ] Prompt 26 — Kiosk ordering
+- [x] Prompt 26 — Kiosk ordering
 - [ ] Prompt 27 — Printing upgrades & "Now serving" screen (after printer answers)
 
 ## Phase F — Deployment
@@ -932,6 +932,24 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
 - **How to test:** Billing → **Quick bill**: tap a few dishes, choose Takeaway, "Create bill & print"; then Mark paid.
   Try Dine in with a table, switch off "Send to the kitchen", and as Owner add an "Other item". Billing →
   **Day-end report**: pick a day and print on 80 mm or A4.
+
+### Prompt 26 — Kiosk ordering — 2026-12-18
+- **Schema** (migration `20261219100000_kiosk_devices`, additive): `KioskDevice` (hashed pairing code and device token,
+  last seen) and `Order.kioskDeviceId`. No `isActive` (disconnect clears the token); see SCANZAA.md Prompt 26.
+- **API:** `modules/kiosks` (staff management + the device's `pair`, `session`, `orders`, `forget`), `placeKioskOrder`
+  in the orders service. Pairing code 10 minutes / one use / HMAC; device cookie `scanzaa_kiosk` (hash stored);
+  rate limits for guessing codes and per device for orders.
+- **Web:** dashboard **Kiosks** (add, rename, new code with a countdown, disconnect, remove, online status) and the
+  full-screen kiosk at `{slug}.scanzaa.in/kiosk`. The tenant layout was split into theme root + `(site)` group so the
+  kiosk has no navbar/footer; the QR flow was re-checked (e2e passes). `KIOSK.md` is the setup guide.
+- **Checks:** typecheck, lint, prettier; API tests 225/225; `next build` OK; Playwright e2e passes; a scripted run
+  in Edge on a throwaway restaurant (deleted): add kiosk → wrong code → pair → reload stays paired → takeaway order
+  (₹294, source KIOSK, PLACED, linked to the kiosk) → Live orders shows it → dashboard Online → idle warning at 50 s,
+  restart at 60 s (fake clock) → 1080×1920 portrait (text 26 px, no overflow) → ordering off shows "paused" →
+  disconnect, and the screen asks for a new code.
+- **How to test:** Dashboard → **Kiosks** → **Add kiosk** → note the code. On the same computer open the address shown
+  (`http://{slug}.localhost:3000/kiosk` in dev) in another window, type the code, tap through an order, then see it
+  on **Live orders**. Try Disconnect, wait 60 s on the menu to see the idle reset, and read KIOSK.md for real devices.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

@@ -11,6 +11,7 @@ import {
   QrCode,
   Settings,
   Store,
+  Tablet,
   Target,
   UsersRound,
   UtensilsCrossed,
@@ -137,6 +138,13 @@ export const restaurantNav: readonly NavItem[] = [
     segment: 'tables',
     icon: QrCode,
     permission: Permission.TABLES_MANAGE,
+  },
+  {
+    key: 'kiosks',
+    label: 'Kiosks',
+    segment: 'kiosks',
+    icon: Tablet,
+    permission: Permission.KIOSK_MANAGE,
   },
   {
     key: 'staff',

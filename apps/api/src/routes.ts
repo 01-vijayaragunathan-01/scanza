@@ -5,6 +5,7 @@ import { activityRoutes } from './modules/activity/activity.routes';
 import { analyticsRoutes } from './modules/analytics/analytics.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { healthRoutes } from './modules/health/health.routes';
+import { kiosksRoutes, publicKioskRoutes } from './modules/kiosks/kiosks.routes';
 import { leadsRoutes, publicLeadsRoutes } from './modules/leads/leads.routes';
 import { categoriesRoutes, dishesRoutes, publicMenuRoutes } from './modules/menu/menu.routes';
 import { overviewRoutes } from './modules/overview/overview.routes';
@@ -46,12 +47,14 @@ export const MOUNTS: readonly (readonly [path: string, router: Router])[] = [
   ['/restaurants/:rid/analytics', analyticsRoutes],
   ['/restaurants/:rid/billing', billingRoutes],
   ['/restaurants/:rid/bills', billsRoutes],
+  ['/restaurants/:rid/kiosks', kiosksRoutes],
   ['/restaurants', restaurantsRoutes],
   ['/public/restaurants/:slug/menu', publicMenuRoutes],
   ['/public/restaurants', publicRestaurantsRoutes],
   ['/public/tables/:qrToken', publicTableOrdersRoutes],
   ['/public/tables', publicTablesRoutes],
   ['/public/sessions', publicSessionsRoutes],
+  ['/public/kiosk/:slug', publicKioskRoutes],
   ['/public/leads', publicLeadsRoutes],
   ['/uploads', uploadsRoutes],
 ];

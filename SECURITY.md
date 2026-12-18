@@ -78,10 +78,20 @@ It then calls every non-public route without a session and expects 401. It also 
 | 60 / min | QR scans and order tracking |
 | 30 / min | image uploads |
 | 5 / min | login, per IP + email |
+| 8 wrong tries / 10 min per IP and restaurant (40 per restaurant) | kiosk pairing code; successful pairings do not count |
+| 10 / min per kiosk device (its cookie) | kiosk orders; kiosks sharing one Wi-Fi address don't block each other |
 | 5 / 10 min | landing demo form `POST /public/leads`, per IP; plus a honeypot field, a 2.5 s minimum fill time and same-phone de-duplication for 24 h |
 
 The tenant site's server forwards the guest's `X-Forwarded-For` on its fresh reads. The API only trusts that header
 from the proxy in front of it (`TRUST_PROXY`, default loopback), so a client can't spoof its address.
+
+Kiosks (Prompt 26): a kiosk is a device, not a person. Staff with `kiosk.manage` make a 6-digit pairing code (one use,
+10 minutes, stored only as an HMAC keyed with the server secret and the restaurant). The screen swaps it for a 256-bit
+random token in an httpOnly cookie (path `/api/v1/public/kiosk`, SameSite Lax, Secure in production); only the SHA-256
+of the token is stored, so a database leak does not let anyone act as a kiosk. A kiosk can only read its own
+restaurant's public menu and place orders there (prices always recalculated on the server); it has no staff
+permissions. "Disconnect" and "Remove" end a device at once, and the cookie is checked against the restaurant in the
+URL on every call.
 
 ## 5. Transport and browser
 

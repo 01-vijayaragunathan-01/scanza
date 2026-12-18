@@ -14,6 +14,8 @@ declare global {
     interface Request {
       /** Set by authenticate(). */
       auth?: AuthContext;
+      /** Set by the kioskDevice middleware on /public/kiosk/:slug routes (Prompt 26). */
+      kiosk?: { id: string; name: string; restaurantId: string };
     }
   }
 }

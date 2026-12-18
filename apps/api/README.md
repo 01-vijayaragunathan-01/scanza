@@ -146,6 +146,24 @@ Owner and Manager (`billing.adjust`) add custom items, set discounts and void. P
 - Activity log: `bill.create`, `bill.item.add/remove`, `bill.discount`, `bill.discount.clear`, `bill.print`,
   `bill.pay`, `bill.void`.
 
+## Kiosks (Prompt 26)
+
+Staff (Owner, Manager: `kiosk.manage`), under `/restaurants/:rid/kiosks`:
+
+- `GET /` list (name, status `WAITING | PAIRED | NOT_CONNECTED`, `isOnline`, last seen). `POST /` `{ name }` → the
+  kiosk plus a one-time 6-digit `pairingCode` (valid 10 minutes); needs kiosk ordering on (409 `KIOSK_ORDERING_OFF`),
+  max 20 per restaurant (409 `KIOSK_LIMIT`).
+- `PATCH /:id` `{ name }`, `POST /:id/pairing-code` (a new code), `POST /:id/disconnect` (cookie stops working now),
+  `DELETE /:id` (its orders stay).
+
+The device, no sign-in, under `/public/kiosk/:slug` (its httpOnly cookie `scanzaa_kiosk` is the credential):
+
+- `POST /pair` `{ code }` → sets the cookie, returns the session (400 `INVALID_PAIRING_CODE`; 8 wrong tries / 10 min per
+  address). `GET /session` (also the check-in; 401 `KIOSK_NOT_PAIRED`). `POST /forget` clears the cookie.
+- `POST /orders` `{ orderType: DINE_IN | TAKEAWAY, items: [{ dishId, quantity }], customerName? }` → `{ orderId,
+  orderNumber, totals }`; source `KIOSK`, status `PLACED`, no table; 403 `ORDERING_DISABLED`; 409 sold-out dish;
+  10 per minute per device. The menu is the normal `GET /public/restaurants/:slug/menu`.
+
 ## Counter quick bill and day-end report (Prompt 25)
 
 - `GET /restaurants/:rid/bills/menu` (billing staff): active categories with available dishes

@@ -3,18 +3,14 @@ import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { TenantRoot } from '@/components/tenant/TenantRoot';
 import { getSiteRestaurant } from '@/components/site/data';
-import { SiteFooter, SiteMessage } from '@/components/site/SiteChrome';
-import { siteLinks } from '@/components/site/SiteHome';
-import { SiteNavbar, UNDER_NAVBAR } from '@/components/site/SiteNavbar';
-import { SiteHeaderActions } from '@/components/site/TableBits';
-import { siteOf } from '@scanzaa/shared';
-import { cn } from '@/lib/cn';
+import { SiteMessage } from '@/components/site/SiteChrome';
 
 type Params = { params: Promise<{ slug: string }> };
 
 /**
  * Tenant site shell: {slug}.scanzaa.in is rewritten here by middleware.ts (opening /sites/… directly is a 404).
  * The restaurant's theme becomes CSS variables + fonts on <TenantRoot>; buttons follow its style and shine.
+ * The navbar and footer belong to the (site) group below, so /kiosk can be a full-screen app.
  */
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
@@ -63,42 +59,9 @@ export default async function TenantSiteLayout({
       />
     );
   }
-  const restaurant = r.data;
-  const site = siteOf(restaurant.theme);
-  const links = siteLinks(site, restaurant);
-  const visit = site.sections.find((s) => s.type === 'visit');
-  const hours = visit?.type === 'visit' && visit.enabled ? visit.hours : undefined;
   return (
-    <TenantRoot theme={restaurant.theme} className="relative flex min-h-dvh flex-col">
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-lg bg-white px-4 py-2 font-medium text-black shadow-lg focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
-      >
-        Skip to content
-      </a>
-      <SiteNavbar
-        name={restaurant.name}
-        logoUrl={restaurant.logoUrl}
-        navbar={site.navbar}
-        links={links}
-        photoHero={restaurant.theme.layout.heroStyle === 'image'}
-        actions={<SiteHeaderActions slug={slug} />}
-      />
-      <main id="main" className={cn('flex-1', UNDER_NAVBAR)}>
-        {children}
-      </main>
-      <SiteFooter
-        info={{
-          name: restaurant.name,
-          logoUrl: restaurant.logoUrl,
-          address: restaurant.address,
-          phone: restaurant.phone,
-          email: visit?.type === 'visit' ? visit.email : undefined,
-          hours,
-        }}
-        footer={site.footer}
-        links={links}
-      />
+    <TenantRoot theme={r.data.theme} className="relative flex min-h-dvh flex-col">
+      {children}
     </TenantRoot>
   );
 }

@@ -83,7 +83,8 @@ export function refreshSession(): Promise<boolean> {
   return refreshing;
 }
 
-const NO_REFRESH = ['/auth/login', '/auth/refresh', '/auth/logout'];
+/** /public/kiosk: the device cookie is its credential; a 401 there means "pair again", not "sign in". */
+const NO_REFRESH = ['/auth/login', '/auth/refresh', '/auth/logout', '/public/kiosk'];
 
 export function redirectToLogin() {
   if (typeof window === 'undefined') return;

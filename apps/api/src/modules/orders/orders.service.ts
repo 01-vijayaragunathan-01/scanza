@@ -8,6 +8,7 @@ import {
   type BillSummaryDto,
   type BillTotals,
   type CallWaiterResult,
+  type KioskOrderResultDto,
   type OrderDto,
   type OrderItemStatus,
   type OrderSource,
@@ -191,6 +192,8 @@ type NewOrder = {
   source: OrderSource;
   status: OrderStatus;
   waiterId: string | null;
+  /** The kiosk that placed it (Prompt 26). */
+  kioskDeviceId?: string | undefined;
   customerName?: string | undefined;
   customerPhone?: string | undefined;
   note?: string | undefined;
@@ -221,6 +224,7 @@ async function insertOrder(o: NewOrder, log?: { req: Request }) {
         source: o.source,
         orderType: o.orderType ?? 'DINE_IN',
         waiterId: o.waiterId,
+        kioskDeviceId: o.kioskDeviceId ?? null,
         customerName: o.customerName ?? null,
         customerPhone: o.customerPhone ?? null,
         note: o.note ?? null,
@@ -421,6 +425,57 @@ export async function placeCounterOrder(
   );
   if (input.sendToKitchen) emitOrderCreated({ restaurantId, order: toOrderDto(order) });
   return { orderId: order.id, sessionId: order.sessionId };
+}
+
+/**
+ * Kiosk order (Prompt 26). The device was checked by the kiosk module; the restaurant must still have kiosk
+ * ordering on and be live. No table and no session: the guest gets a number and pays at the counter. It starts
+ * PLACED like a QR order, so staff confirm it on the Live orders screen before the kitchen cooks.
+ */
+export async function placeKioskOrder(
+  restaurantId: string,
+  kioskDeviceId: string,
+  input: { items: Line[]; orderType: OrderType; customerName?: string | undefined },
+): Promise<KioskOrderResultDto> {
+  const r = await prisma.restaurant.findFirst({
+    where: { id: restaurantId, deletedAt: null },
+    select: {
+      status: true,
+      kioskOrdering: true,
+      taxPercent: true,
+      billing: { select: { pricesIncludeTax: true } },
+    },
+  });
+  if (!r) throw AppError.notFound('Restaurant not found');
+  if (r.status !== 'ACTIVE')
+    throw new AppError(409, 'RESTAURANT_UNAVAILABLE', 'This restaurant is not taking orders now');
+  if (!r.kioskOrdering) throw new AppError(403, 'ORDERING_DISABLED', 'Please order at the counter');
+  const priced = await priceLines(
+    restaurantId,
+    input.items,
+    r.taxPercent,
+    r.billing?.pricesIncludeTax ?? false,
+  );
+  const order = await insertOrder({
+    restaurantId,
+    tableId: null,
+    orderType: input.orderType,
+    source: 'KIOSK',
+    status: 'PLACED',
+    waiterId: null,
+    kioskDeviceId,
+    customerName: input.customerName,
+    priced,
+  });
+  emitOrderCreated({ restaurantId, order: toOrderDto(order) });
+  return {
+    orderId: order.id,
+    orderNumber: order.orderNumber,
+    orderType: order.orderType,
+    subtotalPaise: order.subtotalPaise,
+    taxPaise: order.taxPaise,
+    totalPaise: order.totalPaise,
+  };
 }
 
 // ---------- staff reads ----------

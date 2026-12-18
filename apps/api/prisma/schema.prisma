@@ -170,6 +170,7 @@ model Restaurant {
   orders         Order[]
   billing        RestaurantBilling? // + added (Prompt 23)
   bills          Bill[] // + added (Prompt 24)
+  kioskDevices   KioskDevice[] // + added (Prompt 26)
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
@@ -279,6 +280,8 @@ model Order {
   servedBy      User?         @relation("OrderServer", fields: [servedById], references: [id], onDelete: SetNull) // + added (Prompt 7)
   items         OrderItem[]
   bills         Bill[] // + added (Prompt 24): at most one non-void bill; a session bill covers all of its orders
+  kioskDeviceId String? // + added (Prompt 26): the kiosk that placed it
+  kioskDevice   KioskDevice?  @relation(fields: [kioskDeviceId], references: [id], onDelete: SetNull)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -290,6 +293,7 @@ model Order {
   @@index([restaurantId, servedById, servedAt]) // + added (Prompt 7): waiter stats
   @@index([restaurantId, createdAt]) // + added (Prompt 20): order list newest-first, analytics date ranges
   @@index([createdAt]) // + added (Prompt 20): platform "orders today"
+  @@index([kioskDeviceId]) // + added (Prompt 26)
 }
 
 model OrderItem {
@@ -440,4 +444,24 @@ model BillItem {
   createdAt      DateTime @default(now())
 
   @@index([billId])
+}
+
+/// A self-order kiosk (Prompt 26): a tablet or touchscreen paired to one restaurant. The device holds a long-lived
+/// httpOnly cookie whose SHA-256 is `tokenHash`; the 6-digit pairing code (valid 10 minutes, single use) is stored
+/// only as a hash too. tokenHash null = not paired (yet, or disconnected).
+model KioskDevice {
+  id               String     @id @default(cuid())
+  restaurantId     String
+  name             String
+  tokenHash        String?    @unique
+  pairingCodeHash  String?
+  pairingExpiresAt DateTime?
+  pairedAt         DateTime?
+  lastSeenAt       DateTime?
+  restaurant       Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orders           Order[]
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@index([restaurantId])
 }
