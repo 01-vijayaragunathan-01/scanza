@@ -8,10 +8,13 @@ export const metadata: Metadata = { title: 'Bill' };
 /** /r/[restaurantId]/billing/[billId] — one bill: edit, print, mark paid, void. */
 export default async function BillPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ restaurantId: string; billId: string }>;
+  searchParams: Promise<{ print?: string }>;
 }) {
   const { restaurantId, billId } = await params;
+  const autoPrint = (await searchParams).print === '1';
   const { allowed, item } = await restaurantSection(restaurantId, 'billing');
   if (!allowed) {
     return (
@@ -21,5 +24,5 @@ export default async function BillPage({
       </>
     );
   }
-  return <BillScreen restaurantId={restaurantId} billId={billId} />;
+  return <BillScreen restaurantId={restaurantId} billId={billId} autoPrint={autoPrint} />;
 }

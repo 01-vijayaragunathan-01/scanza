@@ -146,6 +146,19 @@ Owner and Manager (`billing.adjust`) add custom items, set discounts and void. P
 - Activity log: `bill.create`, `bill.item.add/remove`, `bill.discount`, `bill.discount.clear`, `bill.print`,
   `bill.pay`, `bill.void`.
 
+## Counter quick bill and day-end report (Prompt 25)
+
+- `GET /restaurants/:rid/bills/menu` (billing staff): active categories with available dishes
+  (`id, name, priceInPaise, isVeg`). Cashiers have no menu permission, so this is their menu.
+- `POST /restaurants/:rid/bills/quick` `{ orderType: DINE_IN | TAKEAWAY, items: [{ dishId, quantity }], tableId?,
+  sendToKitchen = true, customItems?, customerName?, customerPhone?, note? }` → the bill (201). Places a `COUNTER` order
+  (status `ACCEPTED` when sent to the kitchen, `SERVED` when not) and bills it. `tableId` (dine in) joins that table's
+  session and bill; takeaway with a table is 400; unavailable dish 409 `DISH_UNAVAILABLE`. `customItems` need
+  `billing.adjust` (else 403 and no order is created). Logged as `order.create` + `bill.create` + `bill.quick`.
+- `GET /restaurants/:rid/bills/report?date=YYYY-MM-DD` (default today, IST): `sales` (bills paid that day and not
+  voided: count, subtotal, discount, taxable value, CGST, SGST, round off, total), `byPayment`, `bySource` (TABLE /
+  KIOSK / COUNTER), `byType`, `byTaxRate`, `voided` (by void day, with reasons), `open`, `items` (top 25).
+
 ## Billing settings (Prompt 23)
 
 - `GET /restaurants/:rid/billing` (Owner, Manager, Cashier, platform admins): settings with defaults when never saved,

@@ -1,3 +1,4 @@
+import type { DayReportQuery } from '@scanzaa/shared';
 import type { Request, Response } from 'express';
 import { ok } from '../../utils/response';
 import type {
@@ -5,9 +6,11 @@ import type {
   CreateBillInput,
   ListBillsQuery,
   PayBillInput,
+  QuickBillInput,
   SetDiscountInput,
   VoidBillInput,
 } from './bills.schema';
+import * as report from './bills.report';
 import * as service from './bills.service';
 
 const rid = (req: Request) => req.params.rid as string;
@@ -49,4 +52,13 @@ export async function pay(req: Request, res: Response) {
 }
 export async function voidIt(req: Request, res: Response) {
   ok(res, await service.voidBill(req, rid(req), id(req), req.body as VoidBillInput));
+}
+export async function menu(req: Request, res: Response) {
+  ok(res, await service.billMenu(rid(req)));
+}
+export async function quick(req: Request, res: Response) {
+  ok(res, await service.quickBill(req, rid(req), req.body as QuickBillInput), 201);
+}
+export async function dayReport(req: Request, res: Response) {
+  ok(res, await report.dayReport(rid(req), (req.query as unknown as DayReportQuery).date));
 }

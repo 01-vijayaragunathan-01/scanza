@@ -1,11 +1,14 @@
 import {
   ACTIVE_ORDER_STATUSES,
+  canAny,
+  Permission,
   amountInWords,
   computeBillTotals,
   financialYearOf,
   formatBillNumber,
   ORDER_SOURCE_LABEL,
   type BillDto,
+  type BillMenuDto,
   type BillHeaderDto,
   type BillListItemDto,
   type BillListSummaryDto,
@@ -19,12 +22,13 @@ import { prisma } from '../../lib/prisma';
 import { emitBillUpdated } from '../../sockets/events';
 import { AppError } from '../../utils/AppError';
 import { pageArgs, pageMeta } from '../../utils/pagination';
-import { emitOrdersUpdated } from '../orders/orders.service';
+import { emitOrdersUpdated, placeCounterOrder } from '../orders/orders.service';
 import type {
   AddBillItemInput,
   CreateBillInput,
   ListBillsQuery,
   PayBillInput,
+  QuickBillInput,
   SetDiscountInput,
   VoidBillInput,
 } from './bills.schema';
@@ -66,7 +70,7 @@ function stable(v: unknown): string {
 
 // ---------- gathering what a bill is made of ----------
 
-async function loadSettings(tx: Tx, restaurantId: string) {
+export async function loadSettings(tx: Tx, restaurantId: string) {
   const r = await tx.restaurant.findFirst({
     where: { id: restaurantId, deletedAt: null },
     select: {
@@ -96,7 +100,7 @@ async function loadSettings(tx: Tx, restaurantId: string) {
 type Settings = Awaited<ReturnType<typeof loadSettings>>;
 
 /** The bill's top block: business name, address, phone, GSTIN (only when GST is charged) and FSSAI. */
-function makeHeader(r: Settings): BillHeaderDto {
+export function makeHeader(r: Settings): BillHeaderDto {
   const b = r.billing;
   return {
     name: b?.legalName || r.name,
@@ -663,7 +667,8 @@ export async function createBill(
     return { id: bill.id, created: true };
   });
   if (result.created) notify(restaurantId, result.id, 'OPEN');
-  return dtoOf(restaurantId, result.id);
+  // An existing open bill is first brought up to date with its orders (more may have been ordered since).
+  return result.created ? dtoOf(restaurantId, result.id) : getBill(restaurantId, result.id);
 }
 
 // ---------- editing an OPEN bill ----------
@@ -971,4 +976,68 @@ export async function voidBill(
   });
   notify(restaurantId, id, 'VOID');
   return dtoOf(restaurantId, id);
+}
+
+// ---------- counter quick bill (Prompt 25) ----------
+
+/** GET /restaurants/:rid/bills/menu — what the counter can sell: available dishes by category. */
+export async function billMenu(restaurantId: string): Promise<BillMenuDto> {
+  const categories = await prisma.menuCategory.findMany({
+    where: { restaurantId, isActive: true, deletedAt: null },
+    orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    select: {
+      id: true,
+      name: true,
+      dishes: {
+        where: { deletedAt: null, isAvailable: true },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        select: { id: true, name: true, priceInPaise: true, isVeg: true },
+      },
+    },
+  });
+  return { categories: categories.filter((c) => c.dishes.length > 0) };
+}
+
+/**
+ * POST /restaurants/:rid/bills/quick — a walk-in or phone order: places a COUNTER order and bills it. Custom items
+ * (not on the menu) need the right to adjust bills. If the bill can't be made after the order was placed, the
+ * order still shows under "To bill", so nothing is lost.
+ */
+export async function quickBill(
+  req: Request,
+  restaurantId: string,
+  input: QuickBillInput,
+): Promise<BillDto> {
+  const customs = input.customItems ?? [];
+  if (
+    customs.length > 0 &&
+    !canAny([req.auth!.platformRole, req.auth!.restaurantRole], Permission.BILLING_ADJUST)
+  ) {
+    throw AppError.forbidden('Only the owner or a manager can add items that are not on the menu');
+  }
+  const { orderId, sessionId } = await placeCounterOrder(req, restaurantId, {
+    items: input.items,
+    orderType: input.orderType,
+    tableId: input.tableId,
+    sendToKitchen: input.sendToKitchen,
+    customerName: input.customerName,
+    customerPhone: input.customerPhone,
+    note: input.note,
+  });
+  const bill = await createBill(req, restaurantId, sessionId ? { sessionId } : { orderId });
+  let latest = bill;
+  for (const c of customs) latest = await addItem(req, restaurantId, bill.id, c);
+  await logActivity(req, {
+    action: 'bill.quick',
+    entityType: 'Bill',
+    entityId: bill.id,
+    restaurantId,
+    meta: {
+      orderType: input.orderType,
+      tableId: input.tableId ?? null,
+      sendToKitchen: input.sendToKitchen,
+      customItems: customs.length,
+    },
+  });
+  return latest;
 }

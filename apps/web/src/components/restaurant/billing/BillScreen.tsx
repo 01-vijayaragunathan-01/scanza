@@ -13,7 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   amountInWords,
@@ -56,7 +56,16 @@ const MODES: { mode: PaymentMode; icon: typeof Banknote }[] = [
 ];
 
 /** /r/[restaurantId]/billing/[billId] — one bill: edit it, print it, settle it (SCANZAA.md Prompt 24). */
-export function BillScreen({ restaurantId, billId }: { restaurantId: string; billId: string }) {
+export function BillScreen({
+  restaurantId,
+  billId,
+  autoPrint = false,
+}: {
+  restaurantId: string;
+  billId: string;
+  /** Opened by "Create bill & print" (Prompt 25): print as soon as the bill is on screen. */
+  autoPrint?: boolean;
+}) {
   const qc = useQueryClient();
   const base = `/restaurants/${restaurantId}/bills/${billId}`;
   const canAdjust = usePermission(Permission.BILLING_ADJUST, restaurantId);
@@ -91,6 +100,14 @@ export function BillScreen({ restaurantId, billId }: { restaurantId: string; bil
     },
     onError,
   });
+  const autoPrinted = useRef(false);
+  useEffect(() => {
+    if (autoPrint && bill && bill.status !== 'VOID' && printCopy && !autoPrinted.current) {
+      autoPrinted.current = true;
+      print.mutate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the bill first arrives
+  }, [autoPrint, bill?.id, printCopy]);
   const [payOpen, setPayOpen] = useState(false);
   const [mode, setMode] = useState<PaymentMode>('CASH');
   const pay = useMutation({

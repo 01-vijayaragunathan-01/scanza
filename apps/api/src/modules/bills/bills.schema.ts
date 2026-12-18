@@ -4,8 +4,10 @@ export {
   billParamSchema,
   billsRestaurantParamSchema,
   createBillSchema,
+  dayReportQuerySchema,
   listBillsQuerySchema,
   payBillSchema,
+  quickBillSchema,
   setDiscountSchema,
   voidBillSchema,
 } from '@scanzaa/shared';
@@ -14,6 +16,7 @@ export type {
   CreateBillInput,
   ListBillsQuery,
   PayBillInput,
+  QuickBillInput,
   SetDiscountInput,
   VoidBillInput,
 } from '@scanzaa/shared';

@@ -1,7 +1,7 @@
 'use client';
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, Receipt, Search, UtensilsCrossed } from 'lucide-react';
+import { Clock, FileBarChart, Plus, Receipt, Search, UtensilsCrossed } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -51,11 +51,23 @@ export function BillingBoard({ restaurantId }: { restaurantId: string }) {
         title="Billing"
         description="Bill a table or an order, print the bill, then record how the guest paid."
         actions={
-          <span
-            className={`text-xs ${connected ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted'}`}
-          >
-            {connected ? '● Live' : 'Reconnecting…'}
-          </span>
+          <>
+            <Button asChild>
+              <Link href={`/r/${restaurantId}/billing/new`}>
+                <Plus aria-hidden /> Quick bill
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href={`/r/${restaurantId}/billing/report`}>
+                <FileBarChart aria-hidden /> Day-end report
+              </Link>
+            </Button>
+            <span
+              className={`text-xs ${connected ? 'text-emerald-700 dark:text-emerald-300' : 'text-muted'}`}
+            >
+              {connected ? '● Live' : 'Reconnecting…'}
+            </span>
+          </>
         }
       />
       <Tabs

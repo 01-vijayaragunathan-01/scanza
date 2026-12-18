@@ -11,8 +11,10 @@ import {
   billParamSchema,
   billsRestaurantParamSchema,
   createBillSchema,
+  dayReportQuerySchema,
   listBillsQuerySchema,
   payBillSchema,
+  quickBillSchema,
   setDiscountSchema,
   voidBillSchema,
 } from './bills.schema';
@@ -30,6 +32,21 @@ const adjust = requirePermission(Permission.BILLING_ADJUST);
 export const billsRoutes: Router = Router({ mergeParams: true });
 billsRoutes.use(authenticate);
 billsRoutes.get('/waiting', ...restaurant, manage, asyncHandler(ctrl.waiting));
+billsRoutes.get('/menu', ...restaurant, manage, asyncHandler(ctrl.menu));
+billsRoutes.get(
+  '/report',
+  ...restaurant,
+  manage,
+  validate({ query: dayReportQuerySchema }),
+  asyncHandler(ctrl.dayReport),
+);
+billsRoutes.post(
+  '/quick',
+  ...restaurant,
+  manage,
+  validate({ body: quickBillSchema }),
+  asyncHandler(ctrl.quick),
+);
 billsRoutes.get(
   '/',
   ...restaurant,

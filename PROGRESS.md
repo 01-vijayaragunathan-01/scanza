@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 25
+**Current prompt:** 26
 **Last updated:** 2026-12-18
 
 ---
@@ -41,7 +41,7 @@
 - [x] Prompt 22 — Orders without a table: order type & new sources
 - [x] Prompt 23 — Billing settings & compliance (GSTIN / FSSAI)
 - [x] Prompt 24 — Billing core: bills, totals, professional printed bill
-- [ ] Prompt 25 — Counter quick bill (POS) + day-end report
+- [x] Prompt 25 — Counter quick bill (POS) + day-end report
 - [ ] Prompt 26 — Kiosk ordering
 - [ ] Prompt 27 — Printing upgrades & "Now serving" screen (after printer answers)
 
@@ -913,6 +913,25 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
 - **How to test:** make a table order (QR or waiter), serve it, then as Cashier / Manager / Owner open **Billing** →
   "Create bill" → print → "Mark paid". As Owner add an item and a 10 % discount. Printing: in the browser's print
   dialog choose your 80 mm printer and paper size ("margins: none").
+
+### Prompt 25 — Counter quick bill (POS) + day-end report — 2026-12-18
+- **No schema change.** A quick bill is a `COUNTER` order plus its bill, using the Prompt 22 and 24 tables.
+- **API:** `GET /bills/menu`, `POST /bills/quick`, `GET /bills/report` (details in SCANZAA.md Prompt 25 and the API
+  README). `placeCounterOrder` in the orders service. A table's existing open bill is now returned brought up to date
+  (found by a test: it was stale before). "Paid today" in the bills list counts by payment time, like the report.
+- **Web:** **Quick bill** and **Day-end report** buttons on Billing. Quick bill: search and category chips, tap a
+  dish to add it, − / + in the order panel, Takeaway / Dine in (+ optional table), guest name and phone, "Send to the
+  kitchen", live total (same GST maths as the bill), "Create bill & print" (opens the bill and prints) or "Create
+  bill"; Owner / Manager also get an "Other item" row. Day-end report: day picker, total sales / GST / discounts /
+  not paid, collected by cash / UPI / card / other, tables / kiosk / counter and dine in / takeaway, totals and GST
+  by rate, voided bills with reasons, items sold; "Print 80 mm" and "Print A4".
+- **Checks:** typecheck, lint, prettier; `npm test` 208/208; `next build` OK; scripted run in Edge on a
+  throwaway restaurant: cashier quick bill → auto-print → kitchen shows it → paid by cash; owner quick bill at a
+  table with an other item, not sent to the kitchen → paid by UPI; report ₹593 (₹546 + ₹47) in print mode shows only
+  the report (80 mm slip = 80 mm wide, A4 slip = 186 mm); phone layout has no overflow. Deleted afterwards.
+- **How to test:** Billing → **Quick bill**: tap a few dishes, choose Takeaway, "Create bill & print"; then Mark paid.
+  Try Dine in with a table, switch off "Send to the kitchen", and as Owner add an "Other item". Billing →
+  **Day-end report**: pick a day and print on 80 mm or A4.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

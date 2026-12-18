@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { OrderType } from './enums';
-import { paginationQuerySchema } from './schemas/common';
 import type { PaperWidth } from './billing';
+import { paginationQuerySchema, phoneSchema } from './schemas/common';
 
 /**
  * Bills (SCANZAA.md Prompt 24): the maths, numbering, wording and types shared by the API and the web app.
@@ -184,6 +184,7 @@ export function amountInWords(paise: number): string {
 // ---------- API input ----------
 
 const id = z.string().trim().min(1).max(64);
+const MAX_QUICK_QUANTITY = 50;
 
 export const billParamSchema = z.object({ rid: id, id });
 export const billItemParamSchema = z.object({ rid: id, id, itemId: id });
@@ -216,6 +217,34 @@ export const setDiscountSchema = z
     message: 'Give either a percentage or an amount',
   });
 export type SetDiscountInput = z.infer<typeof setDiscountSchema>;
+
+const quickLineSchema = z.object({
+  dishId: id,
+  quantity: z.number().int().min(1).max(MAX_QUICK_QUANTITY),
+});
+
+/**
+ * POST /restaurants/:rid/bills/quick (Prompt 25): a walk-in or phone order taken at the counter. Becomes a COUNTER
+ * order plus its bill. A table (dine in only) puts it on that table's bill; without one it is a bill of its own.
+ * Custom items (not on the menu) need the right to adjust bills (Owner, Manager).
+ */
+export const quickBillSchema = z
+  .object({
+    items: z.array(quickLineSchema).min(1, 'Add at least one dish').max(40),
+    customItems: z.array(addBillItemSchema).max(10).optional(),
+    orderType: z.enum(['DINE_IN', 'TAKEAWAY']),
+    tableId: id.optional(),
+    /** Also show the order on the kitchen screen (default). Off = nothing to cook, only to bill. */
+    sendToKitchen: z.boolean().default(true),
+    customerName: z.string().trim().min(1).max(60).optional(),
+    customerPhone: phoneSchema.optional(),
+    note: z.string().trim().max(300).optional(),
+  })
+  .refine((v) => !(v.tableId && v.orderType === 'TAKEAWAY'), {
+    message: 'A takeaway order has no table',
+    path: ['tableId'],
+  });
+export type QuickBillInput = z.infer<typeof quickBillSchema>;
 
 export const payBillSchema = z.object({ paymentMode: z.enum(PaymentMode) });
 export type PayBillInput = z.infer<typeof payBillSchema>;
@@ -331,4 +360,68 @@ export type BillUpdatedEventDto = {
   restaurantId: string;
   billId: string;
   status: BillStatus;
+};
+
+/** The menu as the counter sees it: available dishes only, by category. */
+export type BillMenuDto = {
+  categories: {
+    id: string;
+    name: string;
+    dishes: { id: string; name: string; priceInPaise: number; isVeg: boolean }[];
+  }[];
+};
+
+// ---------- day-end report (Prompt 25) ----------
+
+export const dayReportQuerySchema = z.object({ date: ymd.optional() });
+export type DayReportQuery = z.infer<typeof dayReportQuerySchema>;
+
+export type ReportSplit = { count: number; totalPaise: number };
+
+/** Where a bill came from: a table's bill (QR and waiter orders), the kiosk, or the counter. */
+export type ReportSource = 'TABLE' | 'KIOSK' | 'COUNTER';
+
+/**
+ * Closing report of one IST day. Sales = bills marked paid that day (by payment time) and not voided since;
+ * voids by the time they were voided; open = bills made that day that are still unpaid.
+ */
+export type DayReportDto = {
+  date: string;
+  generatedAt: string;
+  header: Pick<BillHeaderDto, 'name' | 'address' | 'phone' | 'gstin' | 'fssaiNumber'>;
+  sales: {
+    billCount: number;
+    subtotalPaise: number;
+    discountPaise: number;
+    taxableValuePaise: number;
+    cgstPaise: number;
+    sgstPaise: number;
+    roundOffPaise: number;
+    totalPaise: number;
+  };
+  byPayment: (ReportSplit & { mode: PaymentMode })[];
+  bySource: (ReportSplit & { source: ReportSource })[];
+  byType: (ReportSplit & { orderType: OrderType })[];
+  /** GST by rate (each bill keeps the rate it was made with). */
+  byTaxRate: {
+    taxPercent: number;
+    taxableValuePaise: number;
+    cgstPaise: number;
+    sgstPaise: number;
+  }[];
+  voided: {
+    count: number;
+    totalPaise: number;
+    bills: {
+      number: string;
+      placeLabel: string;
+      totalPaise: number;
+      reason: string | null;
+      by: string | null;
+      wasPaid: boolean;
+    }[];
+  };
+  open: ReportSplit;
+  /** Dishes and custom items sold on the paid bills, best sellers first (top 25). */
+  items: { name: string; quantity: number; amountPaise: number }[];
 };

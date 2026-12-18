@@ -363,6 +363,66 @@ export async function placeStaffOrder(
   return dto;
 }
 
+/**
+ * Counter order (Prompt 25): a walk-in or phone order taken by billing staff. Source COUNTER. With "send to
+ * kitchen" it starts ACCEPTED and shows on the kitchen screen; without, it starts SERVED (nothing to cook, only
+ * to bill) and becomes COMPLETED when its bill is paid. A table (dine in) puts it in that table's session.
+ */
+export async function placeCounterOrder(
+  req: Request,
+  restaurantId: string,
+  input: {
+    items: Line[];
+    orderType: OrderType;
+    tableId?: string | undefined;
+    sendToKitchen: boolean;
+    customerName?: string | undefined;
+    customerPhone?: string | undefined;
+    note?: string | undefined;
+  },
+): Promise<{ orderId: string; sessionId: string | null }> {
+  const r = await prisma.restaurant.findFirst({
+    where: { id: restaurantId, deletedAt: null },
+    select: { status: true, taxPercent: true, billing: { select: { pricesIncludeTax: true } } },
+  });
+  if (!r) throw AppError.notFound('Restaurant not found');
+  if (r.status !== 'ACTIVE')
+    throw new AppError(409, 'RESTAURANT_UNAVAILABLE', 'This restaurant is not live');
+  let tableId: string | null = null;
+  if (input.tableId) {
+    const table = await prisma.table.findFirst({
+      where: { id: input.tableId, restaurantId },
+      select: { id: true, isActive: true },
+    });
+    if (!table) throw AppError.notFound('Table not found');
+    if (!table.isActive) throw new AppError(409, 'TABLE_UNAVAILABLE', 'This table is disabled');
+    tableId = table.id;
+  }
+  const priced = await priceLines(
+    restaurantId,
+    input.items,
+    r.taxPercent,
+    r.billing?.pricesIncludeTax ?? false,
+  );
+  const order = await insertOrder(
+    {
+      restaurantId,
+      tableId,
+      orderType: input.orderType,
+      source: 'COUNTER',
+      status: input.sendToKitchen ? 'ACCEPTED' : 'SERVED',
+      waiterId: null,
+      customerName: input.customerName,
+      customerPhone: input.customerPhone,
+      note: input.note,
+      priced,
+    },
+    { req },
+  );
+  if (input.sendToKitchen) emitOrderCreated({ restaurantId, order: toOrderDto(order) });
+  return { orderId: order.id, sessionId: order.sessionId };
+}
+
 // ---------- staff reads ----------
 
 export async function listOrders(restaurantId: string, q: ListOrdersQuery) {

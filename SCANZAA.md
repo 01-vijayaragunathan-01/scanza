@@ -514,6 +514,7 @@ model Lead {
 | Public (no auth) | `POST /public/leads` (landing demo form, see Part 8), `GET /public/restaurants/:slug`, `GET /public/restaurants/:slug/menu`, `GET /public/tables/:qrToken`, `POST /public/tables/:qrToken/orders`, `GET /public/sessions/:id/orders?qrToken=`, `POST /public/tables/:qrToken/call-waiter` |
 | Uploads | `POST /uploads/image?restaurantId=` (multipart field `file`; OWNER, MANAGER, admins; max 2 MB, jpg/png/webp → webp, max 1200 px) |
 | Analytics | `GET /restaurants/:rid/analytics/summary?range=today|7d|30d` |
+| Counter (Prompt 25) | `GET /restaurants/:rid/bills/menu` (what the counter can sell), `POST /restaurants/:rid/bills/quick`, `GET /restaurants/:rid/bills/report?date=` (day-end report) |
 | Bills (Prompt 24) | `GET /restaurants/:rid/bills/waiting`, `GET /restaurants/:rid/bills?date=&status=&search=`, `POST …/bills {sessionId \| orderId}` (idempotent), `GET …/bills/:id` (refreshes an OPEN bill), `POST …/bills/:id/items`, `DELETE …/bills/:id/items/:itemId`, `PUT/DELETE …/bills/:id/discount`, `POST …/bills/:id/print`, `POST …/bills/:id/pay`, `POST …/bills/:id/void` |
 | Billing settings (Prompt 23) | `GET/PATCH /restaurants/:rid/billing`, `POST /restaurants/:rid/billing/verify` (admins), `POST /uploads/document?restaurantId=` (certificates), `GET /restaurants?compliance=` |
 
@@ -1091,6 +1092,17 @@ Quick bill for walk-in / phone orders: search menu, quantities, custom items, Di
 optional "send to kitchen"; creates a COUNTER order + bill → print. Day-end report for a chosen date: bills, sales,
 tax, discounts, voids, split by payment mode and source; printable on 80 mm and A4.
 ```
+Built 2026-12-18. Implementation notes: `POST /bills/quick` places a COUNTER order (`placeCounterOrder`: started
+ACCEPTED when sent to the kitchen, SERVED when not, then COMPLETED when paid) and bills it with the normal bill code.
+A table (dine in only) joins that table's open session and bill; custom items ("other item") need `billing.adjust`
+(Owner, Manager; 403 for a Cashier, and then no order is placed). Cashiers have no menu permission, so
+`GET /bills/menu` gives billing staff the available dishes. "Create bill & print" opens the bill with `?print=1`
+(prints once). The day-end report (`/r/:id/billing/report`, Owner, Manager, Cashier): sales = bills marked paid that
+day (IST, by payment time) and not voided; voids by the day they were voided (paid-then-voided ones are not sales);
+open = billed that day, still unpaid; split by payment mode, source (table / kiosk / counter), dine in / takeaway,
+GST rate, plus items sold. Printed as an 80 mm slip or A4 (`@page size: A4`, 12 mm margins). The bills list's
+"Paid today" now also counts by payment time. `createBill` on a table that already has an open bill returns it
+brought up to date.
 
 **Prompt 26 — Kiosk ordering**
 ```

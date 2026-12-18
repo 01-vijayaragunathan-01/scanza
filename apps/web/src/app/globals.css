@@ -236,6 +236,32 @@
   pointer-events: none;
   transform: translate(-50%, -50%) rotate(-18deg);
 }
+.bill-slip .slip-sub {
+  margin: 3mm 0 1mm;
+  padding-bottom: 0.6mm;
+  border-bottom: 1px solid #111;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.9em;
+}
+.bill-slip .slip-left {
+  text-align: left;
+  font-style: normal;
+  opacity: 0.8;
+}
+/* The day-end report on A4: full width inside the page margins, a little larger. */
+.report-a4 {
+  width: 100%;
+  max-width: 186mm;
+  padding: 0;
+  font-size: 10.5pt;
+}
+.report-a4 .slip-head,
+.report-a4 .slip-title,
+.report-a4 .slip-center {
+  text-align: center;
+}
 /* On screen the print copy stays hidden; when printing only it remains (see the rule below). */
 .print-bill {
   display: none;
