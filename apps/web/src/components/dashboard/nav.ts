@@ -3,6 +3,7 @@ import {
   ClipboardList,
   FileCheck2,
   Globe,
+  ReceiptText,
   History,
   LayoutDashboard,
   LayoutGrid,
@@ -85,6 +86,13 @@ export const restaurantNav: readonly NavItem[] = [
     segment: '',
     icon: LayoutDashboard,
     permission: Permission.MENU_MANAGE,
+  },
+  {
+    key: 'billing',
+    label: 'Billing',
+    segment: 'billing',
+    icon: ReceiptText,
+    permission: Permission.BILLING_MANAGE,
   },
   {
     key: 'orders',

@@ -2,6 +2,7 @@ import {
   rooms,
   toPublicOrder,
   type ActivityEventDto,
+  type BillUpdatedEventDto,
   type DishAvailabilityEventDto,
   type OrderDto,
   type OrderItemUpdatedEventDto,
@@ -61,6 +62,11 @@ export function emitOrderItemUpdated(event: OrderItemEvent): void {
       ...(event.sessionId ? [rooms.session(event.sessionId)] : []),
     ])
     .emit('orderItem:updated', event);
+}
+
+/** bill:updated → staff room (owner, manager, cashier billing screens refresh). Prompt 24. */
+export function emitBillUpdated(event: BillUpdatedEventDto): void {
+  getIo()?.to(rooms.staff(event.restaurantId)).emit('bill:updated', event);
 }
 
 /** table:called → staff (waiters, managers, owner) */

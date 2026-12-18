@@ -287,6 +287,7 @@ export function SiteMenu({
             table={table}
             currency={currency}
             taxPercent={restaurant.taxPercent}
+            pricesIncludeTax={restaurant.pricesIncludeTax}
             availability={availability}
           />
         </>

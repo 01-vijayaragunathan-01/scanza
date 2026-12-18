@@ -1,4 +1,5 @@
 import { billingRoutes } from './modules/billing/billing.routes';
+import { billsRoutes } from './modules/bills/bills.routes';
 import { Router } from 'express';
 import { activityRoutes } from './modules/activity/activity.routes';
 import { analyticsRoutes } from './modules/analytics/analytics.routes';
@@ -44,6 +45,7 @@ export const MOUNTS: readonly (readonly [path: string, router: Router])[] = [
   ['/restaurants/:rid/order-items', orderItemsRoutes],
   ['/restaurants/:rid/analytics', analyticsRoutes],
   ['/restaurants/:rid/billing', billingRoutes],
+  ['/restaurants/:rid/bills', billsRoutes],
   ['/restaurants', restaurantsRoutes],
   ['/public/restaurants/:slug/menu', publicMenuRoutes],
   ['/public/restaurants', publicRestaurantsRoutes],

@@ -236,6 +236,7 @@ export function WaiterTables({ restaurantId }: { restaurantId: string }) {
         restaurantId={restaurantId}
         table={picking}
         taxPercent={restaurant.data?.taxPercent ?? 0}
+        pricesIncludeTax={restaurant.data?.pricesIncludeTax ?? false}
         onClose={() => setPicking(null)}
         onPlaced={(o) => {
           upsert(o);

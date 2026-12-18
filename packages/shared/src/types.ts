@@ -112,6 +112,8 @@ export type RestaurantSummaryDto = OrderingChannels & {
   logoUrl: string | null;
   currency: string;
   taxPercent: number;
+  /** Menu prices already include GST (billing settings, Prompt 24: order totals follow it). */
+  pricesIncludeTax: boolean;
   /** Public site address, from TENANT_URL_TEMPLATE. */
   siteUrl: string;
   counts: { tables: number; dishes: number; staff: number };
@@ -152,6 +154,7 @@ export type PublicRestaurantDto = OrderingChannels & {
   phone: string | null;
   logoUrl: string | null;
   currency: string;
+  pricesIncludeTax: boolean;
   taxPercent: number;
   theme: TenantTheme;
 };

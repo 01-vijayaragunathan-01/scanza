@@ -6,7 +6,7 @@ import { Minus, Plus } from 'lucide-react';
 import {
   MAX_LINE_QUANTITY,
   MAX_ORDER_LINES,
-  taxFor,
+  orderTotals,
   type CreateStaffOrderInput,
   type DishDto,
   type MenuCategoryDto,
@@ -34,6 +34,7 @@ export function OrderPicker({
   restaurantId,
   table,
   taxPercent,
+  pricesIncludeTax = false,
   onClose,
   onPlaced,
 }: {
@@ -41,6 +42,7 @@ export function OrderPicker({
   /** null = closed */
   table: TableDto | null;
   taxPercent: number;
+  pricesIncludeTax?: boolean;
   onClose: () => void;
   onPlaced: (order: OrderDto) => void;
 }) {
@@ -163,7 +165,7 @@ export function OrderPicker({
             <span>{count === 0 ? 'Add dishes' : `Place order · ${plural(count, 'item')}`}</span>
             {count > 0 && (
               <span className="tabular-nums">
-                {formatPrice(subtotal + taxFor(subtotal, taxPercent))}
+                {formatPrice(orderTotals(subtotal, taxPercent, pricesIncludeTax).totalPaise)}
               </span>
             )}
           </Button>

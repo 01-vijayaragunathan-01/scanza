@@ -124,6 +124,28 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
 - `POST /uploads/document?restaurantId=…` (Prompt 23; Owner / platform admins): GSTIN / FSSAI certificate, PDF (kept
   if its header is `%PDF-`) or image (WebP, up to 2400 px), 2 MB. Returns `{ url, kind: 'pdf' | 'image', bytes }`.
 
+## Bills (Prompt 24)
+
+All under `/restaurants/:rid/bills`. Owner, Manager and Cashier (`billing.manage`) create, read, print and pay;
+Owner and Manager (`billing.adjust`) add custom items, set discounts and void. Platform admins have no access.
+
+- `GET /waiting` — tables with orders, orders without a table (last 48 h) and bills not paid yet, each with
+  `estimatedTotalPaise`, `inProgressCount` and its bill if one exists. `GET /?date=&status=&search=&page=` — bills of an
+  IST day; `meta.summary` = `{ paidCount, paidPaise, openCount }` for that day.
+- `POST /` `{ sessionId } | { orderId }` — idempotent per target (an OPEN or PAID bill is returned, not duplicated); 409
+  when there is nothing to bill. Numbers: per restaurant per financial year (Apr–Mar IST), `pg_advisory_xact_lock` +
+  max+1, unique index as the last defence; `SG/2026-27/00127` with the billing-settings prefix, snapshotted.
+- `GET /:id` — an OPEN bill is first recomputed from its orders (lines, header, totals); PAID / VOID bills are frozen.
+- `POST /:id/items`, `DELETE /:id/items/:itemId` (custom lines only), `PUT /:id/discount` `{ percent | amountPaise,
+  reason }`, `DELETE /:id/discount` — OPEN only (409 otherwise).
+- `POST /:id/print` — counts a print, returns the bill. `POST /:id/pay` `{ paymentMode }` — records CASH / UPI / CARD /
+  OTHER; a table's bill needs its orders served or cancelled (409 `CONFLICT` with the orders), then closes the session
+  and completes served orders. `POST /:id/void` `{ reason }` — OPEN or PAID; the number is kept.
+- Maths (shared `computeBillTotals`): discount before tax; CGST = SGST = half; exclusive prices add tax, inclusive prices
+  extract it; total rounded to the rupee with the round off shown. Realtime: `bill:updated` to the staff room.
+- Activity log: `bill.create`, `bill.item.add/remove`, `bill.discount`, `bill.discount.clear`, `bill.print`,
+  `bill.pay`, `bill.void`.
+
 ## Billing settings (Prompt 23)
 
 - `GET /restaurants/:rid/billing` (Owner, Manager, Cashier, platform admins): settings with defaults when never saved,

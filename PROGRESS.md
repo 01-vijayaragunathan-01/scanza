@@ -3,8 +3,8 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 24
-**Last updated:** 2026-12-15
+**Current prompt:** 25
+**Last updated:** 2026-12-18
 
 ---
 
@@ -40,7 +40,7 @@
 - [x] Prompt 21 — Ordering channels (QR / Waiter / Kiosk switches) + Cashier role
 - [x] Prompt 22 — Orders without a table: order type & new sources
 - [x] Prompt 23 — Billing settings & compliance (GSTIN / FSSAI)
-- [ ] Prompt 24 — Billing core: bills, totals, professional printed bill
+- [x] Prompt 24 — Billing core: bills, totals, professional printed bill
 - [ ] Prompt 25 — Counter quick bill (POS) + day-end report
 - [ ] Prompt 26 — Kiosk ordering
 - [ ] Prompt 27 — Printing upgrades & "Now serving" screen (after printer answers)
@@ -885,6 +885,34 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
 - **How to test:** as the restaurant Owner open **Billing settings**; pick a state, enter a GSTIN from another state
   (error), fix it, add the FSSAI number and an expiry date within 30 days, tick the declaration, Save, upload a
   certificate. As Super Admin: Restaurants list → "Needs verifying" badge → Mark verified.
+
+### Prompt 24 — Billing core: bills, totals, professional printed bill — 2026-12-18
+- **Migration** `20261218100000_bills` (applied, no drift): `Bill` + `BillItem`, enums `BillStatus`, `PaymentMode`,
+  `DiscountKind`. Deviations from the spec sketch are written into SCANZAA.md (Prompt 24): lines keyed by `dishId`,
+  `orderId` for table-less orders, snapshots (prefix, GST %, header), % discounts stored as basis points, and no
+  unique index on `sessionId` (one non-void bill per target is enforced under a lock so a void can be re-issued).
+- **Shared** (`bills.ts`): `computeBillTotals` (discount before tax, equal CGST/SGST, inclusive or exclusive prices,
+  round off to the rupee), `orderTotals`, `financialYearOf`, `formatBillNumber`, `amountInWords` (lakh / crore),
+  schemas and DTOs, `bill:updated` event.
+- **API** (`modules/bills`): waiting list, bill list with the day's paid total, create (idempotent, gap-free numbers
+  per financial year), refresh-on-read for OPEN bills, custom items, discount, print count, pay (records the mode,
+  closes the table, completes served orders; table bills wait for served/cancelled orders), void. Order pricing and
+  the guest cart / waiter picker follow "menu prices include GST". Cashier = bill / print / pay; Owner and Manager
+  also discount, add items and void.
+- **Web:** **Billing** in the restaurant menu (right after Overview, so Cashiers land on it): "To bill" cards (live) and
+  "Bills" list (day, status, search, paid total); bill screen with items, custom item, discount, totals, Print, Mark
+  paid (Cash / UPI / Card / Other) and Void, plus a live preview of the printed bill; the thermal-style 80 mm / 58 mm
+  bill (business name, GSTIN only if GST is charged, FSSAI, bill no., items, CGST/SGST, round off, total in words,
+  paid-by, footer) that prints alone on the page, always black on white.
+- **Checks:** typecheck, lint, prettier; `npm test` 200/200; `next build` OK; a scripted run in Edge on a
+  throwaway restaurant (cashier lands on Billing, creates, owner adds item + discount, print, cashier pays by UPI,
+  table closed, phone layout, print media shows only the 80 mm bill), deleted afterwards. Total check: ₹805 − 10 % +
+  5 % GST, rounded = ₹761.
+- **Not changed:** the old "close table" bill on the Tables screen still works (it does not create a numbered bill);
+  Prompt 25 adds the counter quick bill and day-end report, 27 silent printing.
+- **How to test:** make a table order (QR or waiter), serve it, then as Cashier / Manager / Owner open **Billing** →
+  "Create bill" → print → "Mark paid". As Owner add an item and a 10 % discount. Printing: in the browser's print
+  dialog choose your 80 mm printer and paper size ("margins: none").
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

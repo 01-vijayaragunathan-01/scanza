@@ -56,10 +56,12 @@ export function OrderTracker({
   slug,
   currency,
   taxPercent,
+  pricesIncludeTax = false,
 }: {
   slug: string;
   currency: string;
   taxPercent: number;
+  pricesIncludeTax?: boolean;
 }) {
   const table = useTable(slug);
   if (table === undefined) return <Shell />;
@@ -84,6 +86,7 @@ export function OrderTracker({
       table={{ ...table, sessionId: table.sessionId }}
       currency={currency}
       taxPercent={taxPercent}
+      pricesIncludeTax={pricesIncludeTax}
     />
   );
 }
@@ -92,10 +95,12 @@ function Tracker({
   table,
   currency,
   taxPercent,
+  pricesIncludeTax,
 }: {
   table: TableContext & { sessionId: string };
   currency: string;
   taxPercent: number;
+  pricesIncludeTax: boolean;
 }) {
   const qc = useQueryClient();
   const key = ['site-session', table.sessionId] as const;
@@ -209,7 +214,9 @@ function Tracker({
               </div>
               {totals.taxPaise > 0 && (
                 <div className="flex justify-between text-(--t-muted)">
-                  <dt>GST ({taxPercent}%)</dt>
+                  <dt>
+                    {pricesIncludeTax ? 'Includes' : ''} GST ({taxPercent}%)
+                  </dt>
                   <dd className="tabular-nums">{formatPrice(totals.taxPaise, currency)}</dd>
                 </div>
               )}

@@ -14,5 +14,12 @@ export default async function TenantOrdersPage({ params }: Props) {
   const { slug } = await params;
   const r = await getSiteRestaurant(slug);
   if (!r.ok) return null;
-  return <OrderTracker slug={slug} currency={r.data.currency} taxPercent={r.data.taxPercent} />;
+  return (
+    <OrderTracker
+      slug={slug}
+      currency={r.data.currency}
+      taxPercent={r.data.taxPercent}
+      pricesIncludeTax={r.data.pricesIncludeTax}
+    />
+  );
 }

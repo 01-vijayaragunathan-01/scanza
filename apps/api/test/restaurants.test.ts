@@ -372,6 +372,7 @@ describe('managing a restaurant', () => {
         'kioskOrdering',
         'name',
         'phone',
+        'pricesIncludeTax',
         'qrOrdering',
         'waiterOrdering',
         'slug',

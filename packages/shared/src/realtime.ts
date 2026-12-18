@@ -1,4 +1,5 @@
 import type { OrderItemStatus } from './enums';
+import type { BillUpdatedEventDto } from './bills';
 import type { OrderDto, PublicOrderDto } from './types';
 
 /**
@@ -64,6 +65,8 @@ export interface ServerToClientEvents {
   'order:updated': (payload: StaffOrderEventDto | SessionOrderEventDto) => void;
   'orderItem:updated': (payload: OrderItemUpdatedEventDto) => void;
   'table:called': (payload: TableCalledEventDto) => void;
+  /** A bill was created, edited, paid or voided (staff room: billing screens refresh). Prompt 24. */
+  'bill:updated': (payload: BillUpdatedEventDto) => void;
   'dish:availability': (payload: DishAvailabilityEventDto) => void;
   'activity:new': (payload: ActivityEventDto) => void;
   /** The access token behind this socket expired: refresh (POST /auth/refresh) and reconnect. */

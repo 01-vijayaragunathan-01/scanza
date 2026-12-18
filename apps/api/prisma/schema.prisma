@@ -60,6 +60,25 @@ enum OrderType {
   TAKEAWAY
 }
 
+// + added (Prompt 24): bills
+enum BillStatus {
+  OPEN
+  PAID
+  VOID
+}
+
+enum PaymentMode {
+  CASH
+  UPI
+  CARD
+  OTHER
+}
+
+enum DiscountKind {
+  PERCENT
+  AMOUNT
+}
+
 // + added (Prompt 23): billing settings
 enum PaperWidth {
   MM_80
@@ -96,6 +115,9 @@ model User {
   activities         ActivityLog[]
   refreshTokens      RefreshToken[]
   verifiedBillings   RestaurantBilling[] @relation("BillingVerifier") // + added (Prompt 23)
+  billsCreated       Bill[]              @relation("BillCreator") // + added (Prompt 24)
+  billsPaid          Bill[]              @relation("BillPayer")
+  billsVoided        Bill[]              @relation("BillVoider")
   restaurantsCreated Restaurant[]        @relation("RestaurantCreator") // + added
   assignedLeads      Lead[]              @relation("LeadAssignee") // + added
   ordersTaken        Order[]             @relation("OrderWaiter") // + added
@@ -147,6 +169,7 @@ model Restaurant {
   tableSessions  TableSession[] // + added
   orders         Order[]
   billing        RestaurantBilling? // + added (Prompt 23)
+  bills          Bill[] // + added (Prompt 24)
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
@@ -225,6 +248,7 @@ model TableSession {
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade) // + added
   table        Table      @relation(fields: [tableId], references: [id], onDelete: Cascade)
   orders       Order[]
+  bills        Bill[] // + added (Prompt 24)
 
   @@index([tableId, closedAt])
   @@index([restaurantId, closedAt]) // + added
@@ -254,6 +278,7 @@ model Order {
   waiter        User?         @relation("OrderWaiter", fields: [waiterId], references: [id], onDelete: SetNull) // + added
   servedBy      User?         @relation("OrderServer", fields: [servedById], references: [id], onDelete: SetNull) // + added (Prompt 7)
   items         OrderItem[]
+  bills         Bill[] // + added (Prompt 24): at most one non-void bill; a session bill covers all of its orders
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -346,4 +371,73 @@ model RestaurantBilling {
   updatedAt        DateTime         @updatedAt
 
   @@index([complianceStatus])
+}
+
+/// A bill (Prompt 24): one per table session (all its non-cancelled orders) or per order without a table.
+/// Scanzaa records how it was paid but never takes payment. Numbers run per restaurant per financial year
+/// (Apr–Mar, IST), are never reused, and void bills keep theirs. One non-void bill per target is enforced in the
+/// service (advisory lock), not by a unique index, so a voided bill can be issued again.
+model Bill {
+  id               String        @id @default(cuid())
+  restaurantId     String
+  financialYear    String // "2026-27"
+  billNumber       Int
+  billPrefix       String? // snapshot: the printed number never changes
+  status           BillStatus    @default(OPEN)
+  sessionId        String?
+  orderId          String?
+  orderType        OrderType
+  placeLabel       String // "T4" or "Kiosk #12": snapshot
+  waiterName       String?
+  taxPercent       Int // snapshot of Restaurant.taxPercent (0 = no GST lines)
+  pricesIncludeTax Boolean
+  subtotalPaise    Int // sum of the line amounts
+  discountKind     DiscountKind?
+  discountValue    Int? // PERCENT: basis points (1000 = 10 %); AMOUNT: paise
+  discountPaise    Int           @default(0)
+  discountReason   String?
+  cgstPaise        Int           @default(0)
+  sgstPaise        Int           @default(0)
+  taxPaise         Int           @default(0) // cgst + sgst
+  roundOffPaise    Int           @default(0)
+  totalPaise       Int
+  paymentMode      PaymentMode?
+  paidAt           DateTime?
+  paidById         String?
+  printedCount     Int           @default(0)
+  voidReason       String?
+  voidedAt         DateTime?
+  voidedById       String?
+  header           Json // restaurant name, address, phone, GSTIN, FSSAI, logo, footer (refreshed while OPEN)
+  createdById      String
+  restaurant       Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  session          TableSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  order            Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  createdBy        User          @relation("BillCreator", fields: [createdById], references: [id])
+  paidBy           User?         @relation("BillPayer", fields: [paidById], references: [id], onDelete: SetNull)
+  voidedBy         User?         @relation("BillVoider", fields: [voidedById], references: [id], onDelete: SetNull)
+  items            BillItem[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@unique([restaurantId, financialYear, billNumber])
+  @@index([restaurantId, status, createdAt])
+  @@index([restaurantId, createdAt])
+  @@index([sessionId])
+  @@index([orderId])
+}
+
+model BillItem {
+  id             String   @id @default(cuid())
+  billId         String
+  dishId         String? // null for custom items added at the counter
+  name           String
+  quantity       Int
+  unitPricePaise Int
+  amountPaise    Int
+  isCustom       Boolean  @default(false)
+  bill           Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+
+  @@index([billId])
 }

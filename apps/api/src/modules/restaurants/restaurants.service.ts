@@ -52,7 +52,9 @@ const restaurantSelect = {
   createdById: true,
   createdAt: true,
   updatedAt: true,
-  billing: { select: { complianceStatus: true, gstin: true, fssaiNumber: true } },
+  billing: {
+    select: { complianceStatus: true, gstin: true, fssaiNumber: true, pricesIncludeTax: true },
+  },
   _count: {
     select: {
       tables: true,
@@ -78,6 +80,7 @@ function toSummary(r: RestaurantRow): RestaurantSummaryDto {
     logoUrl: r.logoUrl,
     currency: r.currency,
     taxPercent: r.taxPercent,
+    pricesIncludeTax: r.billing?.pricesIncludeTax ?? false,
     siteUrl: tenantSiteUrl(r.slug),
     compliance:
       r.billing && (r.billing.gstin || r.billing.fssaiNumber)
@@ -513,6 +516,7 @@ export async function getPublicRestaurant(slug: string): Promise<PublicRestauran
       logoUrl: true,
       currency: true,
       taxPercent: true,
+      billing: { select: { pricesIncludeTax: true } },
       theme: true,
     },
   });
@@ -529,6 +533,7 @@ export async function getPublicRestaurant(slug: string): Promise<PublicRestauran
     logoUrl: r.logoUrl,
     currency: r.currency,
     taxPercent: r.taxPercent,
+    pricesIncludeTax: r.billing?.pricesIncludeTax ?? false,
     theme: r.theme as TenantTheme,
   };
 }

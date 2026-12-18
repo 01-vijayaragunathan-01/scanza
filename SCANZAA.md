@@ -514,6 +514,7 @@ model Lead {
 | Public (no auth) | `POST /public/leads` (landing demo form, see Part 8), `GET /public/restaurants/:slug`, `GET /public/restaurants/:slug/menu`, `GET /public/tables/:qrToken`, `POST /public/tables/:qrToken/orders`, `GET /public/sessions/:id/orders?qrToken=`, `POST /public/tables/:qrToken/call-waiter` |
 | Uploads | `POST /uploads/image?restaurantId=` (multipart field `file`; OWNER, MANAGER, admins; max 2 MB, jpg/png/webp → webp, max 1200 px) |
 | Analytics | `GET /restaurants/:rid/analytics/summary?range=today|7d|30d` |
+| Bills (Prompt 24) | `GET /restaurants/:rid/bills/waiting`, `GET /restaurants/:rid/bills?date=&status=&search=`, `POST …/bills {sessionId \| orderId}` (idempotent), `GET …/bills/:id` (refreshes an OPEN bill), `POST …/bills/:id/items`, `DELETE …/bills/:id/items/:itemId`, `PUT/DELETE …/bills/:id/discount`, `POST …/bills/:id/print`, `POST …/bills/:id/pay`, `POST …/bills/:id/void` |
 | Billing settings (Prompt 23) | `GET/PATCH /restaurants/:rid/billing`, `POST /restaurants/:rid/billing/verify` (admins), `POST /uploads/document?restaurantId=` (certificates), `GET /restaurants?compliance=` |
 
 Public order endpoint rules: rate limit per IP + per qrToken, reject if table inactive, restaurant not ACTIVE,
@@ -1061,6 +1062,18 @@ their number), sessionId? @unique, orderType, tableLabel snapshot, subtotalPaise
 taxPaise, roundOffPaise, totalPaise, paymentMode?, paidAt?, paidById?, printedCount, voidReason?, createdById,
 timestamps; @@unique([restaurantId, financialYear, billNumber])) and model BillItem (billId, name, quantity,
 unitPricePaise, amountPaise, orderItemId?, isCustom).
+Built 2026-12-18. Implementation notes (deviations from the sketch above): BillItem has `dishId` (not `orderItemId`):
+lines are aggregated per dish and price across a session's orders; Bill has `orderId` (a bill is for a session OR one
+table-less order), `placeLabel` ("T4" / "Kiosk #12", replaces tableLabel), `billPrefix`, `taxPercent` /
+`pricesIncludeTax` / `cgstPaise` / `sgstPaise` snapshots, `discountKind` + `discountValue` (basis points or paise, so
+a % discount follows the subtotal), `waiterName`, `voidedAt/By` and a `header` JSON (name, address, phone, GSTIN only
+when GST is charged, FSSAI, logo, footer: refreshed while OPEN, frozen when PAID/VOID). `sessionId` is NOT unique:
+one non-void bill per target is enforced in the service under an advisory lock, so a voided bill can be issued
+again. Orders: with `pricesIncludeTax` the guest cart, waiter picker and `Order.taxPaise/totalPaise` follow it too
+(`orderTotals` in shared). Paying a table's bill needs its orders SERVED or cancelled (409 otherwise), closes the
+session and completes SERVED orders; orders without a table can be paid any time. Platform admins are not part of
+billing. Printing: browser print of a `.print-bill` copy under `<body>`, 80 mm or 58 mm wide, black on white; the
+paper size comes from the printer driver (Chrome ignores `@page size: 80mm auto`).
 Rules: one bill per table session (all non-cancelled orders), or per takeaway/kiosk/counter order; an OPEN bill
 refreshes when new orders arrive; tax exclusive or inclusive per RestaurantBilling (CGST/SGST = half each), round off
 to the rupee, amount in words (Indian numbering). Discounts and custom items need BILLING_ADJUST.

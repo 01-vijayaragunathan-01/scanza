@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import {
   MAX_LINE_QUANTITY,
-  taxFor,
+  orderTotals,
   type CreatePublicOrderInput,
   type PublicOrderDto,
 } from '@scanzaa/shared';
@@ -28,6 +28,7 @@ export function CartSheet({
   table,
   currency,
   taxPercent,
+  pricesIncludeTax,
   availability,
 }: {
   open: boolean;
@@ -36,6 +37,8 @@ export function CartSheet({
   table: TableContext;
   currency: string;
   taxPercent: number;
+  /** Menu prices already include GST: the total is the price (billing settings, Prompt 24). */
+  pricesIncludeTax: boolean;
   /** dishId → available right now (menu + live updates). Missing = no longer on the menu. */
   availability: ReadonlyMap<string, boolean>;
 }) {
@@ -47,7 +50,7 @@ export function CartSheet({
   const [note, setNote] = useState('');
 
   const unavailable = lines.filter((l) => availability.get(l.dishId) !== true);
-  const taxPaise = taxFor(subtotalPaise, taxPercent);
+  const { taxPaise, totalPaise } = orderTotals(subtotalPaise, taxPercent, pricesIncludeTax);
 
   const place = useMutation({
     mutationFn: () => {
@@ -103,7 +106,7 @@ export function CartSheet({
             onClick={() => place.mutate()}
           >
             <span>{place.isPending ? 'Placing order…' : 'Place order'}</span>
-            <span className="tabular-nums">{formatPrice(subtotalPaise + taxPaise, currency)}</span>
+            <span className="tabular-nums">{formatPrice(totalPaise, currency)}</span>
           </TenantButton>
         ) : undefined
       }
@@ -156,13 +159,15 @@ export function CartSheet({
             </div>
             {taxPercent > 0 && (
               <div className="flex justify-between text-(--t-muted)">
-                <dt>GST ({taxPercent}%)</dt>
+                <dt>
+                  {pricesIncludeTax ? 'Includes' : ''} GST ({taxPercent}%)
+                </dt>
                 <dd className="tabular-nums">{formatPrice(taxPaise, currency)}</dd>
               </div>
             )}
             <div className="flex justify-between text-base font-semibold">
               <dt>Total</dt>
-              <dd className="tabular-nums">{formatPrice(subtotalPaise + taxPaise, currency)}</dd>
+              <dd className="tabular-nums">{formatPrice(totalPaise, currency)}</dd>
             </div>
           </dl>
           <p className="mt-1 text-xs text-(--t-muted)">

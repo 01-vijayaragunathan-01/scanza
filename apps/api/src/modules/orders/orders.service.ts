@@ -3,7 +3,7 @@ import {
   canTransitionOrder,
   isValidOrderTransition,
   ORDER_ITEM_TRANSITIONS,
-  taxFor,
+  orderTotals,
   toPublicOrder,
   type BillSummaryDto,
   type BillTotals,
@@ -138,7 +138,12 @@ function totalsOf(
 type Line = { dishId: string; quantity: number; note?: string | undefined };
 
 /** Server-side prices (never the client's): snapshot name + price, compute tax. */
-async function priceLines(restaurantId: string, lines: Line[], taxPercent: number) {
+async function priceLines(
+  restaurantId: string,
+  lines: Line[],
+  taxPercent: number,
+  pricesIncludeTax = false,
+) {
   const ids = [...new Set(lines.map((l) => l.dishId))];
   const dishes = await prisma.dish.findMany({
     where: { id: { in: ids }, restaurantId },
@@ -173,8 +178,9 @@ async function priceLines(restaurantId: string, lines: Line[], taxPercent: numbe
     };
   });
   const subtotalPaise = items.reduce((sum, i) => sum + i.pricePaise * i.quantity, 0);
-  const taxPaise = taxFor(subtotalPaise, taxPercent);
-  return { items, subtotalPaise, taxPaise, totalPaise: subtotalPaise + taxPaise };
+  // Menu prices that already include GST: the total is the price, the tax inside it is shown (Prompt 24).
+  const { taxPaise, totalPaise } = orderTotals(subtotalPaise, taxPercent, pricesIncludeTax);
+  return { items, subtotalPaise, taxPaise, totalPaise };
 }
 
 type NewOrder = {
@@ -279,7 +285,12 @@ export async function placePublicOrder(
   if (!restaurant.qrOrdering) {
     throw new AppError(403, 'ORDERING_DISABLED', 'Please ask a waiter to take your order');
   }
-  const priced = await priceLines(table.restaurantId, input.items, restaurant.taxPercent);
+  const priced = await priceLines(
+    table.restaurantId,
+    input.items,
+    restaurant.taxPercent,
+    restaurant.pricesIncludeTax,
+  );
   const order = await insertOrder({
     restaurantId: table.restaurantId,
     tableId: table.id,
@@ -303,7 +314,12 @@ export async function placeStaffOrder(
 ) {
   const r = await prisma.restaurant.findFirst({
     where: { id: restaurantId, deletedAt: null },
-    select: { status: true, waiterOrdering: true, taxPercent: true },
+    select: {
+      status: true,
+      waiterOrdering: true,
+      taxPercent: true,
+      billing: { select: { pricesIncludeTax: true } },
+    },
   });
   if (!r) throw AppError.notFound('Restaurant not found');
   if (r.status !== 'ACTIVE')
@@ -322,7 +338,12 @@ export async function placeStaffOrder(
   if (!table) throw AppError.notFound('Table not found');
   if (!table.isActive) throw new AppError(409, 'TABLE_UNAVAILABLE', 'This table is disabled');
 
-  const priced = await priceLines(restaurantId, input.items, r.taxPercent);
+  const priced = await priceLines(
+    restaurantId,
+    input.items,
+    r.taxPercent,
+    r.billing?.pricesIncludeTax ?? false,
+  );
   const order = await insertOrder(
     {
       restaurantId,
@@ -706,4 +727,17 @@ export async function callWaiter(qrToken: string): Promise<CallWaiterResult> {
     calledAt,
   });
   return { tableLabel: table.label, calledAt };
+}
+
+/**
+ * Tells staff screens that these orders changed (the billing module completes SERVED orders when a bill is paid).
+ * Call after the transaction that changed them has committed.
+ */
+export async function emitOrdersUpdated(restaurantId: string, orderIds: string[]): Promise<void> {
+  if (orderIds.length === 0) return;
+  const rows = await prisma.order.findMany({
+    where: { restaurantId, id: { in: orderIds } },
+    select: orderSelect,
+  });
+  for (const row of rows) emitOrderUpdated({ restaurantId, order: toOrderDto(row) });
 }

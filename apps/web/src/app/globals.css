@@ -110,6 +110,151 @@
   --shadow-pop: 0 10px 30px -10px rgb(0 0 0 / 0.7);
 }
 
+/* The printed bill (components/restaurant/billing/BillSlip.tsx): a thermal-receipt layout, always black on white.
+   Shown as a preview on the bill screen; printed through the .print-bill copy that BillScreen portals to <body>. */
+.bill-slip {
+  position: relative;
+  box-sizing: border-box;
+  margin: 0 auto;
+  background: #fff;
+  color: #111;
+  font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+  line-height: 1.3;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.bill-80 {
+  width: 80mm;
+  padding: 5mm 4mm 6mm;
+  font-size: 9.5pt;
+}
+.bill-58 {
+  width: 58mm;
+  padding: 4mm 2.5mm 5mm;
+  font-size: 8.5pt;
+}
+.bill-slip p {
+  margin: 0;
+}
+.bill-slip .slip-head {
+  text-align: center;
+}
+.bill-slip .slip-logo {
+  display: block;
+  max-width: 40%;
+  max-height: 14mm;
+  margin: 0 auto 1.5mm;
+  object-fit: contain;
+  filter: grayscale(1) contrast(1.2);
+}
+.bill-slip .slip-name {
+  margin-bottom: 0.8mm;
+  font-size: 1.4em;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  font-family: inherit;
+  text-transform: none;
+}
+.bill-slip .slip-title {
+  margin: 2.5mm 0 1.5mm;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+.bill-slip .slip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 2mm;
+}
+.bill-slip .slip-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bill-slip .slip-bold {
+  font-weight: 700;
+}
+.bill-slip .slip-rule {
+  margin: 1.8mm 0;
+  border: 0;
+  border-top: 1px dashed #111;
+}
+.bill-slip .slip-line {
+  margin-bottom: 1.6mm;
+}
+.bill-slip .slip-item {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bill-slip .slip-totals {
+  display: grid;
+  gap: 0.6mm;
+}
+.bill-slip .slip-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 2mm 0 1.2mm;
+  padding: 1.4mm 0;
+  border-top: 2px solid #111;
+  border-bottom: 2px solid #111;
+  font-size: 1.45em;
+  font-weight: 800;
+}
+.bill-slip .slip-words,
+.bill-slip .slip-note,
+.bill-slip .slip-center {
+  text-align: center;
+  font-size: 0.9em;
+  font-style: italic;
+}
+.bill-slip .slip-paid {
+  margin-top: 2mm;
+  padding: 1mm 0;
+  border: 1px solid #111;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.bill-slip .slip-foot {
+  text-align: center;
+  font-size: 0.95em;
+}
+.bill-slip .slip-void {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  z-index: 1;
+  padding: 0 0.25em;
+  border: 0.12em solid #b91c1c;
+  color: #b91c1c;
+  font-size: 3.6em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  opacity: 0.5;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-18deg);
+}
+/* On screen the print copy stays hidden; when printing only it remains (see the rule below). */
+.print-bill {
+  display: none;
+}
+@media print {
+  .print-bill {
+    display: block !important;
+  }
+  .print-bill .bill-slip {
+    margin: 0;
+    box-shadow: none;
+  }
+  html,
+  body {
+    margin: 0;
+    background: #fff !important;
+  }
+}
+
 /* Printing (bills, QR sheets) always uses the light colours, whatever the screen theme. */
 @media print {
   [data-theme='dark'] {

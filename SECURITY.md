@@ -58,6 +58,11 @@ It then calls every non-public route without a session and expects 401. It also 
   Files get unguessable names under the restaurant's folder and are served like other uploads (`nosniff`). GSTIN and
   FSSAI certificates are public-register documents, so link secrecy is enough; billing settings only accept links to
   the restaurant's own uploads.
+- Bills (Prompt 24): every amount is computed on the server from prices stored on the orders (never sent by the
+  browser); only the Owner and Manager discount, add custom lines or void (reason required, in the activity log); a
+  Cashier can bill, print and record payment only. A paid bill can't be edited, only voided with a reason. Bill
+  numbers are gap-free per financial year under a database lock. Scanzaa never handles money: it records how a bill
+  was paid.
 - GSTIN / FSSAI numbers: format + GSTIN check character + state checks; only the Owner and platform admins change
   them, with a declaration; every change (old → new) and every verify / reject is in the activity log.
 - React escapes all rendered text. Restaurant-supplied links (website editor) must be `http(s)` URLs without spaces.
