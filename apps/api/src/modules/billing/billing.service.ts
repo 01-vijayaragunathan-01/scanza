@@ -6,7 +6,7 @@ import {
 } from '@scanzaa/shared';
 import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
-import { logActivity } from '../../lib/activity';
+import { diffOf, logActivity } from '../../lib/activity';
 import { prisma } from '../../lib/prisma';
 import { isRestaurantDocumentUrl } from '../../lib/uploads';
 import { AppError } from '../../utils/AppError';
@@ -103,7 +103,8 @@ export async function updateBillingSettings(
 ): Promise<RestaurantBillingDto> {
   const r = await loadRestaurant(rid);
   const before = toDto(r);
-  const { declaration, fssaiExpiresOn, ...fields } = input;
+  const { declaration, ...settings } = input;
+  const { fssaiExpiresOn, ...fields } = settings;
 
   const numbersChanged = NUMBER_FIELDS.filter(
     (k) => fields[k] !== undefined && (fields[k] ?? null) !== before[k],
@@ -167,6 +168,7 @@ export async function updateBillingSettings(
         restaurantId: rid,
         meta: {
           changed,
+          diff: diffOf(before, settings),
           // Old → new for the identifiers that matter for compliance.
           ...Object.fromEntries(
             numbersChanged.map((k) => [k, { from: before[k], to: fields[k] ?? null }]),

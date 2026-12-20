@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import type { Request } from 'express';
 import { BCRYPT_COST } from '../../config/auth';
-import { logActivity } from '../../lib/activity';
+import { diffOf, logActivity } from '../../lib/activity';
 import { generateTempPassword } from '../../lib/password';
 import { prisma } from '../../lib/prisma';
 import { AppError } from '../../utils/AppError';
@@ -129,7 +129,7 @@ export async function createUser(
         action: 'user.create',
         entityType: 'User',
         entityId: created.id,
-        meta: { email: created.email, platformRole: input.platformRole },
+        meta: { name: created.name, email: created.email, platformRole: input.platformRole },
       },
       tx,
     );
@@ -163,15 +163,7 @@ export async function updateUser(req: Request, id: string, input: UpdatePlatform
         action: 'user.update',
         entityType: 'User',
         entityId: id,
-        meta: {
-          changes: input,
-          before: {
-            name: target.name,
-            phone: target.phone,
-            platformRole: target.platformRole,
-            isActive: target.isActive,
-          },
-        },
+        meta: { name: target.name, email: target.email, diff: diffOf(target, input) },
       },
       tx,
     );
@@ -190,14 +182,23 @@ export async function resetPassword(
   const tempPassword = generateTempPassword();
   const passwordHash = await bcrypt.hash(tempPassword, BCRYPT_COST);
   const user = await prisma.$transaction(async (tx) => {
-    await findPlatformUser(id, tx);
+    const target = await findPlatformUser(id, tx);
     const updated = await tx.user.update({
       where: { id },
       data: { passwordHash, mustChangePassword: true },
       select: userSelect,
     });
     await tx.refreshToken.deleteMany({ where: { userId: id } });
-    await logActivity(req, { action: 'user.resetPassword', entityType: 'User', entityId: id }, tx);
+    await logActivity(
+      req,
+      {
+        action: 'user.resetPassword',
+        entityType: 'User',
+        entityId: id,
+        meta: { name: target.name, email: target.email },
+      },
+      tx,
+    );
     return updated;
   });
   return { user: toDto(user), tempPassword };
@@ -215,7 +216,12 @@ export async function deleteUser(req: Request, id: string) {
     await tx.refreshToken.deleteMany({ where: { userId: id } });
     await logActivity(
       req,
-      { action: 'user.delete', entityType: 'User', entityId: id, meta: { email: target.email } },
+      {
+        action: 'user.delete',
+        entityType: 'User',
+        entityId: id,
+        meta: { name: target.name, email: target.email },
+      },
       tx,
     );
   });

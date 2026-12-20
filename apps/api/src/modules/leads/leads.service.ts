@@ -8,7 +8,7 @@ import {
 } from '@scanzaa/shared';
 import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
-import { logActivity } from '../../lib/activity';
+import { diffOf, logActivity } from '../../lib/activity';
 import { prisma } from '../../lib/prisma';
 import type { AuthContext } from '../../types/express';
 import { AppError } from '../../utils/AppError';
@@ -153,7 +153,19 @@ export async function updateLead(req: Request, id: string, input: UpdateLeadInpu
         action: 'lead.update',
         entityType: 'Lead',
         entityId: id,
-        meta: { changes: input, previousStatus: before.status },
+        meta: {
+          restaurantName: before.restaurantName,
+          diff: diffOf(
+            { ...before, assignedTo: before.assignedTo?.name },
+            {
+              ...input,
+              assignedToId: undefined,
+              ...(input.assignedToId !== undefined
+                ? { assignedTo: updated.assignedTo?.name ?? null }
+                : {}),
+            },
+          ),
+        },
       },
       tx,
     );

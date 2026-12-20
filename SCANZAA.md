@@ -102,7 +102,12 @@ migrated as CUSTOMER_ONLY → QR, WAITER_ONLY → Waiter, BOTH → QR + Waiter.
 4. After each prompt: code compiles (`tsc --noEmit`), lint passes, app starts, and you list files changed.
 5. Never hardcode secrets. All config via `.env` (see Part 11). Commit `.env.example` only.
 6. Every restaurant-scoped DB query **must** filter by `restaurantId`. No exceptions (tenant isolation).
-7. Every mutating admin/staff action writes an `ActivityLog` row.
+7. Every mutating admin/staff action writes an `ActivityLog` row, so the **Super Admin can look up everything anyone did**
+   (every platform and restaurant role, down to one website colour). A change records old → new per field with
+   `diffOf()` in `meta.diff`, names the record (name / order number / bill number, not just ids) and keeps the actor's
+   role at that moment (`actorRole`). No route edits or deletes these records, and they outlive a deleted restaurant.
+   `test/routes.test.ts` fails when a new POST / PUT / PATCH / DELETE route records nothing. Viewing a page is not
+   recorded; guests and kiosks have no account, so their orders are seen in Orders.
 8. Use the shared zod schemas for both request validation (backend) and forms (frontend).
 9. Money stored as **integer paise** (`priceInPaise`). Format only in UI.
 10. Dates stored in UTC, displayed in `Asia/Kolkata`.
@@ -475,6 +480,7 @@ model ActivityLog {
   entityId     String?
   meta         Json?
   ip           String?
+  actorRole    String?                      // + added (2026-12-20): role when they did it
   createdAt    DateTime @default(now())
   @@index([actorId, createdAt])
   @@index([restaurantId, createdAt])

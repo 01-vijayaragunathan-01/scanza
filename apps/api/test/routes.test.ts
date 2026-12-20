@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
@@ -64,7 +66,84 @@ const NO_INPUT = new Set([
 ]);
 const GUARDS = ['requirePermission', 'requirePlatformRole', 'requireRestaurantRole'];
 
+/**
+ * What each changing route leaves in the activity log (SCANZAA.md Rule 7: the Super Admin can look up everything staff
+ * do). A new POST / PUT / PATCH / DELETE route fails the test below until it records something and is listed here.
+ */
+const RECORDED: Record<string, string> = {
+  'POST /auth/login': 'auth.login',
+  'POST /auth/logout': 'auth.logout',
+  'POST /auth/change-password': 'auth.changePassword',
+  'POST /platform/users': 'user.create',
+  'PATCH /platform/users/:id': 'user.update',
+  'DELETE /platform/users/:id': 'user.delete',
+  'POST /platform/users/:id/reset-password': 'user.resetPassword',
+  'POST /leads': 'lead.create',
+  'PATCH /leads/:id': 'lead.update',
+  'POST /restaurants/:rid/staff': 'staff.create',
+  'PATCH /restaurants/:rid/staff/:memberId': 'staff.update',
+  'DELETE /restaurants/:rid/staff/:memberId': 'staff.deactivate',
+  'POST /restaurants/:rid/categories': 'category.create',
+  'PATCH /restaurants/:rid/categories/reorder': 'category.reorder',
+  'PATCH /restaurants/:rid/categories/:id': 'category.update',
+  'DELETE /restaurants/:rid/categories/:id': 'category.delete',
+  'POST /restaurants/:rid/dishes': 'dish.create',
+  'PATCH /restaurants/:rid/dishes/reorder': 'dish.reorder',
+  'PATCH /restaurants/:rid/dishes/:id/availability': 'dish.availability',
+  'PATCH /restaurants/:rid/dishes/:id': 'dish.update',
+  'DELETE /restaurants/:rid/dishes/:id': 'dish.delete',
+  'POST /restaurants/:rid/tables/:id/close-session': 'session.close',
+  'POST /restaurants/:rid/tables': 'table.create',
+  'POST /restaurants/:rid/tables/bulk': 'table.bulkCreate',
+  'PATCH /restaurants/:rid/tables/:id': 'table.update',
+  'DELETE /restaurants/:rid/tables/:id': 'table.delete',
+  'POST /restaurants/:rid/tables/:id/regenerate-qr': 'table.regenerateQr',
+  'POST /restaurants/:rid/orders': 'order.create',
+  'PATCH /restaurants/:rid/orders/:id/status': 'order.status',
+  'PATCH /restaurants/:rid/orders/:id/waiter': 'order.reassign',
+  'PATCH /restaurants/:rid/order-items/:id/status': 'orderItem.status',
+  'PATCH /restaurants/:rid/billing': 'billing.update',
+  'POST /restaurants/:rid/billing/verify': 'billing.verify',
+  'POST /restaurants/:rid/bills/quick': 'bill.quick',
+  'POST /restaurants/:rid/bills': 'bill.create',
+  'POST /restaurants/:rid/bills/:id/items': 'bill.item.add',
+  'DELETE /restaurants/:rid/bills/:id/items/:itemId': 'bill.item.remove',
+  'PUT /restaurants/:rid/bills/:id/discount': 'bill.discount',
+  'DELETE /restaurants/:rid/bills/:id/discount': 'bill.discount.clear',
+  'POST /restaurants/:rid/bills/:id/print': 'bill.print',
+  'POST /restaurants/:rid/bills/:id/pay': 'bill.pay',
+  'POST /restaurants/:rid/bills/:id/void': 'bill.void',
+  'POST /restaurants/:rid/kiosks': 'kiosk.create',
+  'PATCH /restaurants/:rid/kiosks/:id': 'kiosk.update',
+  'POST /restaurants/:rid/kiosks/:id/pairing-code': 'kiosk.pairingCode',
+  'POST /restaurants/:rid/kiosks/:id/disconnect': 'kiosk.disconnect',
+  'DELETE /restaurants/:rid/kiosks/:id': 'kiosk.delete',
+  'POST /restaurants': 'restaurant.create',
+  'PATCH /restaurants/:rid': 'restaurant.update',
+  'PATCH /restaurants/:rid/theme': 'restaurant.theme',
+  'PATCH /restaurants/:rid/status': 'restaurant.status',
+  'DELETE /restaurants/:rid': 'restaurant.delete',
+  'POST /uploads/image': 'upload.image',
+  'POST /uploads/document': 'upload.document',
+};
+
+/** POST, but it only prepares the wizard's form: nothing is saved (the real step records lead.convert). */
+const CHANGES_NOTHING = new Set(['POST /leads/:id/convert', 'POST /auth/refresh']);
+
 describe('route policy (static)', () => {
+  it('every changing route staff can call is recorded for the Super Admin', () => {
+    const changing = ROUTES.filter(
+      (r) => r.method !== 'GET' && !r.path.startsWith('/public/') && !CHANGES_NOTHING.has(key(r)),
+    );
+    expect(changing.map(key).filter((k) => !RECORDED[k])).toEqual([]);
+    const source = readdirSync('src', { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.ts'))
+      .map((f) => readFileSync(join('src', f), 'utf8'))
+      .join('\n');
+    const gone = Object.values(RECORDED).filter((a) => !source.includes(`'${a}'`));
+    expect(gone).toEqual([]);
+  });
+
   it('finds the routes', () => {
     if (process.env.PRINT_ROUTES) {
       for (const r of ROUTES) console.log(key(r).padEnd(60), r.chain.join(' > '));

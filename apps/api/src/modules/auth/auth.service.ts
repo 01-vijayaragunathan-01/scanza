@@ -1,4 +1,4 @@
-import type { AuthMe, PlatformRole } from '@scanzaa/shared';
+import type { AuthMe, PlatformRole, RestaurantRole } from '@scanzaa/shared';
 import bcrypt from 'bcryptjs';
 import type { Request } from 'express';
 import { BCRYPT_COST, REFRESH_REUSE_GRACE_MS } from '../../config/auth';
@@ -71,6 +71,18 @@ export async function getMe(userId: string): Promise<AuthMe> {
   };
 }
 
+/** Sign-ins have no :rid. Someone who works in one restaurant is recorded there, with their role. */
+function soleWorkplace(
+  platformRole: PlatformRole | null,
+  memberships: { restaurantId: string; role: RestaurantRole }[],
+) {
+  const only = memberships.length === 1 ? memberships[0]! : null;
+  return {
+    actorRole: platformRole ?? only?.role ?? null,
+    restaurantId: platformRole ? null : (only?.restaurantId ?? null),
+  };
+}
+
 export async function login(req: Request, input: LoginInput) {
   const user = await prisma.user.findUnique({
     where: { email: input.email },
@@ -87,20 +99,21 @@ export async function login(req: Request, input: LoginInput) {
   // Everything after the password check is independent, so it runs in parallel: one database round trip of
   // waiting instead of five (the region is far away, ~90 ms each).
   const now = new Date();
-  const [, , tokens, , me] = await Promise.all([
+  const [, , tokens, me] = await Promise.all([
     prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: now } }),
     // housekeeping: drop this user's expired refresh tokens
     prisma.refreshToken.deleteMany({ where: { userId: user.id, expiresAt: { lt: now } } }),
     issueTokens(user.id, user.platformRole),
-    logActivity(req, {
-      actorId: user.id,
-      action: 'auth.login',
-      entityType: 'User',
-      entityId: user.id,
-      meta: { userAgent: req.get('user-agent') ?? null },
-    }),
     getMe(user.id),
   ]);
+  await logActivity(req, {
+    actorId: user.id,
+    ...soleWorkplace(me.platformRole, me.memberships),
+    action: 'auth.login',
+    entityType: 'User',
+    entityId: user.id,
+    meta: { userAgent: req.get('user-agent') ?? null },
+  });
 
   // getMe ran alongside the update, so report this sign-in as the last one (as before).
   return { tokens, me: { ...me, lastLoginAt: now.toISOString() } };
@@ -159,9 +172,31 @@ export async function refresh(req: Request, rawToken: string): Promise<IssuedTok
   return issueTokens(row.userId, row.user.platformRole);
 }
 
-export async function logout(rawToken: string | undefined): Promise<void> {
+export async function logout(req: Request, rawToken: string | undefined): Promise<void> {
   if (!rawToken) return;
-  await prisma.refreshToken.deleteMany({ where: { tokenHash: hashRefreshToken(rawToken) } });
+  const tokenHash = hashRefreshToken(rawToken);
+  const row = await prisma.refreshToken.findUnique({
+    where: { tokenHash },
+    select: {
+      userId: true,
+      user: {
+        select: {
+          platformRole: true,
+          memberships: { where: { isActive: true }, select: { restaurantId: true, role: true } },
+        },
+      },
+    },
+  });
+  if (!row) return;
+  const { count } = await prisma.refreshToken.deleteMany({ where: { tokenHash } });
+  if (count === 0) return;
+  await logActivity(req, {
+    actorId: row.userId,
+    ...soleWorkplace(row.user.platformRole, row.user.memberships),
+    action: 'auth.logout',
+    entityType: 'User',
+    entityId: row.userId,
+  });
 }
 
 /** Verifies the current password, sets the new one, signs out every other session. */

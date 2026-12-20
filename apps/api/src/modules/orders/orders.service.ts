@@ -536,7 +536,7 @@ export async function updateOrderStatus(
   const auth = req.auth!;
   const current = await prisma.order.findFirst({
     where: { id, restaurantId },
-    select: { status: true },
+    select: { status: true, orderNumber: true },
   });
   if (!current) throw AppError.notFound('Order not found');
   const from = current.status;
@@ -575,7 +575,11 @@ export async function updateOrderStatus(
         entityType: 'Order',
         entityId: id,
         restaurantId,
-        meta: { from, to, ...(input.reason ? { reason: input.reason } : {}) },
+        meta: {
+          orderNumber: current.orderNumber,
+          diff: [{ field: 'status', from, to }],
+          ...(input.reason ? { reason: input.reason } : {}),
+        },
       },
       tx,
     );
@@ -598,12 +602,18 @@ export async function assignWaiter(
 ) {
   const current = await prisma.order.findFirst({
     where: { id, restaurantId },
-    select: { status: true, waiterId: true },
+    select: {
+      status: true,
+      waiterId: true,
+      orderNumber: true,
+      waiter: { select: { name: true } },
+    },
   });
   if (!current) throw AppError.notFound('Order not found');
   if (!(ACTIVE_ORDER_STATUSES as readonly OrderStatus[]).includes(current.status)) {
     throw AppError.conflict(`Only active orders can be reassigned (this one is ${current.status})`);
   }
+  let waiterName: string | null = null;
   if (waiterId) {
     const member = await prisma.restaurantMember.findFirst({
       where: {
@@ -613,11 +623,12 @@ export async function assignWaiter(
         isActive: true,
         user: { isActive: true },
       },
-      select: { id: true },
+      select: { user: { select: { name: true } } },
     });
     if (!member) {
       throw new AppError(422, 'INVALID_WAITER', 'Pick an active waiter of this restaurant');
     }
+    waiterName = member.user.name;
   }
   if (current.waiterId === waiterId) return getOrder(restaurantId, id);
 
@@ -637,7 +648,10 @@ export async function assignWaiter(
         entityType: 'Order',
         entityId: id,
         restaurantId,
-        meta: { from: current.waiterId, to: waiterId },
+        meta: {
+          orderNumber: current.orderNumber,
+          diff: [{ field: 'waiter', from: current.waiter?.name ?? null, to: waiterName }],
+        },
       },
       tx,
     );
@@ -660,7 +674,12 @@ export async function updateOrderItemStatus(
 ) {
   const item = await prisma.orderItem.findFirst({
     where: { id: itemId, order: { restaurantId } },
-    select: { status: true, orderId: true, order: { select: { status: true, sessionId: true } } },
+    select: {
+      status: true,
+      orderId: true,
+      nameSnapshot: true,
+      order: { select: { status: true, sessionId: true, orderNumber: true } },
+    },
   });
   if (!item) throw AppError.notFound('Order item not found');
   if (item.order.status !== 'ACCEPTED' && item.order.status !== 'PREPARING') {
@@ -703,7 +722,12 @@ export async function updateOrderItemStatus(
         entityType: 'OrderItem',
         entityId: itemId,
         restaurantId,
-        meta: { orderId, from, to, orderStatus: updated.status },
+        meta: {
+          orderNumber: item.order.orderNumber,
+          name: item.nameSnapshot,
+          diff: [{ field: 'status', from, to }],
+          orderStatus: updated.status,
+        },
       },
       tx,
     );

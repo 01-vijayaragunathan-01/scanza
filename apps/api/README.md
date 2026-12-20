@@ -55,7 +55,9 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
   and sets `req.auth.restaurantId/restaurantRole`. The matrix lives in `packages/shared/src/permissions.ts`;
   "own" cells (`OWN_SCOPED`, `isOwnScoped()`) must still be filtered in services.
 - Access tokens are stateless: a platform-role change or deactivation applies within 15 min (or at the next refresh).
-- `logActivity(req, { action, entityType, entityId, restaurantId, meta }, tx?)` in `lib/activity.ts`.
+- `logActivity(req, { action, entityType, entityId, restaurantId, meta }, tx?)` in `lib/activity.ts`. For a change pass
+  `meta: { name, diff: diffOf(before, input) }` (old → new per field; `{ whole: true }` when the input replaces
+  everything, like the theme). Add the route to `RECORDED` in `test/routes.test.ts`.
 
 ## Platform users, activity, leads (Prompt 5)
 
@@ -65,7 +67,8 @@ Seed env vars: `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD`, `SEED_DEMO_S
   `POST /:id/reset-password`, DELETE = soft delete. Deactivate, role change, reset and delete sign the user out
   (refresh tokens deleted). You can't deactivate/delete yourself or change your own role; demoting, deactivating or
   deleting a SUPER_ADMIN requires another active one.
-- `/platform/activity` — SUPER_ADMIN sees all, ADMIN only their own (actorId is forced). Filters: actorId,
+- `/platform/activity` — SUPER_ADMIN sees all, ADMIN only their own (actorId is forced). Filters: who (name /
+  email), role (at the time; older records: the role now), actorId,
   action (prefix), entityType, restaurantId, from, to.
 - `/leads` — sales execs only see/edit leads assigned to them (others' leads are 404); they can't reassign.
   Admins see all and must assign to an active sales exec. `POST /leads/:id/convert` (admins) returns the Add Website

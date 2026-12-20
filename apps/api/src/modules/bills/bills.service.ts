@@ -722,7 +722,12 @@ export async function addItem(
         entityType: 'Bill',
         entityId: id,
         restaurantId,
-        meta: { name: input.name, quantity: input.quantity, unitPricePaise: input.unitPricePaise },
+        meta: {
+          number: formatBillNumber(bill.billPrefix, bill.financialYear, bill.billNumber),
+          item: input.name,
+          quantity: input.quantity,
+          unitPricePaise: input.unitPricePaise,
+        },
       },
       tx,
     );
@@ -752,7 +757,11 @@ export async function removeItem(
         entityType: 'Bill',
         entityId: id,
         restaurantId,
-        meta: { name: item.name, amountPaise: item.amountPaise },
+        meta: {
+          number: formatBillNumber(bill.billPrefix, bill.financialYear, bill.billNumber),
+          item: item.name,
+          amountPaise: item.amountPaise,
+        },
       },
       tx,
     );
@@ -787,7 +796,12 @@ export async function setDiscount(
         entityType: 'Bill',
         entityId: id,
         restaurantId,
-        meta: { kind: percent ? 'PERCENT' : 'AMOUNT', value, reason: input.reason },
+        meta: {
+          number: formatBillNumber(bill.billPrefix, bill.financialYear, bill.billNumber),
+          ...(percent ? { percent: input.percent } : { amountPaise: value }),
+          wasPaise: bill.discountPaise,
+          reason: input.reason,
+        },
       },
       tx,
     );
@@ -813,7 +827,10 @@ export async function clearDiscount(
         entityType: 'Bill',
         entityId: id,
         restaurantId,
-        meta: { wasPaise: bill.discountPaise },
+        meta: {
+          number: formatBillNumber(bill.billPrefix, bill.financialYear, bill.billNumber),
+          wasPaise: bill.discountPaise,
+        },
       },
       tx,
     );
@@ -845,7 +862,10 @@ export async function recordPrint(
         entityType: 'Bill',
         entityId: id,
         restaurantId,
-        meta: { count: updated.printedCount },
+        meta: {
+          number: formatBillNumber(bill.billPrefix, bill.financialYear, bill.billNumber),
+          count: updated.printedCount,
+        },
       },
       tx,
     );
@@ -1033,6 +1053,7 @@ export async function quickBill(
     entityId: bill.id,
     restaurantId,
     meta: {
+      number: bill.number,
       orderType: input.orderType,
       tableId: input.tableId ?? null,
       sendToKitchen: input.sendToKitchen,

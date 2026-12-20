@@ -1,13 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Braces, RotateCcw } from 'lucide-react';
-import type {
-  ActivityDto,
-  ActivityEventDto,
-  PlatformUserDto,
-  RestaurantSummaryDto,
+import { Eye, RotateCcw } from 'lucide-react';
+import {
+  activitySubject,
+  type ActivityDto,
+  type ActivityEventDto,
+  type RestaurantSummaryDto,
 } from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { Badge } from '@/components/ui/Badge';
@@ -20,17 +20,30 @@ import { apiGetPage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatRelative, istDayBound, todayIst } from '@/lib/format';
-import { PLATFORM_ROLE_LABEL } from '@/lib/session';
+import { useDebouncedValue } from '@/lib/hooks';
+import { PLATFORM_ROLE_LABEL, RESTAURANT_ROLE_LABEL } from '@/lib/session';
 import { useSocketConnected, useSocketEvent } from '@/lib/socket';
-import { CopyField } from './CopyField';
-import { JsonView } from './JsonView';
+import { ActivityDetails } from './ActivityDetails';
 import { ACTION_GROUPS, actionLabel } from './labels';
 
 const PAGE_SIZE = 25;
 const activityKey = ['platform', 'activity', 'log'] as const;
 
-type Filters = { actorId: string; action: string; restaurantId: string; from: string; to: string };
-const noFilters: Filters = { actorId: '', action: '', restaurantId: '', from: '', to: '' };
+const ROLE_LABEL = { ...PLATFORM_ROLE_LABEL, ...RESTAURANT_ROLE_LABEL };
+const roleLabel = (a: ActivityDto) => (a.actorRole ? ROLE_LABEL[a.actorRole] : 'Restaurant staff');
+/** null = no restaurant involved; a permanently deleted one has no name left. */
+const restaurantLabel = (a: ActivityDto) =>
+  a.restaurantId ? (a.restaurantName ?? 'Deleted restaurant') : null;
+
+type Filters = {
+  who: string;
+  role: string;
+  action: string;
+  restaurantId: string;
+  from: string;
+  to: string;
+};
+const noFilters: Filters = { who: '', role: '', action: '', restaurantId: '', from: '', to: '' };
 
 /**
  * /dashboard/activity (SCANZAA.md Prompt 15). Super Admins see everyone's actions live (activity:new);
@@ -46,10 +59,12 @@ export function ActivityLog() {
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState(0);
 
+  const who = useDebouncedValue(filters.who.trim());
   const params = {
     page,
     limit: PAGE_SIZE,
-    ...(filters.actorId ? { actorId: filters.actorId } : {}),
+    ...(who ? { who } : {}),
+    ...(filters.role ? { role: filters.role } : {}),
     ...(filters.action ? { action: filters.action } : {}),
     ...(filters.restaurantId ? { restaurantId: filters.restaurantId } : {}),
     ...(filters.from ? { from: istDayBound(filters.from, 'start') } : {}),
@@ -61,23 +76,11 @@ export function ActivityLog() {
     placeholderData: keepPreviousData,
   });
 
-  // Filter choices. Platform team (actor filter) is Super Admin only — the API refuses others.
-  const actors = useQuery({
-    queryKey: ['platform', 'users', 'all-for-filter'],
-    queryFn: () => apiGetPage<PlatformUserDto>('/platform/users', { params: { limit: 100 } }),
-    enabled: isSuper,
-    staleTime: 5 * 60_000,
-  });
   const restaurants = useQuery({
     queryKey: ['restaurants', 'all-for-filter'],
     queryFn: () => apiGetPage<RestaurantSummaryDto>('/restaurants', { params: { limit: 100 } }),
     staleTime: 5 * 60_000,
   });
-  const restaurantName = useMemo(() => {
-    const map = new Map(restaurants.data?.data.map((r) => [r.id, r.name]));
-    return (id: string | null) => (id ? (map.get(id) ?? 'Another restaurant') : null);
-  }, [restaurants.data]);
-
   // Live: new rows appear at once on the unfiltered first page; otherwise offer a refresh.
   const live = useSocketConnected(isSuper);
   const filtered = Object.values(filters).some(Boolean);
@@ -116,9 +119,7 @@ export function ActivityLog() {
       cell: (a) => (
         <div className="min-w-0">
           <p className="truncate font-medium text-ink">{a.actor.name}</p>
-          <p className="truncate text-xs text-muted">
-            {a.actor.platformRole ? PLATFORM_ROLE_LABEL[a.actor.platformRole] : 'Restaurant staff'}
-          </p>
+          <p className="truncate text-xs text-muted">{roleLabel(a)}</p>
         </div>
       ),
     },
@@ -131,7 +132,7 @@ export function ActivityLog() {
             {actionLabel(a.action)}
             {fresh.has(a.id) && <Badge tone="brand">New</Badge>}
           </p>
-          <p className="truncate font-mono text-xs text-muted">{a.action}</p>
+          <p className="max-w-64 truncate text-xs text-muted">{activitySubject(a.meta)}</p>
         </div>
       ),
     },
@@ -139,16 +140,14 @@ export function ActivityLog() {
       id: 'restaurant',
       header: 'Restaurant',
       hideOnMobile: true,
-      cell: (a) => (
-        <span className="text-sm text-ink/80">{restaurantName(a.restaurantId) ?? '—'}</span>
-      ),
+      cell: (a) => <span className="text-sm text-ink/80">{restaurantLabel(a) ?? '—'}</span>,
     },
     {
       id: 'details',
       header: <span className="sr-only">Details</span>,
       align: 'right',
       cell: (a) => (
-        <Button variant="ghost" size="sm" leftIcon={<Braces />} onClick={() => setOpen(a)}>
+        <Button variant="ghost" size="sm" leftIcon={<Eye />} onClick={() => setOpen(a)}>
           Details
         </Button>
       ),
@@ -162,7 +161,7 @@ export function ActivityLog() {
           title="Activity log"
           description={
             isSuper
-              ? 'Every change made in Scanzaa, newest first.'
+              ? 'Everything the Scanzaa team and restaurant staff did, newest first.'
               : 'Your own actions, newest first. Super Admins see everyone’s.'
           }
         />
@@ -177,18 +176,27 @@ export function ActivityLog() {
         )}
       </div>
 
-      <fieldset className="mb-4 grid gap-3 rounded-2xl border border-line bg-card p-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_9.5rem_9.5rem_auto]">
+      <fieldset className="mb-4 grid gap-3 rounded-2xl border border-line bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
         <legend className="sr-only">Filters</legend>
         {isSuper && (
-          <Select
-            label="Who"
-            value={filters.actorId}
-            onChange={(e) => setFilter('actorId', e.target.value)}
-            options={[
-              { value: '', label: 'Anyone' },
-              ...(actors.data?.data ?? []).map((u) => ({ value: u.id, label: u.name })),
-            ]}
-          />
+          <>
+            <Input
+              label="Who"
+              type="search"
+              placeholder="Name or email"
+              value={filters.who}
+              onChange={(e) => setFilter('who', e.target.value)}
+            />
+            <Select
+              label="Role"
+              value={filters.role}
+              onChange={(e) => setFilter('role', e.target.value)}
+              options={[
+                { value: '', label: 'Any role' },
+                ...Object.entries(ROLE_LABEL).map(([value, label]) => ({ value, label })),
+              ]}
+            />
+          </>
         )}
         <Select
           label="What"
@@ -284,7 +292,10 @@ export function ActivityLog() {
             <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
               <dt className="text-muted">Who</dt>
               <dd className="text-ink">
-                {open.actor.name} <span className="text-muted">· {open.actor.email}</span>
+                {open.actor.name}{' '}
+                <span className="text-muted">
+                  · {roleLabel(open)} · {open.actor.email}
+                </span>
               </dd>
               <dt className="text-muted">Action</dt>
               <dd className="font-mono text-xs text-ink">{open.action}</dd>
@@ -298,7 +309,7 @@ export function ActivityLog() {
               {open.restaurantId && (
                 <>
                   <dt className="text-muted">Restaurant</dt>
-                  <dd className="text-ink">{restaurantName(open.restaurantId)}</dd>
+                  <dd className="text-ink">{restaurantLabel(open)}</dd>
                 </>
               )}
               {open.ip && (
@@ -308,11 +319,7 @@ export function ActivityLog() {
                 </>
               )}
             </dl>
-            <div>
-              <h3 className="mb-2 text-sm font-medium text-ink">Details (meta)</h3>
-              <JsonView value={open.meta} />
-            </div>
-            {open.meta != null && <CopyField label="Meta JSON" value={JSON.stringify(open.meta)} />}
+            <ActivityDetails meta={open.meta} />
           </div>
         )}
       </Drawer>

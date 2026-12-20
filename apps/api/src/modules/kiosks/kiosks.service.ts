@@ -171,7 +171,7 @@ export async function renameKiosk(
     entityType: 'KioskDevice',
     entityId: id,
     restaurantId,
-    meta: { from: before.name, to: d.name },
+    meta: { name: before.name, diff: [{ field: 'name', from: before.name, to: d.name }] },
   });
   return toDto(d);
 }

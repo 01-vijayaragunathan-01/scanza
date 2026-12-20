@@ -4,7 +4,7 @@
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
 **Current prompt:** 28 (deployment, postponed by the user)
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-20
 
 ---
 
@@ -966,10 +966,30 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
 - **How to test:** Billing → To bill (have a few kiosk orders) → type an order number in **Find by order number** →
   press Enter → Print bill.
 
+### Complete activity records for the Super Admin — 2026-12-20 (user request, not a numbered prompt)
+- **Why:** the Super Admin must be able to look up everything the other roles do, even small website or setting changes.
+- **Recorded better:** website / theme edits (before: only "theme changed") and billing settings now keep old → new for
+  every field; reorders, reassignments, moved dishes and leads use names; order and bill actions name the order / bill.
+  New: sign-out. Sign-ins and sign-outs show under the person's restaurant. `ActivityLog.actorRole` (migration
+  `20261220100000_activity_actor_role`, additive) keeps the role at the time.
+- **Activity log page:** search by name or email (restaurant staff included, before only the Scanzaa team), filter by role,
+  new groups Bills / Billing settings / Kiosks, "What changed" in plain words (raw record still available), real
+  restaurant names. "Orders" no longer mixes in "Order items".
+- **Safeguard:** `test/routes.test.ts` fails if a new changing route is not recorded.
+- **Also fixed:** tables with a hidden heading scrolled the whole page sideways on phones (`DataTable`).
+- **Checks:** API tests 241/241 (12 new); typecheck, lint, prettier, `next build`; scripted Edge run (deleted data).
+- **Limits:** records made before today keep the details they were saved with; viewing is not recorded.
+- **How to test:** as an Owner change the website's hero title or a colour; as Super Admin open **Activity log**, type the
+  owner's name, press **Details**.
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 
 ### Needed from you (accounts / keys) — not blocking until the prompt shown
+- [ ] **Sales Executive role**: the user asked (2026-12-20) to add a "Sale Executive" role and will explain it later. A
+  Sales Executive role already exists (own leads only). Decide: extend that one, or add a second role? Nothing changed.
+- [ ] **Automations**: which ones does the client want, and with which tool (n8n, Make, Zapier…)? The frontend and backend
+  are already separate apps, so no restructuring is needed; signed webhooks + API keys would connect a tool.
 - [ ] **Kiosk & billing details from the client** *(before Prompts 25–27)*: kiosk hardware per outlet; whether to print
   order-number slips; collect at counter or served at table; printer brand/model, 80 or 58 mm, USB/LAN/Bluetooth;
   counter device (PC / tablet); packaging charge on takeaway; day-end report contents.

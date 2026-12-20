@@ -322,6 +322,7 @@ model ActivityLog {
   entityId     String?
   meta         Json?
   ip           String?
+  actorRole    String? // + added (2026-12-20): the actor's role when they did it
   createdAt    DateTime @default(now())
 
   @@index([actorId, createdAt])

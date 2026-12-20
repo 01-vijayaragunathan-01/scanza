@@ -1,7 +1,7 @@
 import type { DishDto, MenuCategoryDto, PublicMenuDto } from '@scanzaa/shared';
 import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
-import { logActivity } from '../../lib/activity';
+import { diffOf, logActivity } from '../../lib/activity';
 import { prisma } from '../../lib/prisma';
 import { isRestaurantUploadUrl } from '../../lib/uploads';
 import { emitDishAvailability } from '../../sockets/events';
@@ -157,7 +157,7 @@ export async function updateCategory(
         entityType: 'MenuCategory',
         entityId: id,
         restaurantId,
-        meta: { changes: input, before: { name: before.name, isActive: before.isActive } },
+        meta: { name: before.name, diff: diffOf(before, input) },
       },
       tx,
     );
@@ -196,10 +196,19 @@ export async function deleteCategory(req: Request, restaurantId: string, id: str
   return { id, deleted: true };
 }
 
+/** "Dosa, Idli" → "Idli, Dosa": a new order, recorded by name. */
+function orderDiff(current: { id: string; name: string }[], ids: string[]) {
+  const names = new Map(current.map((c) => [c.id, c.name]));
+  return [
+    { field: 'order', from: current.map((c) => c.name), to: ids.map((id) => names.get(id) ?? id) },
+  ];
+}
+
 export async function reorderCategories(req: Request, restaurantId: string, ids: string[]) {
   const current = await prisma.menuCategory.findMany({
     where: { restaurantId, deletedAt: null },
-    select: { id: true },
+    orderBy: { sortOrder: 'asc' },
+    select: { id: true, name: true },
   });
   assertSameSet(
     ids,
@@ -219,7 +228,7 @@ export async function reorderCategories(req: Request, restaurantId: string, ids:
         entityType: 'Restaurant',
         entityId: restaurantId,
         restaurantId,
-        meta: { ids },
+        meta: { diff: orderDiff(current, ids) },
       },
       tx,
     );
@@ -314,7 +323,15 @@ export async function updateDish(
 ) {
   const before = await findDish(restaurantId, id);
   const moving = input.categoryId !== undefined && input.categoryId !== before.categoryId;
-  if (moving) await findCategory(restaurantId, input.categoryId!);
+  const category = moving
+    ? await Promise.all([
+        prisma.menuCategory.findUnique({
+          where: { id: before.categoryId },
+          select: { name: true },
+        }),
+        findCategory(restaurantId, input.categoryId!),
+      ])
+    : null;
   assertImage(restaurantId, input.imageUrl);
   const sortOrder = moving ? await nextDishSortOrder(restaurantId, input.categoryId!) : undefined;
 
@@ -334,7 +351,14 @@ export async function updateDish(
         entityType: 'Dish',
         entityId: id,
         restaurantId,
-        meta: { changes: input, before: changedBefore },
+        meta: {
+          name: before.name,
+          diff: diffOf(
+            { ...before, category: category?.[0]?.name },
+            { ...input, categoryId: undefined, category: category?.[1].name },
+          ),
+          before: changedBefore,
+        },
       },
       tx,
     );
@@ -384,7 +408,10 @@ export async function setDishAvailability(
         entityType: 'Dish',
         entityId: id,
         restaurantId,
-        meta: { name: d.name, isAvailable },
+        meta: {
+          name: d.name,
+          diff: [{ field: 'isAvailable', from: before.isAvailable, to: isAvailable }],
+        },
       },
       tx,
     );
@@ -400,10 +427,11 @@ export async function reorderDishes(
   categoryId: string,
   ids: string[],
 ) {
-  await findCategory(restaurantId, categoryId);
+  const category = await findCategory(restaurantId, categoryId);
   const current = await prisma.dish.findMany({
     where: { restaurantId, categoryId, deletedAt: null },
-    select: { id: true },
+    orderBy: { sortOrder: 'asc' },
+    select: { id: true, name: true },
   });
   assertSameSet(
     ids,
@@ -422,7 +450,7 @@ export async function reorderDishes(
         entityType: 'MenuCategory',
         entityId: categoryId,
         restaurantId,
-        meta: { ids },
+        meta: { name: category.name, diff: orderDiff(current, ids) },
       },
       tx,
     );

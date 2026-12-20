@@ -7,7 +7,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { nanoid } from 'nanoid';
-import { logActivity } from '../../lib/activity';
+import { diffOf, logActivity } from '../../lib/activity';
 import { prisma } from '../../lib/prisma';
 import { qrPng, qrSheetPdf, qrSvg } from '../../lib/qr';
 import { tenantSiteUrl } from '../../lib/tenantUrl';
@@ -204,10 +204,7 @@ export async function updateTable(
         entityType: 'Table',
         entityId: id,
         restaurantId,
-        meta: {
-          changes: input,
-          before: { label: before.label, seats: before.seats, isActive: before.isActive },
-        },
+        meta: { label: before.label, diff: diffOf(before, input) },
       },
       tx,
     );

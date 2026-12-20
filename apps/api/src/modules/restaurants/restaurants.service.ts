@@ -14,7 +14,7 @@ import type { Prisma, RestaurantStatus } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import type { Request } from 'express';
 import { BCRYPT_COST } from '../../config/auth';
-import { logActivity } from '../../lib/activity';
+import { diffOf, logActivity } from '../../lib/activity';
 import { generateTempPassword } from '../../lib/password';
 import { prisma } from '../../lib/prisma';
 import { tenantSiteUrl } from '../../lib/tenantUrl';
@@ -285,6 +285,7 @@ export async function createRestaurant(
           entityType: 'Lead',
           entityId: input.leadId,
           restaurantId: created.id,
+          meta: { name: input.name },
         },
         tx,
       );
@@ -298,6 +299,7 @@ export async function createRestaurant(
         entityId: created.id,
         restaurantId: created.id,
         meta: {
+          name: input.name,
           slug: input.slug,
           status: input.status,
           ownerId: ownerUser.id,
@@ -350,15 +352,7 @@ export async function updateRestaurant(req: Request, id: string, input: UpdateRe
         entityType: 'Restaurant',
         entityId: id,
         restaurantId: id,
-        meta: {
-          changes: input,
-          before: Object.fromEntries(
-            Object.keys(input).map((k) => [
-              k,
-              before[k as keyof typeof before] as Prisma.InputJsonValue,
-            ]),
-          ),
-        },
+        meta: { name: before.name, diff: diffOf(before, input) },
       },
       tx,
     );
@@ -381,7 +375,16 @@ export async function updateTheme(
     await tx.restaurant.update({ where: { id }, data: { theme } });
     await logActivity(
       req,
-      { action: 'restaurant.theme', entityType: 'Restaurant', entityId: id, restaurantId: id },
+      {
+        action: 'restaurant.theme',
+        entityType: 'Restaurant',
+        entityId: id,
+        restaurantId: id,
+        meta: {
+          name: before.name,
+          diff: diffOf((before.theme as object | null) ?? {}, theme, { whole: true }),
+        },
+      },
       tx,
     );
     return findRestaurant(id, tx);
@@ -401,7 +404,10 @@ export async function updateStatus(req: Request, id: string, input: UpdateRestau
         entityType: 'Restaurant',
         entityId: id,
         restaurantId: id,
-        meta: { from: before.status, to: input.status },
+        meta: {
+          name: before.name,
+          diff: [{ field: 'status', from: before.status, to: input.status }],
+        },
       },
       tx,
     );

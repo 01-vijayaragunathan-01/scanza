@@ -8,6 +8,7 @@ import type {
   PlatformRole,
   RestaurantRole,
   RestaurantStatus,
+  Role,
 } from './enums';
 import type { ComplianceSummary } from './billing';
 import type { ContrastWarning, TenantTheme } from './theme';
@@ -58,6 +59,10 @@ export type ActivityDto = {
   entityType: string;
   entityId: string | null;
   restaurantId: string | null;
+  /** null when the restaurant was permanently deleted (or the action has no restaurant). */
+  restaurantName: string | null;
+  /** Role at the time; for older records, the person's role now. */
+  actorRole: Role | null;
   meta: unknown;
   ip: string | null;
   createdAt: string;

@@ -25,7 +25,7 @@ export async function refresh(req: Request, res: Response) {
 }
 
 export async function logout(req: Request, res: Response) {
-  await authService.logout(readRefreshCookie(req));
+  await authService.logout(req, readRefreshCookie(req));
   clearAuthCookies(res);
   ok(res, null);
 }

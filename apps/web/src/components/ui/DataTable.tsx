@@ -117,7 +117,8 @@ export function DataTable<T>({
 
   return (
     <div className={cn('overflow-hidden rounded-xl border border-line bg-card', className)}>
-      <div className="overflow-x-auto">
+      {/* relative: keeps visually hidden headings (absolute) inside the scroll area on phones */}
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-max border-collapse text-sm">
           {caption && <caption className="sr-only">{caption}</caption>}
           <thead className="bg-surface text-xs uppercase tracking-wide text-muted">

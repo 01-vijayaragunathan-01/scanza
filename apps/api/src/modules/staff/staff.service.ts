@@ -12,7 +12,7 @@ import { Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import type { Request } from 'express';
 import { BCRYPT_COST } from '../../config/auth';
-import { logActivity } from '../../lib/activity';
+import { diffOf, logActivity } from '../../lib/activity';
 import { generateTempPassword } from '../../lib/password';
 import { prisma } from '../../lib/prisma';
 import type { AuthContext } from '../../types/express';
@@ -192,7 +192,7 @@ export async function createStaff(
         entityType: 'RestaurantMember',
         entityId: created.id,
         restaurantId,
-        meta: { userId, role: input.role, isNewUser: !existing },
+        meta: { name: input.name, email: input.email, role: input.role, isNewUser: !existing },
       },
       tx,
     );
@@ -270,13 +270,17 @@ export async function updateStaff(
         entityId: memberId,
         restaurantId,
         meta: {
-          changes: input,
-          before: {
-            role: target.role,
-            isActive: target.isActive,
-            name: target.user.name,
-            phone: target.user.phone,
-          },
+          name: target.user.name,
+          email: target.user.email,
+          diff: diffOf(
+            {
+              role: target.role,
+              isActive: target.isActive,
+              name: target.user.name,
+              phone: target.user.phone,
+            },
+            input,
+          ),
         },
       },
       tx,
@@ -305,7 +309,7 @@ export async function deactivateStaff(req: Request, restaurantId: string, member
         entityType: 'RestaurantMember',
         entityId: memberId,
         restaurantId,
-        meta: { userId: target.userId, role: target.role },
+        meta: { name: target.user.name, email: target.user.email, role: target.role },
       },
       tx,
     );
