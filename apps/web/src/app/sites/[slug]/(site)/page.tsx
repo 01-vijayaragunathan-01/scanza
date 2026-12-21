@@ -14,10 +14,20 @@ export default async function TenantHomePage({ params }: Props) {
   return (
     <SiteHome
       theme={theme}
-      info={r.data}
+      info={{
+        ...r.data,
+        offers: m.ok ? m.data.offers : [],
+        categoryCount: m.ok ? m.data.categories.length : 0,
+      }}
       dishes={dishes}
       menuHref="/menu"
-      primaryAction={<HomeCta slug={slug} qrOrdering={qrOrdering} />}
+      primaryAction={
+        <HomeCta
+          slug={slug}
+          qrOrdering={qrOrdering}
+          onlyAtTable={(theme.layout.homeStyle ?? 'hub') === 'hub'}
+        />
+      }
     />
   );
 }

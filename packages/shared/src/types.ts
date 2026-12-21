@@ -164,6 +164,8 @@ export type PublicRestaurantDto = OrderingChannels & {
   pricesIncludeTax: boolean;
   taxPercent: number;
   theme: TenantTheme;
+  /** Average of the guests' feedback (Prompt 34 hub); null until someone has rated. Real data only. */
+  rating: { average: number; count: number } | null;
 };
 
 /** A restaurant membership + its user. `id` is the membership id (memberId in URLs). */

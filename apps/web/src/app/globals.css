@@ -419,6 +419,22 @@ dialog::backdrop {
   background: var(--t-primary);
   color: var(--t-on-primary);
 }
+/* Tenant cards (Prompt 34): outline (default), flat or with a soft shadow, chosen in the website editor. */
+.t-card {
+  border: 1px solid var(--t-line);
+  background: var(--t-surface);
+  border-radius: var(--t-card-radius);
+}
+[data-card-style='flat'] .t-card {
+  border-color: transparent;
+}
+[data-card-style='shadow'] .t-card {
+  border-color: transparent;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 4px 14px rgb(0 0 0 / 0.06);
+}
+
 [data-btn-shine='false'] .t-btn::after {
   display: none;
 }

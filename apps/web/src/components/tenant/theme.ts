@@ -33,6 +33,7 @@ export function tenantRootProps(theme: TenantTheme): {
   style: CSSProperties;
   'data-btn-style': TenantTheme['button']['style'];
   'data-btn-shine': 'true' | 'false';
+  'data-card-style': 'outline' | 'flat' | 'shadow';
 } {
   const c = theme.colors;
   const primarySoft = mixHex(c.primary, c.surface, 0.16);
@@ -69,6 +70,7 @@ export function tenantRootProps(theme: TenantTheme): {
     style: vars as CSSProperties,
     'data-btn-style': theme.button.style,
     'data-btn-shine': theme.button.shine ? 'true' : 'false',
+    'data-card-style': theme.layout.cardStyle ?? 'outline',
   };
 }
 

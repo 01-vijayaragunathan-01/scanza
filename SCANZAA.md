@@ -1290,6 +1290,22 @@ feedback), category grid with item counts, dish list (search, veg / non-veg), di
 colours). The website editor gets more fonts and text sizes, more colours, more images, more section types and card
 styles; all of them render correctly on phones first. Every edit is recorded old → new (already in place).
 ```
+Built 2026-12-22. No database change (the theme is JSON); new theme fields are optional, so saved sites keep working.
+- **Hub home** (`layout.homeStyle`, default `hub`; `classic` keeps the big hero): cover photo, logo, name, cuisine
+  and price range, **Open now / Closed now** from the opening hours (IST), the **guest rating** from the restaurant's
+  own feedback (`PublicRestaurantDto.rating`, average and count; nothing invented, hidden until someone rates),
+  address (opens Maps), tagline, highlights, then big "View menu (N categories)", "Leave feedback" and "Call us"
+  cards; the table's "Order now · T4" button shows only at a table. The other sections follow below.
+- **Menu:** a grid of categories (photo from a dish, item count) → a category's dishes (`?c=`, so the phone's back
+  button returns), search (all dishes from the grid, the category's inside it), All items / Veg only / Non-veg. A menu
+  with one category opens it directly. Dish names open the dish sheet for everyone.
+- **More choices:** heading fonts + Plus Jakarta Sans, Outfit, Fraunces, Raleway, DM Sans; body fonts + Plus Jakarta
+  Sans, DM Sans, Nunito, Manrope (variable Google fonts only, options written literally for next/font); text size
+  (`font.scale` sm / md / lg = 93.75 / 100 / 106.25 % of the root size on the public site); cards (`layout.cardStyle`
+  outline / flat / shadow, the `.t-card` class); four calm presets (Saffron Cream, Teal Calm, Navy Classic, Olive
+  Bistro: one or two colours, shadow cards, hub); two new sections: **Offers** (the running offers, cards or a band)
+  and **Feedback** (an invitation with the rating, card or band). Sites saved earlier get the new sections switched off
+  (`siteOf`), so nothing changes until the owner turns them on.
 
 ### Phase F — Deployment
 

@@ -55,8 +55,9 @@ afterAll(async () => {
 });
 
 describe('theme presets & contrast', () => {
-  it('has 6 valid presets with no contrast warnings', () => {
-    expect(Object.keys(THEME_PRESETS)).toHaveLength(6);
+  it('has 10 valid presets with no contrast warnings', () => {
+    // 6 originals + 4 calm ones (Prompt 34)
+    expect(Object.keys(THEME_PRESETS)).toHaveLength(10);
     for (const p of Object.values(THEME_PRESETS)) {
       expect(tenantThemeSchema.safeParse(p.theme).success).toBe(true);
       expect(checkThemeContrast(p.theme)).toEqual([]);
@@ -374,6 +375,7 @@ describe('managing a restaurant', () => {
         'phone',
         'pricesIncludeTax',
         'qrOrdering',
+        'rating', // Prompt 34: the guests' own average, or null
         'waiterOrdering',
         'slug',
         'taxPercent',

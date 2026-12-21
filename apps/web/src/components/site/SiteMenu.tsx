@@ -1,7 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeft, ChevronRight, Search, X } from 'lucide-react';
 import {
   lineName,
   type PublicMenuDishDto,
@@ -19,13 +21,13 @@ import { useCart, useCartStore, useTable } from './store';
 import { recordDishView } from './views';
 import { ScanNotice } from './ScanNotice';
 
-/** Header (56–64 px) + category bar (61 px): where a section heading lands (matches scroll-mt-32). */
-const STICKY_OFFSET = 128;
+type Diet = 'all' | 'veg' | 'nonveg';
 
 /**
- * The live menu. Rendered on the server with the menu as props (so it shows before any JS runs), then:
- * sticky category tabs with scroll-spy, veg filter, search, sold-out changes over the socket, and — at a table —
- * the dish sheet + cart (or "Call waiter" in waiter-only restaurants).
+ * The live menu (SCANZAA.md Prompt 34: mobile first). First the categories as a grid of tiles with item counts;
+ * a tile opens that category's dishes (`?c=` in the address, so the phone's back button returns to the grid) with
+ * search and All / Veg only / Non-veg. Searching from the grid looks through the whole menu. Sold-out changes arrive
+ * over the socket; at a table the dish sheet and cart take orders (or "Call waiter" in waiter-only restaurants).
  */
 export function SiteMenu({
   restaurant,
@@ -53,26 +55,41 @@ export function SiteMenu({
     });
   });
 
+  // ---- where we are: the grid, or one category ----
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const catId = params.get('c');
+  const openCategory = (id: string | null) => {
+    setQuery('');
+    router.push(id ? `${pathname}?c=${encodeURIComponent(id)}` : pathname, { scroll: false });
+    window.scrollTo({ top: 0 });
+  };
+  // A menu with one category has nothing to choose between: show its dishes straight away.
+  const only = menu.categories.length === 1 ? menu.categories[0]! : null;
+  const current = menu.categories.find((c) => c.id === catId) ?? only;
+
   // ---- filters ----
   const [query, setQuery] = useState('');
-  const [vegOnly, setVegOnly] = useState(false);
+  const [diet, setDiet] = useState<Diet>('all');
   const categories = useMemo(() => {
     const q = query.trim().toLowerCase();
     return menu.categories
+      .filter((c) => !current || c.id === current.id)
       .map((c) => ({
         ...c,
         dishes: c.dishes
           .map((d) => ({ ...d, isAvailable: availability.get(d.id) ?? d.isAvailable }))
           .filter(
             (d) =>
-              (!vegOnly || d.isVeg) &&
+              (diet === 'all' || (diet === 'veg' ? d.isVeg : !d.isVeg)) &&
               (!q ||
                 d.name.toLowerCase().includes(q) ||
                 (d.description ?? '').toLowerCase().includes(q)),
           ),
       }))
       .filter((c) => c.dishes.length > 0);
-  }, [menu, availability, query, vegOnly]);
+  }, [menu, availability, query, diet, current]);
 
   // ---- cart ----
   const { lines, count, subtotalPaise } = useCart(table?.qrToken);
@@ -100,47 +117,6 @@ export function SiteMenu({
   const [cartOpen, setCartOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
 
-  // ---- scroll-spy ----
-  const [activeId, setActiveId] = useState<string | undefined>(categories[0]?.id);
-  const navRef = useRef<HTMLDivElement>(null);
-  const ids = useMemo(() => categories.map((c) => c.id), [categories]);
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      let current = ids[0];
-      for (const id of ids) {
-        const el = document.getElementById(`cat-${id}`);
-        if (el && el.getBoundingClientRect().top <= STICKY_OFFSET + 8) current = id;
-      }
-      // At the very bottom the last (short) section may never reach the top: treat it as active.
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
-        current = ids[ids.length - 1];
-      }
-      setActiveId(current);
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [ids]);
-  // Keep the active tab visible in the sideways-scrolling bar (without moving the page).
-  useEffect(() => {
-    const nav = navRef.current;
-    const tab = nav?.querySelector<HTMLElement>(`[data-cat="${activeId}"]`);
-    if (!nav || !tab) return;
-    const left = tab.offsetLeft - nav.clientWidth / 2 + tab.clientWidth / 2;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    nav.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' });
-  }, [activeId]);
-
   const onAdd = useCallback(
     (dish: PublicMenuDishDto) => {
       setOpenDish(dish);
@@ -149,93 +125,143 @@ export function SiteMenu({
     [slug],
   );
 
-  const filtered = query.trim() !== '' || vegOnly;
+  const filtered = query.trim() !== '' || diet !== 'all';
+  const showGrid = !current && query.trim() === '';
+  const dishTotal = categories.reduce((n, c) => n + c.dishes.length, 0);
 
   return (
     <div className="pb-4">
-      {/* Category tabs (sticky under the header) */}
-      <nav
-        aria-label="Menu categories"
-        className="sticky top-14 z-[5] border-b border-(--t-line) bg-(--t-bg)/95 backdrop-blur @3xl:top-16"
-      >
-        <div
-          ref={navRef}
-          className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] @3xl:px-8"
-        >
-          {categories.map((c) => (
-            <a
-              key={c.id}
-              href={`#cat-${c.id}`}
-              data-cat={c.id}
-              onClick={() => setActiveId(c.id)}
-              aria-current={c.id === activeId ? 'true' : undefined}
-              className={cn(
-                'inline-flex h-9 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-colors',
-                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--t-primary)',
-                c.id === activeId
-                  ? 'bg-(--t-primary) text-(--t-on-primary)'
-                  : 'bg-(--t-surface) text-(--t-text) hover:bg-(--t-primary-soft)',
-              )}
-            >
-              {c.name}
-            </a>
-          ))}
-          {categories.length === 0 && (
-            <span className="h-9 py-2 text-sm text-(--t-muted)">No matching dishes</span>
-          )}
-        </div>
-      </nav>
-
-      <div className="mx-auto max-w-6xl px-4 @3xl:px-8">
+      <div className="mx-auto max-w-3xl px-4 @3xl:px-8">
         {!atTable && table !== undefined && <ScanNotice channels={restaurant} className="mt-4" />}
 
-        {/* Search + veg filter */}
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <div className="relative min-w-0 flex-1 basis-56">
-            <label htmlFor="menu-search" className="sr-only">
-              Search the menu
-            </label>
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-(--t-muted)"
-              aria-hidden
-            />
-            <input
-              id="menu-search"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search dishes"
-              autoComplete="off"
-              className="h-11 w-full rounded-full border border-(--t-line) bg-(--t-surface) pr-4 pl-9 text-base placeholder:text-(--t-muted) focus:outline-2 focus:outline-(--t-primary) [&::-webkit-search-cancel-button]:hidden"
-            />
+        {current ? (
+          <div className="mt-4">
+            {!only && (
+              <button
+                type="button"
+                onClick={() => openCategory(null)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-(--t-line) px-4 text-sm font-medium"
+              >
+                <ArrowLeft className="size-4" aria-hidden /> All categories
+              </button>
+            )}
+            <h1 className="mt-4 flex items-center gap-2 font-(family-name:--t-font-heading) text-3xl font-bold">
+              {current.name}
+              <span className="rounded-full bg-(--t-primary-soft) px-2.5 py-0.5 text-sm font-semibold text-(--t-primary-soft-text)">
+                {current.dishes.length} {current.dishes.length === 1 ? 'dish' : 'dishes'}
+              </span>
+            </h1>
           </div>
-          {theme.layout.showVegFilter && (
-            <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-(--t-line) bg-(--t-surface) px-4 text-sm font-medium has-[:checked]:border-green-700 has-[:checked]:bg-green-50 has-[:checked]:text-green-900 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-(--t-primary)">
-              <input
-                type="checkbox"
-                className="sr-only"
-                checked={vegOnly}
-                onChange={(e) => setVegOnly(e.target.checked)}
-              />
-              <VegMark isVeg />
-              Veg only
-            </label>
-          )}
+        ) : (
+          <div className="mt-4">
+            <h1 className="font-(family-name:--t-font-heading) text-3xl font-bold">Our menu</h1>
+            <p className="mt-1 text-sm text-(--t-muted)">Pick a category, or search every dish.</p>
+          </div>
+        )}
+
+        <div className="relative mt-4">
+          <label htmlFor="menu-search" className="sr-only">
+            {current ? `Search dishes in ${current.name}` : 'Search the menu'}
+          </label>
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-(--t-muted)"
+            aria-hidden
+          />
+          <input
+            id="menu-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={current ? `Search in ${current.name}…` : 'Search dishes…'}
+            autoComplete="off"
+            className="h-12 w-full rounded-(--t-card-radius) border border-(--t-line) bg-(--t-surface) pr-4 pl-10 text-base placeholder:text-(--t-muted) focus:outline-2 focus:outline-(--t-primary) [&::-webkit-search-cancel-button]:hidden"
+          />
         </div>
 
+        {theme.layout.showVegFilter && !showGrid && (
+          <div role="radiogroup" aria-label="Diet" className="mt-3 flex gap-2 overflow-x-auto">
+            {(
+              [
+                ['all', 'All items'],
+                ['veg', 'Veg only'],
+                ['nonveg', 'Non-veg'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                role="radio"
+                aria-checked={diet === v}
+                onClick={() => setDiet(v)}
+                className={cn(
+                  'inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors',
+                  diet === v
+                    ? 'border-(--t-text) bg-(--t-text) text-(--t-bg)'
+                    : 'border-(--t-line) bg-(--t-surface)',
+                )}
+              >
+                {v !== 'all' && <VegMark isVeg={v === 'veg'} />}
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
         <p className="sr-only" aria-live="polite">
-          {filtered ? `${categories.reduce((n, c) => n + c.dishes.length, 0)} dishes shown` : ''}
+          {filtered ? `${dishTotal} dishes shown` : ''}
           {announcement}
         </p>
 
-        {categories.length === 0 ? (
+        {showGrid ? (
+          <ul className="mt-5 grid grid-cols-2 gap-3 @2xl:grid-cols-3">
+            {menu.categories.map((c) => {
+              const photo = c.dishes.find((d) => d.imageUrl)?.imageUrl;
+              return (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    onClick={() => openCategory(c.id)}
+                    className="t-card flex h-full w-full items-center gap-3 p-3 text-left focus-visible:outline-2 focus-visible:outline-(--t-primary)"
+                  >
+                    <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-(--t-primary-soft)">
+                      {photo ? (
+                        <Image
+                          src={photo}
+                          alt=""
+                          fill
+                          unoptimized
+                          sizes="56px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden
+                          className="font-(family-name:--t-font-heading) text-2xl font-bold text-(--t-primary-soft-text)"
+                        >
+                          {c.name.trim().charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold leading-tight">{c.name}</span>
+                      <span className="mt-1 inline-block rounded-full bg-(--t-primary-soft) px-2 py-0.5 text-xs font-medium text-(--t-primary-soft-text)">
+                        {c.dishes.length} {c.dishes.length === 1 ? 'item' : 'items'}
+                      </span>
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-(--t-muted)" aria-hidden />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : categories.length === 0 ? (
           <div className="py-16 text-center">
-            <p className="font-medium">No dishes match your search.</p>
+            <p className="font-medium">No dishes match.</p>
             <TenantButton
               className="mt-4"
               onClick={() => {
                 setQuery('');
-                setVegOnly(false);
+                setDiet('all');
               }}
             >
               <X className="size-4" aria-hidden /> Clear filters
@@ -247,6 +273,8 @@ export function SiteMenu({
               <MenuSection
                 key={c.id}
                 {...c}
+                // Inside one category its name is already the page title (kept for screen readers).
+                hideHeading={!!current}
                 menuStyle={theme.layout.menuStyle}
                 currency={currency}
                 canOrder={canOrder}

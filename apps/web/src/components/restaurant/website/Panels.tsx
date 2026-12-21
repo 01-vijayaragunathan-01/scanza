@@ -180,6 +180,39 @@ export function DesignPanel({ theme, set }: { theme: SiteTheme; set: ThemeSetter
             }
           />
           <Select
+            label="Text size"
+            value={theme.font.scale ?? 'md'}
+            options={[
+              { value: 'sm', label: 'Smaller' },
+              { value: 'md', label: 'Normal' },
+              { value: 'lg', label: 'Larger (easier to read)' },
+            ]}
+            onChange={(e) =>
+              set((t) => ({
+                ...t,
+                font: { ...t.font, scale: e.target.value as 'sm' | 'md' | 'lg' },
+              }))
+            }
+          />
+          <Select
+            label="Cards"
+            value={theme.layout.cardStyle ?? 'outline'}
+            options={[
+              { value: 'outline', label: 'Thin outline' },
+              { value: 'shadow', label: 'Soft shadow' },
+              { value: 'flat', label: 'Flat (no border)' },
+            ]}
+            onChange={(e) =>
+              set((t) => ({
+                ...t,
+                layout: {
+                  ...t.layout,
+                  cardStyle: e.target.value as 'outline' | 'flat' | 'shadow',
+                },
+              }))
+            }
+          />
+          <Select
             label="Button corners"
             value={theme.button.radius}
             options={[
@@ -230,6 +263,21 @@ export function DesignPanel({ theme, set }: { theme: SiteTheme; set: ThemeSetter
             { value: 'airy', label: 'Airy' },
             { value: 'bold', label: 'Bold' },
             { value: 'warm', label: 'Traditional' },
+          ]}
+        />
+      </Group>
+
+      <Group
+        title="Home page"
+        description="The hub is made for phones: logo, open now, rating, then big Menu and Feedback buttons."
+      >
+        <OptionPicker
+          legend="Home page style"
+          value={theme.layout.homeStyle ?? 'hub'}
+          onChange={(homeStyle) => set((t) => ({ ...t, layout: { ...t.layout, homeStyle } }))}
+          options={[
+            { value: 'hub', label: 'Mobile hub' },
+            { value: 'classic', label: 'Classic (big hero)' },
           ]}
         />
       </Group>

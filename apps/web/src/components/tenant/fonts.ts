@@ -1,13 +1,20 @@
 import {
   Cormorant_Garamond,
+  DM_Sans,
+  Fraunces,
   Inter,
   Lato,
   Lora,
+  Manrope,
   Montserrat,
+  Nunito,
   Open_Sans,
   Oswald,
+  Outfit,
   Playfair_Display,
+  Plus_Jakarta_Sans,
   Poppins,
+  Raleway,
 } from 'next/font/google';
 import type { BODY_FONTS, HEADING_FONTS } from '@scanzaa/shared';
 
@@ -71,6 +78,51 @@ const oswald = Oswald({
   preload: false,
 });
 
+// Prompt 34: more fonts. All variable (no `weight` list), so dev never gets the fixed-weight "kit" URLs.
+// (next/font needs the options written out in each call: no shared object or spread.)
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  variable: '--tf-jakarta',
+  display: 'swap',
+  preload: false,
+});
+const outfit = Outfit({
+  subsets: ['latin'],
+  variable: '--tf-outfit',
+  display: 'swap',
+  preload: false,
+});
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  variable: '--tf-fraunces',
+  display: 'swap',
+  preload: false,
+});
+const raleway = Raleway({
+  subsets: ['latin'],
+  variable: '--tf-raleway',
+  display: 'swap',
+  preload: false,
+});
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  variable: '--tf-dm-sans',
+  display: 'swap',
+  preload: false,
+});
+const nunito = Nunito({
+  subsets: ['latin'],
+  variable: '--tf-nunito',
+  display: 'swap',
+  preload: false,
+});
+const manrope = Manrope({
+  subsets: ['latin'],
+  variable: '--tf-manrope',
+  display: 'swap',
+  preload: false,
+});
+
 /** Put on the tenant root so the font variables below exist. */
 export const tenantFontClasses = [
   poppins,
@@ -82,6 +134,13 @@ export const tenantFontClasses = [
   lato,
   cormorant,
   oswald,
+  jakarta,
+  outfit,
+  fraunces,
+  raleway,
+  dmSans,
+  nunito,
+  manrope,
 ]
   .map((f) => f.variable)
   .join(' ');
@@ -98,4 +157,11 @@ export const FONT_STACK: Record<FontName, string> = {
   Lato: "'Scanzaa Rupee', var(--tf-lato), ui-sans-serif, system-ui, sans-serif",
   'Cormorant Garamond': "'Scanzaa Rupee', var(--tf-cormorant), ui-serif, Georgia, serif",
   Oswald: "'Scanzaa Rupee', var(--tf-oswald), Impact, ui-sans-serif, sans-serif",
+  'Plus Jakarta Sans': "'Scanzaa Rupee', var(--tf-jakarta), ui-sans-serif, system-ui, sans-serif",
+  Outfit: "'Scanzaa Rupee', var(--tf-outfit), ui-sans-serif, system-ui, sans-serif",
+  Fraunces: "'Scanzaa Rupee', var(--tf-fraunces), ui-serif, Georgia, serif",
+  Raleway: "'Scanzaa Rupee', var(--tf-raleway), ui-sans-serif, system-ui, sans-serif",
+  'DM Sans': "'Scanzaa Rupee', var(--tf-dm-sans), ui-sans-serif, system-ui, sans-serif",
+  Nunito: "'Scanzaa Rupee', var(--tf-nunito), ui-sans-serif, system-ui, sans-serif",
+  Manrope: "'Scanzaa Rupee', var(--tf-manrope), ui-sans-serif, system-ui, sans-serif",
 };

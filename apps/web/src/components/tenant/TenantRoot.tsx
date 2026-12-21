@@ -22,6 +22,7 @@ export function TenantRoot({
       {...rest}
       data-btn-style={root['data-btn-style']}
       data-btn-shine={root['data-btn-shine']}
+      data-card-style={root['data-card-style']}
       style={{ ...root.style, ...style }}
       className={cn(
         tenantFontClasses,

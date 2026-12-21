@@ -231,12 +231,7 @@ export function DishCard({
 
   // cards
   return (
-    <article
-      className={cn(
-        'flex gap-3 rounded-(--t-card-radius) border border-(--t-line) bg-(--t-surface) p-3 shadow-sm',
-        soldOut && 'opacity-60',
-      )}
-    >
+    <article className={cn('flex gap-3 t-card p-3 shadow-sm', soldOut && 'opacity-60')}>
       {dish.imageUrl && (
         <DishImage
           dish={dish}
@@ -266,9 +261,11 @@ export function MenuSection({
   onAdd,
   cartCounts,
   offers,
+  hideHeading = false,
 }: {
   id: string;
   name: string;
+  hideHeading?: boolean;
   dishes: PublicMenuDishDto[];
   offers?: OfferRule[] | undefined;
   menuStyle: MenuStyle;
@@ -281,7 +278,10 @@ export function MenuSection({
     <section id={`cat-${id}`} aria-labelledby={`cat-${id}-title`} className="scroll-mt-32">
       <h2
         id={`cat-${id}-title`}
-        className="mb-3 font-(family-name:--t-font-heading) text-xl font-bold @3xl:text-2xl"
+        className={cn(
+          'mb-3 font-(family-name:--t-font-heading) text-xl font-bold @3xl:text-2xl',
+          hideHeading && 'sr-only',
+        )}
       >
         {name}
       </h2>

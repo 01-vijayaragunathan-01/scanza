@@ -123,12 +123,27 @@ export const visitSectionSchema = z.object({
   ]),
 });
 
+/** Prompt 34: the offers running today (from the Offers page). */
+export const offersSectionSchema = z.object({
+  ...base,
+  type: z.literal('offers'),
+  variant: z.enum(['cards', 'strip']),
+});
+/** Prompt 34: an invitation to leave feedback, with the guest rating when there is one. */
+export const feedbackSectionSchema = z.object({
+  ...base,
+  type: z.literal('feedback'),
+  variant: z.enum(['card', 'banner']),
+});
+
 export const siteSectionSchema = z.discriminatedUnion('type', [
   detailsSectionSchema,
   menuSectionSchema,
+  offersSectionSchema,
   aboutSectionSchema,
   gallerySectionSchema,
   reviewsSectionSchema,
+  feedbackSectionSchema,
   visitSectionSchema,
 ]);
 export type SiteSection = z.infer<typeof siteSectionSchema>;
@@ -137,9 +152,11 @@ export type SiteSectionOf<T extends SiteSectionType> = Extract<SiteSection, { ty
 export const SITE_SECTION_TYPES: readonly SiteSectionType[] = [
   'details',
   'menu',
+  'offers',
   'about',
   'gallery',
   'reviews',
+  'feedback',
   'visit',
 ];
 
@@ -230,6 +247,20 @@ export function defaultSection<T extends SiteSectionType>(type: T): SiteSectionO
       variant: 'cards',
       items: [],
     },
+    offers: {
+      type: 'offers',
+      enabled: true,
+      title: 'Offers today',
+      subtitle: '',
+      variant: 'cards',
+    },
+    feedback: {
+      type: 'feedback',
+      enabled: true,
+      title: 'Tell us how we did',
+      subtitle: 'Your feedback is anonymous and helps us get better.',
+      variant: 'card',
+    },
     visit: {
       type: 'visit',
       enabled: true,
@@ -261,7 +292,7 @@ export function defaultSite(): SiteContent {
 /** Is there anything to show? Empty sections stay hidden on the live site even when switched on. */
 export function sectionHasContent(
   s: SiteSection,
-  ctx: { dishes: number; hasContact: boolean },
+  ctx: { dishes: number; hasContact: boolean; offers?: number },
 ): boolean {
   switch (s.type) {
     case 'details':
@@ -274,6 +305,10 @@ export function sectionHasContent(
       return s.images.length > 0;
     case 'reviews':
       return s.items.length > 0;
+    case 'offers':
+      return (ctx.offers ?? 0) > 0;
+    case 'feedback':
+      return true;
     case 'visit':
       return !!(s.hours || ctx.hasContact || s.email || s.whatsapp);
   }

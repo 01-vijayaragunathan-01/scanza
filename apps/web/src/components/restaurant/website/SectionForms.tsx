@@ -81,7 +81,54 @@ export function SectionForm({
       return <ReviewsForm section={section} {...common} />;
     case 'visit':
       return <VisitForm section={section} {...common} />;
+    case 'offers':
+      return <OffersForm section={section} {...common} />;
+    case 'feedback':
+      return <FeedbackSectionForm section={section} {...common} />;
   }
+}
+
+function OffersForm(p: Props<'offers'>) {
+  const { section: s, onChange } = p;
+  return (
+    <>
+      <OptionPicker
+        legend="Layout"
+        value={s.variant}
+        onChange={(variant) => onChange({ ...s, variant })}
+        options={[
+          { value: 'cards', label: 'Cards' },
+          { value: 'strip', label: 'Slim band' },
+        ]}
+      />
+      <Heading {...p} />
+      <p className="text-sm text-muted">
+        Shows the offers that are on (not paused or ended) from the Offers page. Hidden when there
+        are none.
+      </p>
+    </>
+  );
+}
+
+function FeedbackSectionForm(p: Props<'feedback'>) {
+  const { section: s, onChange } = p;
+  return (
+    <>
+      <OptionPicker
+        legend="Layout"
+        value={s.variant}
+        onChange={(variant) => onChange({ ...s, variant })}
+        options={[
+          { value: 'card', label: 'Card' },
+          { value: 'banner', label: 'Coloured band' },
+        ]}
+      />
+      <Heading {...p} />
+      <p className="text-sm text-muted">
+        Links to the feedback page and shows your average guest rating once guests have rated.
+      </p>
+    </>
+  );
 }
 
 function DetailsForm(p: Props<'details'>) {

@@ -1,4 +1,11 @@
-import { defaultSite, type SiteContent, type SiteSection, type SiteTemplateId } from './site';
+import {
+  defaultSection,
+  defaultSite,
+  SITE_SECTION_TYPES,
+  type SiteContent,
+  type SiteSection,
+  type SiteTemplateId,
+} from './site';
 import type { TenantTheme } from './theme';
 
 /**
@@ -49,6 +56,8 @@ export const SITE_TEMPLATES: Record<SiteTemplateId, SiteTemplate> = {
       about: 'image-left',
       gallery: 'masonry',
       reviews: 'quote',
+      offers: 'cards',
+      feedback: 'card',
       visit: 'split',
     },
   },
@@ -77,6 +86,8 @@ export const SITE_TEMPLATES: Record<SiteTemplateId, SiteTemplate> = {
       about: 'image-right',
       gallery: 'grid',
       reviews: 'cards',
+      offers: 'cards',
+      feedback: 'card',
       visit: 'stacked',
     },
   },
@@ -105,6 +116,8 @@ export const SITE_TEMPLATES: Record<SiteTemplateId, SiteTemplate> = {
       about: 'centered',
       gallery: 'carousel',
       reviews: 'carousel',
+      offers: 'cards',
+      feedback: 'card',
       visit: 'split',
     },
   },
@@ -133,13 +146,26 @@ export const SITE_TEMPLATES: Record<SiteTemplateId, SiteTemplate> = {
       about: 'image-left',
       gallery: 'grid',
       reviews: 'cards',
+      offers: 'cards',
+      feedback: 'card',
       visit: 'stacked',
     },
   },
 };
 
 /** The site content of a theme, or the defaults when it has none yet. */
-export const siteOf = (theme: TenantTheme): SiteContent => theme.site ?? defaultSite();
+export function siteOf(theme: TenantTheme): SiteContent {
+  const site = theme.site ?? defaultSite();
+  // Sites saved before a section type existed (Prompt 34 added offers and feedback) get it switched off, so the
+  // editor can offer it and the live site doesn't change by itself.
+  const have = new Set(site.sections.map((s) => s.type));
+  const missing = SITE_SECTION_TYPES.filter((t) => !have.has(t));
+  if (missing.length === 0) return site;
+  return {
+    ...site,
+    sections: [...site.sections, ...missing.map((t) => ({ ...defaultSection(t), enabled: false }))],
+  };
+}
 
 /** Apply a template's look to a theme, keeping all content. */
 export function applySiteTemplate(theme: TenantTheme, id: SiteTemplateId): TenantTheme {

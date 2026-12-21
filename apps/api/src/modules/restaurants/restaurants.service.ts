@@ -528,7 +528,17 @@ export async function getPublicRestaurant(slug: string): Promise<PublicRestauran
   });
   if (!r || r.deletedAt) throw AppError.notFound('Restaurant not found');
   assertPublic(r.status);
+  // The hub's rating comes from the restaurant's own guest feedback (Prompt 32), never from anywhere else.
+  const fb = await prisma.feedback.aggregate({
+    where: { restaurant: { slug } },
+    _avg: { overall: true },
+    _count: { _all: true },
+  });
   return {
+    rating:
+      fb._count._all > 0
+        ? { average: Math.round((fb._avg.overall ?? 0) * 10) / 10, count: fb._count._all }
+        : null,
     name: r.name,
     slug: r.slug,
     qrOrdering: r.qrOrdering,

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { TenantRoot } from '@/components/tenant/TenantRoot';
 import { getSiteRestaurant } from '@/components/site/data';
+import { TEXT_SCALE_PERCENT } from '@scanzaa/shared';
 import { SiteMessage } from '@/components/site/SiteChrome';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -59,8 +60,11 @@ export default async function TenantSiteLayout({
       />
     );
   }
+  // Text size (Prompt 34): the site's rem-based sizes follow the page's root size. The kiosk sets its own.
+  const scale = r.data.theme.font.scale ?? 'md';
   return (
     <TenantRoot theme={r.data.theme} className="relative flex min-h-dvh flex-col">
+      {scale !== 'md' && <style>{`html{font-size:${TEXT_SCALE_PERCENT[scale]}%}`}</style>}
       {children}
     </TenantRoot>
   );

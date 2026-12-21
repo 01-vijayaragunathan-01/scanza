@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   sectionHasContent,
   siteOf,
+  type OfferRule,
   type PublicMenuDishDto,
   type SiteContent,
   type SiteSection,
@@ -14,7 +15,10 @@ import { GallerySection } from './sections/GallerySection';
 import { MenuSection, pickDishes } from './sections/MenuSection';
 import { headingAlign, type SectionTone } from './sections/parts';
 import { ReviewsSection } from './sections/ReviewsSection';
+import { FeedbackSection } from './sections/FeedbackSection';
+import { OffersSection } from './sections/OffersSection';
 import { VisitSection } from './sections/VisitSection';
+import { SiteHub } from './SiteHub';
 import type { NavLink } from './SiteNavbar';
 
 export type SiteInfo = {
@@ -23,15 +27,23 @@ export type SiteInfo = {
   phone: string | null;
   logoUrl: string | null;
   currency: string;
+  /** Prompt 34 (hub and new sections). */
+  rating?: { average: number; count: number } | null;
+  offers?: OfferRule[];
+  categoryCount?: number;
 };
 
 /** Sections that are switched on and have something to show, in order. */
 export function visibleSections(
   site: SiteContent,
-  info: Pick<SiteInfo, 'address' | 'phone'>,
+  info: Pick<SiteInfo, 'address' | 'phone' | 'offers'>,
   dishCount: number,
 ): SiteSection[] {
-  const ctx = { dishes: dishCount, hasContact: !!(info.address || info.phone) };
+  const ctx = {
+    dishes: dishCount,
+    hasContact: !!(info.address || info.phone),
+    offers: info.offers?.length ?? 0,
+  };
   return site.sections.filter((s) => s.enabled && sectionHasContent(s, ctx));
 }
 
@@ -90,34 +102,41 @@ export function SiteHome({
 
   let n = 0;
   const tone = (): SectionTone => (n++ % 2 === 0 ? 'bg' : 'surface');
+  // The mobile hub (default since Prompt 34) shows the details itself; the classic page keeps the big hero.
+  const hub = (theme.layout.homeStyle ?? 'hub') === 'hub';
 
   return (
     <>
-      <TenantHero
-        hero={theme.hero}
-        heroStyle={theme.layout.heroStyle}
-        eyebrow={heroEyebrow(site)}
-        align={center ? 'center' : 'left'}
-        tall
-        action={primaryAction}
-        secondaryAction={
-          showVisit ? (
-            <a
-              href="#visit"
-              className={
-                onPhoto
-                  ? 'inline-flex h-12 items-center rounded-(--t-radius) border-2 border-white/80 px-6 text-base font-semibold text-white transition-colors hover:bg-white/15 motion-reduce:transition-none'
-                  : 'inline-flex h-12 items-center rounded-(--t-radius) border-2 border-(--t-line) px-6 text-base font-semibold transition-colors hover:bg-(--t-primary-soft) motion-reduce:transition-none'
-              }
-            >
-              Find us
-            </a>
-          ) : undefined
-        }
-      />
+      {hub ? (
+        <SiteHub theme={theme} site={site} info={info} primaryAction={primaryAction} />
+      ) : (
+        <TenantHero
+          hero={theme.hero}
+          heroStyle={theme.layout.heroStyle}
+          eyebrow={heroEyebrow(site)}
+          align={center ? 'center' : 'left'}
+          tall
+          action={primaryAction}
+          secondaryAction={
+            showVisit ? (
+              <a
+                href="#visit"
+                className={
+                  onPhoto
+                    ? 'inline-flex h-12 items-center rounded-(--t-radius) border-2 border-white/80 px-6 text-base font-semibold text-white transition-colors hover:bg-white/15 motion-reduce:transition-none'
+                    : 'inline-flex h-12 items-center rounded-(--t-radius) border-2 border-(--t-line) px-6 text-base font-semibold transition-colors hover:bg-(--t-primary-soft) motion-reduce:transition-none'
+                }
+              >
+                Find us
+              </a>
+            ) : undefined
+          }
+        />
+      )}
       {sections.map((s) => {
         switch (s.type) {
           case 'details':
+            if (hub) return null;
             // The strip sits right under the hero on the page colour; it doesn't take a turn in the rhythm.
             return (
               <DetailsSection
@@ -137,6 +156,26 @@ export function SiteHome({
                 decor={decor}
                 tone={tone()}
                 menuHref={menuHref}
+              />
+            );
+          case 'offers':
+            return (
+              <OffersSection
+                key={s.type}
+                section={s}
+                offers={info.offers ?? []}
+                decor={decor}
+                tone={tone()}
+              />
+            );
+          case 'feedback':
+            return (
+              <FeedbackSection
+                key={s.type}
+                section={s}
+                rating={info.rating ?? null}
+                decor={decor}
+                tone={tone()}
               />
             );
           case 'about':

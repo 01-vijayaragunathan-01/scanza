@@ -14,8 +14,29 @@ export const HEADING_FONTS = [
   'Montserrat',
   'Cormorant Garamond',
   'Oswald',
+  // Prompt 34: more choice (all variable Google fonts: no fixed-weight "kit" URLs in dev).
+  'Plus Jakarta Sans',
+  'Outfit',
+  'Fraunces',
+  'Raleway',
+  'DM Sans',
 ] as const;
-export const BODY_FONTS = ['Inter', 'Open Sans', 'Lato'] as const;
+export const BODY_FONTS = [
+  'Inter',
+  'Open Sans',
+  'Lato',
+  'Plus Jakarta Sans',
+  'DM Sans',
+  'Nunito',
+  'Manrope',
+] as const;
+/** Text size of the whole website (Prompt 34). */
+export const TEXT_SCALES = ['sm', 'md', 'lg'] as const;
+export const TEXT_SCALE_PERCENT: Record<(typeof TEXT_SCALES)[number], number> = {
+  sm: 93.75,
+  md: 100,
+  lg: 106.25,
+};
 
 export const tenantThemeSchema = z.object({
   colors: z.object({
@@ -32,11 +53,20 @@ export const tenantThemeSchema = z.object({
     style: z.enum(['solid', 'outline', 'soft']),
     shine: z.boolean(),
   }),
-  font: z.object({ heading: z.enum(HEADING_FONTS), body: z.enum(BODY_FONTS) }),
+  font: z.object({
+    heading: z.enum(HEADING_FONTS),
+    body: z.enum(BODY_FONTS),
+    /** Prompt 34; absent = 'md'. */
+    scale: z.enum(TEXT_SCALES).optional(),
+  }),
   layout: z.object({
     menuStyle: z.enum(['grid', 'list', 'cards']),
     heroStyle: z.enum(['image', 'split', 'minimal']),
     showVegFilter: z.boolean(),
+    /** Prompt 34; absent = 'outline'. */
+    cardStyle: z.enum(['outline', 'flat', 'shadow']).optional(),
+    /** Prompt 34: the mobile hub (default) or the classic hero page. */
+    homeStyle: z.enum(['hub', 'classic']).optional(),
   }),
   hero: z.object({
     title: z.string().trim().min(1, 'Hero title is required').max(80),
@@ -89,14 +119,24 @@ export function checkThemeContrast(theme: TenantTheme): ContrastWarning[] {
 // ---------- presets (Part 8) ----------
 
 export type ThemePresetId =
-  'cyan-fresh' | 'spice-red' | 'cafe-brown' | 'midnight-gold' | 'leaf-green' | 'minimal-mono';
+  | 'cyan-fresh'
+  | 'spice-red'
+  | 'cafe-brown'
+  | 'midnight-gold'
+  | 'leaf-green'
+  | 'minimal-mono'
+  // Prompt 34: calm, professional palettes with one or two colours.
+  | 'saffron-cream'
+  | 'teal-calm'
+  | 'navy-classic'
+  | 'olive-bistro';
 
 const defaultHero = { title: 'Welcome', subtitle: 'Fresh food, made to order.' };
 
-export const THEME_PRESETS: Record<
-  ThemePresetId,
-  { id: ThemePresetId; name: string; theme: TenantTheme }
-> = {
+type ThemePreset = { id: ThemePresetId; name: string; theme: TenantTheme };
+type CalmPresetId = 'saffron-cream' | 'teal-calm' | 'navy-classic' | 'olive-bistro';
+
+const CLASSIC_PRESETS: Record<Exclude<ThemePresetId, CalmPresetId>, ThemePreset> = {
   'cyan-fresh': {
     id: 'cyan-fresh',
     name: 'Cyan Fresh',
@@ -211,6 +251,93 @@ export const THEME_PRESETS: Record<
       hero: defaultHero,
     },
   },
+};
+
+const calm = (
+  id: ThemePresetId,
+  name: string,
+  colors: TenantTheme['colors'],
+  heading: (typeof HEADING_FONTS)[number],
+  body: (typeof BODY_FONTS)[number],
+): ThemePreset => ({
+  id,
+  name,
+  theme: {
+    colors,
+    button: { radius: 'lg', style: 'solid', shine: false },
+    font: { heading, body },
+    layout: {
+      menuStyle: 'list',
+      heroStyle: 'image',
+      showVegFilter: true,
+      cardStyle: 'shadow',
+      homeStyle: 'hub',
+    },
+    hero: defaultHero,
+  },
+});
+export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
+  ...CLASSIC_PRESETS,
+  'saffron-cream': calm(
+    'saffron-cream',
+    'Saffron Cream',
+    {
+      primary: '#F2B21B',
+      secondary: '#1F2937',
+      accent: '#F2B21B',
+      background: '#FFFBF3',
+      surface: '#FFFFFF',
+      text: '#1F2937',
+      mutedText: '#6B6457',
+    },
+    'Plus Jakarta Sans',
+    'Plus Jakarta Sans',
+  ),
+  'teal-calm': calm(
+    'teal-calm',
+    'Teal Calm',
+    {
+      primary: '#0F766E',
+      secondary: '#134E4A',
+      accent: '#0F766E',
+      background: '#F7FAF9',
+      surface: '#FFFFFF',
+      text: '#10201E',
+      mutedText: '#5B6B68',
+    },
+    'Outfit',
+    'DM Sans',
+  ),
+  'navy-classic': calm(
+    'navy-classic',
+    'Navy Classic',
+    {
+      primary: '#1E3A8A',
+      secondary: '#B45309',
+      accent: '#B45309',
+      background: '#F8FAFC',
+      surface: '#FFFFFF',
+      text: '#0F172A',
+      mutedText: '#55607A',
+    },
+    'Fraunces',
+    'Manrope',
+  ),
+  'olive-bistro': calm(
+    'olive-bistro',
+    'Olive Bistro',
+    {
+      primary: '#4D5B23',
+      secondary: '#7C2D12',
+      accent: '#4D5B23',
+      background: '#FAF8F2',
+      surface: '#FFFFFF',
+      text: '#1C1C17',
+      mutedText: '#5F5D52',
+    },
+    'Raleway',
+    'Nunito',
+  ),
 };
 
 export const DEFAULT_THEME_PRESET: ThemePresetId = 'cyan-fresh';

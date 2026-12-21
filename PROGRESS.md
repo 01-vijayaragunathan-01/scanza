@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 34 (Phase G; Prompt 28 deployment postponed)
+**Current prompt:** 28 — deployment (Phase G done; deployment was postponed by the user: wait for a go-ahead)
 **Last updated:** 2026-12-22
 
 ---
@@ -51,7 +51,7 @@
 - [x] Prompt 31 — Offers & combos (fully configurable)
 - [x] Prompt 32 — Guest feedback
 - [x] Prompt 33 — Dish clicks and order counts (Super Admin only)
-- [ ] Prompt 34 — Website redesign: mobile first, professional, more choices
+- [x] Prompt 34 — Website redesign: mobile first, professional, more choices
 
 ## Phase F — Deployment (postponed by the user: built after Phase G unless asked)
 - [ ] Prompt 28 — Deployment to Hostinger VPS with load balancing
@@ -1055,6 +1055,19 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
   throwaway restaurant (deleted): a browsing guest opens Vada, a table guest opens Samosa and orders 2; Insights shows
   Samosa 1 view / 1 order / 2 sold / ₹40 / 100% and Vada 1 view / 0 orders; an Admin gets "no access".
 - **How to test:** open a restaurant's website, tap a few dishes, order one; as Super Admin open Insights.
+
+### Prompt 34 — Website redesign — 2026-12-22
+- **Hub home page** for phones (default; "Classic" still available): cover, logo, open now, real guest rating,
+  address, highlights, big Menu / Feedback / Call cards.
+- **Menu:** category grid with item counts → category page with search and All / Veg / Non-veg; back button works.
+- **Editor:** 9 more fonts, text size, card style, home style, 4 calm presets, Offers and Feedback sections.
+- **Fixed on the way:** next/font refused shared font options (written out per font).
+- **Checks:** typecheck, lint, prettier, `next build`; API tests 285/285 (two older tests updated: 10 presets, the public `rating` field) (new `site.test.ts`, 4); Edge run on a
+  phone-sized screen with a throwaway restaurant (deleted), 19 checks: hub (open now, 4.3 (3), highlights, doors, no
+  extra button), offers section, category grid, category page, filters, search, dish sheet, back button, table guest
+  sees "Order now · T2" and orders, larger text (17 px), no sideways scroll, editor controls; Playwright e2e passed.
+- **How to test:** open a restaurant's website on a phone; in Website → Design try Home page style, Text size, Cards
+  and the new presets; in Sections switch on Offers and Feedback.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

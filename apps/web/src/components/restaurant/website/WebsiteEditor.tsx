@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ExternalLink, Eye, EyeOff, Monitor, Smartphone } from 'lucide-react';
 import {
+  type OfferDto,
   sectionHasContent,
   siteOf,
   tenantThemeSchema,
@@ -26,7 +27,7 @@ import { TenantRoot } from '@/components/tenant/TenantRoot';
 import { Button } from '@/components/ui/Button';
 import { Switch } from '@/components/ui/Switch';
 import { Tabs } from '@/components/ui/Tabs';
-import { ApiError, apiGetPage, apiPatch } from '@/lib/api';
+import { ApiError, apiGet, apiGetPage, apiPatch } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { toast } from '@/lib/toast';
 import { SectionCard } from './fields';
@@ -38,18 +39,22 @@ type SiteTheme = TenantTheme & { site: SiteContent };
 export const SECTION_LABEL: Record<SiteSectionType, string> = {
   details: 'Restaurant details',
   menu: 'Menu highlights',
+  offers: 'Offers (from the Offers page)',
   about: 'About / our story',
   gallery: 'Photo gallery',
   reviews: 'Reviews',
+  feedback: 'Feedback invitation',
   visit: 'Hours, location & contact',
 };
 /** Where each section sits in the preview (for "scroll to what I'm editing"). */
 const ANCHOR: Record<SiteSectionType, string> = {
   details: 'details',
   menu: 'menu-highlights',
+  offers: 'offers',
   about: 'about',
   gallery: 'gallery',
   reviews: 'reviews',
+  feedback: 'feedback',
   visit: 'visit',
 };
 const HERO = 'hero';
@@ -115,6 +120,12 @@ export function WebsiteEditor({ restaurant }: { restaurant: RestaurantDetailDto 
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [dirty, saving]);
 
+  // Offers for the offers section preview (the Offers page's list).
+  const offersQuery = useQuery({
+    queryKey: ['r', rid, 'offers'],
+    queryFn: () => apiGet<OfferDto[]>(`/restaurants/${rid}/offers`),
+    staleTime: 60_000,
+  });
   // Dishes for the menu section preview (photos, names, prices come from the menu).
   const dishesQuery = useQuery({
     queryKey: ['restaurants', rid, 'website-dishes'],
@@ -134,8 +145,16 @@ export function WebsiteEditor({ restaurant }: { restaurant: RestaurantDetailDto 
     phone: restaurant.phone,
     logoUrl: theme.logoUrl ?? null,
     currency: restaurant.currency,
+    // Prompt 34: the hub and the offers / feedback sections preview with real data.
+    offers: (offersQuery.data ?? []).filter((o) => o.isActive),
+    rating: null,
+    categoryCount: new Set(dishesQuery.data?.data.map((d) => d.categoryId)).size,
   };
-  const ctx = { dishes: dishes.length, hasContact: !!(restaurant.address || restaurant.phone) };
+  const ctx = {
+    dishes: dishes.length,
+    hasContact: !!(restaurant.address || restaurant.phone),
+    offers: info.offers.length,
+  };
 
   const save = async () => {
     const parsed = tenantThemeSchema.safeParse(theme);
