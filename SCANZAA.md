@@ -1201,6 +1201,21 @@ a tag, their own price and optional from–to dates; Both shows regular and spec
 guest picks the option; orders, kitchen, bills, kiosk and quick bill show it ("Chicken Tikka · Half"). Owner and
 Manager create / edit / delete (CRUD), Super Admin too. Prices always recalculated on the server.
 ```
+Built 2026-12-21. Schema (additive, migration `20261221100000_dish_options`): `Dish.pricing` (SINGLE / PORTIONS /
+DRY_GRAVY), `dishType` (STANDARD / REGULAR / SPECIAL / SEASONAL / BOTH), `typeTag`, `specialPriceInPaise` (BOTH),
+`availableFrom` / `availableTo` (dates, special / seasonal only), `topImageUrl`; `DishOption` (name, price, order;
+replaced as a list on save); `OrderItem.optionName`. Shared rules in `packages/shared/src/dishes.ts`: `dishChoices()`
+(options, or Regular + the tag for BOTH), `dishFromPrice()`, `dishTag()`, `isInSeason()`, `lineName()`.
+- An option dish's `priceInPaise` is its cheapest option ("from ₹X"). BOTH works with a single price only. Option names
+  are unique per dish; 2–6 options.
+- Orders send `option` (the option's name) per line; the server prices it, and `nameSnapshot` becomes
+  "Chicken Tikka (Half)", so kitchen, bills and reports show it with no other change. Missing / unknown option: 400
+  `INVALID_OPTION` (lists the choices); a special outside its dates: 409 `DISH_UNAVAILABLE`, and it is left out of the
+  public, kiosk and counter menus. Bill lines merge by dish + name + price (Dry and Gravy at one price stay apart).
+- Screens: dish form (pricing cards, option rows, dish-type cards, tag, special price, dates, front + top photo);
+  guest dish sheet (choose one, nothing preselected; front / top photo switch; tag; "from" prices); cart keeps one line
+  per dish + option + note; waiter picker and quick bill open a "Choose one" dialog (`OptionChooser`); kiosk shows a
+  full-screen chooser with big buttons.
 
 **Prompt 31 — Offers & combos (fully configurable)**
 ```

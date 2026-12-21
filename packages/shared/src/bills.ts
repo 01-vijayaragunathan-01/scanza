@@ -1,3 +1,4 @@
+import type { DishPricingFields } from './dishes';
 import { z } from 'zod';
 import type { OrderType } from './enums';
 import type { PaperWidth } from './billing';
@@ -242,6 +243,7 @@ export type SetDiscountInput = z.infer<typeof setDiscountSchema>;
 const quickLineSchema = z.object({
   dishId: id,
   quantity: z.number().int().min(1).max(MAX_QUICK_QUANTITY),
+  option: z.string().trim().min(1).max(30).optional(),
 });
 
 /**
@@ -388,7 +390,7 @@ export type BillMenuDto = {
   categories: {
     id: string;
     name: string;
-    dishes: { id: string; name: string; priceInPaise: number; isVeg: boolean }[];
+    dishes: ({ id: string; name: string; isVeg: boolean } & DishPricingFields)[];
   }[];
 };
 

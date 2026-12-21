@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import {
+  lineName,
   MAX_LINE_QUANTITY,
   orderTotals,
   type CreatePublicOrderInput,
@@ -58,6 +59,7 @@ export function CartSheet({
         items: lines.map((l) => ({
           dishId: l.dishId,
           quantity: l.quantity,
+          ...(l.option ? { option: l.option } : {}),
           ...(l.note ? { note: l.note } : {}),
         })),
         ...(name.trim() ? { customerName: name.trim() } : {}),
@@ -124,7 +126,7 @@ export function CartSheet({
                 <li key={l.key} className="flex items-start gap-3 py-3">
                   <VegMark isVeg={l.isVeg} className="mt-1" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{l.name}</p>
+                    <p className="font-medium">{lineName(l.name, l.option)}</p>
                     {l.note && <p className="text-sm text-(--t-muted)">“{l.note}”</p>}
                     {gone ? (
                       <p className="text-sm font-medium text-red-700">

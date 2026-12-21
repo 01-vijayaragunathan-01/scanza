@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { PublicMenuDishDto, TenantTheme } from '@scanzaa/shared';
+import { PLAIN_DISH, type PublicMenuDishDto, type TenantTheme } from '@scanzaa/shared';
 import { CartBar, CategoryNav, MenuSection } from './MenuParts';
 import { TenantButton } from './TenantButton';
 import { TenantHeader } from './TenantHeader';
@@ -28,6 +28,8 @@ const dish = (
     isAvailable,
     isFeatured: false,
     prepTimeMins: null,
+    ...PLAIN_DISH,
+    options: [],
   }) satisfies PublicMenuDishDto;
 
 const SAMPLE = [

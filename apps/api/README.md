@@ -149,6 +149,15 @@ Owner and Manager (`billing.adjust`) add custom items, set discounts and void. P
 - Activity log: `bill.create`, `bill.item.add/remove`, `bill.discount`, `bill.discount.clear`, `bill.print`,
   `bill.pay`, `bill.void`.
 
+## Dish options (Prompt 30)
+
+- Dishes (`POST` / `PATCH /restaurants/:rid/dishes`) also take `pricing` (SINGLE | PORTIONS | DRY_GRAVY),
+  `options: [{ name, priceInPaise }]` (2–6, replaced as a list), `dishType` (STANDARD | REGULAR | SPECIAL | SEASONAL |
+  BOTH), `typeTag`, `specialPriceInPaise` (BOTH), `availableFrom` / `availableTo` (YYYY-MM-DD) and `topImageUrl`.
+  Dish responses and the public / counter menus include them.
+- Every order line (QR, waiter, quick bill, kiosk) takes `option` (the option's name). Required for dishes with
+  choices: 400 `INVALID_OPTION` otherwise.
+
 ## Kiosks (Prompt 26)
 
 Staff (Owner, Manager: `kiosk.manage`), under `/restaurants/:rid/kiosks`:

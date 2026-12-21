@@ -6,6 +6,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import {
+  dishChoices,
+  dishFromPrice,
+  lineName,
   computeBillTotals,
   Permission,
   type AddBillItemInput,
@@ -27,6 +30,7 @@ import { usePermission } from '@/lib/auth';
 import { cn } from '@/lib/cn';
 import { formatPrice, plural } from '@/lib/format';
 import { toast } from '@/lib/toast';
+import { cartKey, OptionChooser, splitKey } from '../OptionChooser';
 import { billingKey } from './BillingSettings';
 
 type Cart = Map<string, number>;
@@ -78,10 +82,26 @@ export function QuickBill({ restaurantId }: { restaurantId: string }) {
     );
   }, [dishes, category, search]);
 
-  const lines = [...cart.entries()].flatMap(([id, quantity]) => {
-    const d = byId.get(id);
-    return d ? [{ ...d, quantity }] : [];
+  // One line per dish and option; a portion's price comes from its option.
+  const lines = [...cart.entries()].flatMap(([key, quantity]) => {
+    const { dishId, option } = splitKey(key);
+    const d = byId.get(dishId);
+    if (!d) return [];
+    const chosen = dishChoices(d).find((c) => c.name === option);
+    return [
+      {
+        ...d,
+        key,
+        option,
+        lineLabel: lineName(d.name, option),
+        priceInPaise: chosen?.priceInPaise ?? d.priceInPaise,
+        quantity,
+      },
+    ];
   });
+  const inCart = (dishId: string) =>
+    lines.filter((l) => l.id === dishId).reduce((n, l) => n + l.quantity, 0);
+  const [choosing, setChoosing] = useState<(typeof dishes)[number] | null>(null);
   const count = lines.reduce((n, l) => n + l.quantity, 0);
   const subtotalPaise =
     lines.reduce((n, l) => n + l.priceInPaise * l.quantity, 0) +
@@ -93,8 +113,10 @@ export function QuickBill({ restaurantId }: { restaurantId: string }) {
     pricesIncludeTax: settings.data?.pricesIncludeTax ?? false,
   });
 
-  const add = (id: string) =>
-    setCart((c) => new Map(c).set(id, Math.min(50, (c.get(id) ?? 0) + 1)));
+  const addKey = (key: string) =>
+    setCart((c) => new Map(c).set(key, Math.min(50, (c.get(key) ?? 0) + 1)));
+  const add = (d: (typeof dishes)[number]) =>
+    dishChoices(d).length > 0 ? setChoosing(d) : addKey(cartKey(d.id));
   const setQty = (id: string, qty: number) =>
     setCart((c) => {
       const next = new Map(c);
@@ -108,7 +130,11 @@ export function QuickBill({ restaurantId }: { restaurantId: string }) {
       const body: QuickBillInput = {
         orderType,
         sendToKitchen,
-        items: lines.map((l) => ({ dishId: l.id, quantity: l.quantity })),
+        items: lines.map((l) => ({
+          dishId: l.id,
+          quantity: l.quantity,
+          ...(l.option ? { option: l.option } : {}),
+        })),
         ...(customs.length > 0 ? { customItems: customs } : {}),
         ...(orderType === 'DINE_IN' && tableId ? { tableId } : {}),
         ...(guestName.trim() ? { customerName: guestName.trim() } : {}),
@@ -199,12 +225,13 @@ export function QuickBill({ restaurantId }: { restaurantId: string }) {
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
               {shown.map((d) => {
-                const qty = cart.get(d.id) ?? 0;
+                const qty = inCart(d.id);
+                const many = dishChoices(d).length > 0;
                 return (
                   <li key={d.id}>
                     <button
                       type="button"
-                      onClick={() => add(d.id)}
+                      onClick={() => add(d)}
                       className={cn(
                         'relative flex h-full min-h-24 w-full flex-col justify-between rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600',
                         qty > 0
@@ -223,7 +250,8 @@ export function QuickBill({ restaurantId }: { restaurantId: string }) {
                         <span className="text-sm font-medium text-ink">{d.name}</span>
                       </span>
                       <span className="mt-2 text-sm tabular-nums text-muted">
-                        {formatPrice(d.priceInPaise)}
+                        {many && 'from '}
+                        {formatPrice(dishFromPrice(d))}
                       </span>
                       {qty > 0 && (
                         <span className="absolute -right-2 -top-2 grid min-w-6 place-items-center rounded-full bg-brand-700 px-1.5 text-xs font-semibold text-white">
@@ -292,9 +320,9 @@ export function QuickBill({ restaurantId }: { restaurantId: string }) {
           ) : (
             <ul className="divide-y divide-line">
               {lines.map((l) => (
-                <li key={l.id} className="flex items-center gap-2 py-2">
+                <li key={l.key} className="flex items-center gap-2 py-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-ink">{l.name}</p>
+                    <p className="truncate text-sm font-medium text-ink">{l.lineLabel}</p>
                     <p className="text-xs tabular-nums text-muted">
                       {formatPrice(l.priceInPaise * l.quantity)}
                     </p>
@@ -303,22 +331,22 @@ export function QuickBill({ restaurantId }: { restaurantId: string }) {
                     <Button
                       variant="outline"
                       size="icon"
-                      aria-label={`One less ${l.name}`}
-                      onClick={() => setQty(l.id, l.quantity - 1)}
+                      aria-label={`One less ${l.lineLabel}`}
+                      onClick={() => setQty(l.key, l.quantity - 1)}
                     >
                       <Minus />
                     </Button>
                     <span
                       className="w-7 text-center text-sm tabular-nums"
-                      aria-label={`${l.quantity} ${l.name}`}
+                      aria-label={`${l.quantity} ${l.lineLabel}`}
                     >
                       {l.quantity}
                     </span>
                     <Button
                       variant="outline"
                       size="icon"
-                      aria-label={`One more ${l.name}`}
-                      onClick={() => setQty(l.id, l.quantity + 1)}
+                      aria-label={`One more ${l.lineLabel}`}
+                      onClick={() => setQty(l.key, l.quantity + 1)}
                     >
                       <Plus />
                     </Button>
@@ -424,6 +452,15 @@ export function QuickBill({ restaurantId }: { restaurantId: string }) {
           </div>
         </aside>
       </div>
+      <OptionChooser
+        dish={choosing}
+        options={choosing ? dishChoices(choosing) : []}
+        onClose={() => setChoosing(null)}
+        onPick={(o) => {
+          if (choosing) addKey(cartKey(choosing.id, o.name));
+          setChoosing(null);
+        }}
+      />
     </>
   );
 }

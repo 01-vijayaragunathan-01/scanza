@@ -1,4 +1,5 @@
 import {
+  isInSeason,
   ACTIVE_ORDER_STATUSES,
   canAny,
   Permission,
@@ -22,6 +23,7 @@ import { prisma } from '../../lib/prisma';
 import { emitBillUpdated } from '../../sockets/events';
 import { AppError } from '../../utils/AppError';
 import { pageArgs, pageMeta } from '../../utils/pagination';
+import { istDateString } from '../../utils/time';
 import { emitOrdersUpdated, placeCounterOrder } from '../orders/orders.service';
 import type {
   AddBillItemInput,
@@ -145,7 +147,8 @@ function aggregateLines(orders: OrderRow[]) {
   >();
   for (const o of orders) {
     for (const i of o.items) {
-      const key = `${i.dishId}|${i.pricePaise}`;
+      // The name too: "Dry" and "Gravy" can cost the same but are different lines (Prompt 30).
+      const key = `${i.dishId}|${i.nameSnapshot}|${i.pricePaise}`;
       const line = lines.get(key);
       if (line) line.quantity += i.quantity;
       else {
@@ -1011,11 +1014,38 @@ export async function billMenu(restaurantId: string): Promise<BillMenuDto> {
       dishes: {
         where: { deletedAt: null, isAvailable: true },
         orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-        select: { id: true, name: true, priceInPaise: true, isVeg: true },
+        select: {
+          id: true,
+          name: true,
+          priceInPaise: true,
+          isVeg: true,
+          pricing: true,
+          dishType: true,
+          typeTag: true,
+          specialPriceInPaise: true,
+          availableFrom: true,
+          availableTo: true,
+          options: { select: { name: true, priceInPaise: true }, orderBy: { sortOrder: 'asc' } },
+        },
       },
     },
   });
-  return { categories: categories.filter((c) => c.dishes.length > 0) };
+  const today = istDateString();
+  const ymd = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+  return {
+    categories: categories
+      .map((c) => ({
+        ...c,
+        dishes: c.dishes
+          .map((d) => ({
+            ...d,
+            availableFrom: ymd(d.availableFrom),
+            availableTo: ymd(d.availableTo),
+          }))
+          .filter((d) => isInSeason(d, today)),
+      }))
+      .filter((c) => c.dishes.length > 0),
+  };
 }
 
 /**

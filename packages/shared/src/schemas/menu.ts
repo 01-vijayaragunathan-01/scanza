@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DishPricing, DishType, MAX_DISH_OPTIONS } from '../dishes';
 import { paginationQuerySchema, searchSchema } from './common';
 
 const id = z.string().trim().min(1).max(64);
@@ -11,6 +12,7 @@ export const MAX_DISH_PRICE_PAISE = 10_000_000;
 export const SPICE_LEVELS = [0, 1, 2, 3] as const;
 
 const notEmpty = (v: object) => Object.keys(v).length > 0;
+const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 const NOTHING = { message: 'Nothing to update' };
 
 /** A full list of ids in the new order (every live category / every live dish of one category). */
@@ -53,23 +55,106 @@ const dishFields = {
   isAvailable: z.boolean(),
   isFeatured: z.boolean(),
   prepTimeMins: z.number().int().min(1).max(240).nullable(),
+  pricing: z.enum(DishPricing),
+  dishType: z.enum(DishType),
+  typeTag: z.string().trim().max(30).nullable(),
+  specialPriceInPaise: z.number().int().min(0).max(MAX_DISH_PRICE_PAISE).nullable(),
+  availableFrom: ymd.nullable(),
+  availableTo: ymd.nullable(),
+  topImageUrl: z
+    .url({ protocol: /^https?$/ })
+    .max(500)
+    .nullable(),
+  options: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, 'Name the option').max(30),
+        priceInPaise: z.number().int().min(0).max(MAX_DISH_PRICE_PAISE),
+      }),
+    )
+    .max(MAX_DISH_OPTIONS),
 };
 
-export const createDishSchema = z.object({
-  categoryId: dishFields.categoryId,
-  name: dishFields.name,
-  description: dishFields.description.optional(),
-  priceInPaise: dishFields.priceInPaise,
-  imageUrl: dishFields.imageUrl.optional(),
-  isVeg: dishFields.isVeg.default(true),
-  spiceLevel: dishFields.spiceLevel.default(0),
-  isAvailable: dishFields.isAvailable.default(true),
-  isFeatured: dishFields.isFeatured.default(false),
-  prepTimeMins: dishFields.prepTimeMins.optional(),
-});
+type PricingDraft = {
+  pricing?: DishPricing | undefined;
+  dishType?: DishType | undefined;
+  specialPriceInPaise?: number | null | undefined;
+  availableFrom?: string | null | undefined;
+  availableTo?: string | null | undefined;
+  options?: { name: string }[] | undefined;
+};
+/**
+ * Checks that only make sense together. On an update only the fields sent are checked here; the service checks the
+ * saved dish with the changes applied (checkDishPricing).
+ */
+export function dishPricingProblem(d: PricingDraft): { path: string; message: string } | null {
+  const opts = d.options ?? [];
+  if (d.pricing && d.pricing !== 'SINGLE' && d.options !== undefined && opts.length < 2) {
+    return { path: 'options', message: 'Add at least two options, each with a price' };
+  }
+  if (d.pricing === 'SINGLE' && opts.length > 0) {
+    return { path: 'options', message: 'A single-price dish has no options' };
+  }
+  const names = opts.map((o) => o.name.trim().toLowerCase());
+  if (new Set(names).size !== names.length) {
+    return { path: 'options', message: 'Each option needs its own name' };
+  }
+  if (d.dishType === 'BOTH') {
+    if (d.pricing && d.pricing !== 'SINGLE') {
+      return { path: 'dishType', message: '"Both" works with a single price (regular + special)' };
+    }
+    if (d.specialPriceInPaise === null) {
+      return { path: 'specialPriceInPaise', message: 'Enter the special price' };
+    }
+  }
+  if (d.availableFrom && d.availableTo && d.availableFrom > d.availableTo) {
+    return { path: 'availableTo', message: 'The end date is before the start date' };
+  }
+  return null;
+}
+const refinePricing = <T extends PricingDraft>(v: T, ctx: z.RefinementCtx) => {
+  const p = dishPricingProblem(v);
+  if (p) ctx.addIssue({ code: 'custom', path: [p.path], message: p.message });
+};
+
+export const createDishSchema = z
+  .object({
+    categoryId: dishFields.categoryId,
+    name: dishFields.name,
+    description: dishFields.description.optional(),
+    priceInPaise: dishFields.priceInPaise,
+    imageUrl: dishFields.imageUrl.optional(),
+    isVeg: dishFields.isVeg.default(true),
+    spiceLevel: dishFields.spiceLevel.default(0),
+    isAvailable: dishFields.isAvailable.default(true),
+    isFeatured: dishFields.isFeatured.default(false),
+    prepTimeMins: dishFields.prepTimeMins.optional(),
+    pricing: dishFields.pricing.default('SINGLE'),
+    dishType: dishFields.dishType.default('STANDARD'),
+    typeTag: dishFields.typeTag.optional(),
+    specialPriceInPaise: dishFields.specialPriceInPaise.optional(),
+    availableFrom: dishFields.availableFrom.optional(),
+    availableTo: dishFields.availableTo.optional(),
+    topImageUrl: dishFields.topImageUrl.optional(),
+    options: dishFields.options.default([]),
+  })
+  .superRefine((v, ctx) => {
+    refinePricing(v, ctx);
+    if (v.dishType === 'BOTH' && v.specialPriceInPaise == null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['specialPriceInPaise'],
+        message: 'Enter the special price',
+      });
+    }
+  });
 export type CreateDishInput = z.infer<typeof createDishSchema>;
 
-export const updateDishSchema = z.object(dishFields).partial().refine(notEmpty, NOTHING);
+export const updateDishSchema = z
+  .object(dishFields)
+  .partial()
+  .refine(notEmpty, NOTHING)
+  .superRefine(refinePricing);
 export type UpdateDishInput = z.infer<typeof updateDishSchema>;
 
 export const dishAvailabilitySchema = z.object({ isAvailable: z.boolean() });

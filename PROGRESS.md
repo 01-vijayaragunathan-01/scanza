@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 30 (Phase G; Prompt 28 deployment postponed)
+**Current prompt:** 31 (Phase G; Prompt 28 deployment postponed)
 **Last updated:** 2026-12-21
 
 ---
@@ -47,7 +47,7 @@
 
 ## Phase G — Super Admin, menu, offers, feedback, insights, website (added 2026-12-21)
 - [x] Prompt 29 — Super Admin can do everything (and it is recorded)
-- [ ] Prompt 30 — Dish options: portions, dry / gravy, dish type, two photos
+- [x] Prompt 30 — Dish options: portions, dry / gravy, dish type, two photos
 - [ ] Prompt 31 — Offers & combos (fully configurable)
 - [ ] Prompt 32 — Guest feedback
 - [ ] Prompt 33 — Dish clicks and order counts (Super Admin only)
@@ -1000,6 +1000,21 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
   bill, sees it in the Kitchen with action buttons; records order.create, bill.create, bill.quick as SUPER_ADMIN.
 - **How to test:** sign in as Super Admin → Restaurants → open a restaurant's dashboard → take an order (Tables), move it
   in Kitchen, bill it; then Activity log → filter Role: Super Admin.
+
+### Prompt 30 — Dish options — 2026-12-21
+- **Schema** (additive): pricing structure, dish type + tag + special price + dates, top photo, `DishOption`,
+  `OrderItem.optionName`. Details in SCANZAA.md Prompt 30.
+- **API:** dishes save options; menus carry them and hide specials outside their dates; every order is priced by the
+  chosen option (QR, waiter, quick bill, kiosk); bill lines keep options apart.
+- **Web:** dish form (pricing, options, dish type, tag, dates, two photos); guest dish sheet with choices and
+  front / top photo; cart, waiter picker, quick bill and kiosk choose an option.
+- **Checks:** typecheck, lint, prettier, `next build`; API tests 258/258 (the public-menu field test updated for the new fields; new `dishoptions.test.ts`, 11);
+  Edge run on a throwaway restaurant (deleted): owner adds "Chicken Tikka" with Quarter / Half / Full and a "Chef's
+  pick" tag; a missing option price is refused; a guest on a phone must pick a portion, orders Half + Chilli Chicken
+  (Gravy) at ₹220 / ₹190; the cashier's quick bill keeps Full and Quarter apart; the kitchen shows
+  "Chicken Tikka (Full)"; no sideways scroll on the phone.
+- **How to test:** Menu → Add dish → Pricing: Portions → fill the prices → Dish type: Special → save. Open the table QR
+  page on a phone, tap the dish, choose Half, order; see it on Kitchen and in Billing.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

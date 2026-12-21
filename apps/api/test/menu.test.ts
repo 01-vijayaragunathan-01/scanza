@@ -388,17 +388,26 @@ describe('GET /public/restaurants/:slug/menu', () => {
       ['Samosa', false],
       ['Pakora', true],
     ]);
+    // Exactly these fields (Prompt 30 added the options ones): nothing internal like categoryId or sortOrder.
     expect(Object.keys(menu.categories[0]!.dishes[0]!).sort()).toEqual([
+      'availableFrom',
+      'availableTo',
       'description',
+      'dishType',
       'id',
       'imageUrl',
       'isAvailable',
       'isFeatured',
       'isVeg',
       'name',
+      'options',
       'prepTimeMins',
       'priceInPaise',
+      'pricing',
+      'specialPriceInPaise',
       'spiceLevel',
+      'topImageUrl',
+      'typeTag',
     ]);
 
     await prisma.restaurant.update({ where: { id: r.id }, data: { status: 'DRAFT' } });

@@ -1,4 +1,10 @@
-import type { DishDto, MenuCategoryDto, PublicMenuDto } from '@scanzaa/shared';
+import {
+  dishPricingProblem,
+  isInSeason,
+  type DishDto,
+  type MenuCategoryDto,
+  type PublicMenuDto,
+} from '@scanzaa/shared';
 import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { diffOf, logActivity } from '../../lib/activity';
@@ -7,6 +13,7 @@ import { isRestaurantUploadUrl } from '../../lib/uploads';
 import { emitDishAvailability } from '../../sockets/events';
 import { AppError } from '../../utils/AppError';
 import { pageArgs, pageMeta } from '../../utils/pagination';
+import { dateOnly, istDateString } from '../../utils/time';
 import { publicRestaurantId } from '../restaurants/restaurants.service';
 import type {
   CreateCategoryInput,
@@ -31,9 +38,81 @@ const dishSelect = {
   isFeatured: true,
   prepTimeMins: true,
   sortOrder: true,
+  pricing: true,
+  dishType: true,
+  typeTag: true,
+  specialPriceInPaise: true,
+  availableFrom: true,
+  availableTo: true,
+  topImageUrl: true,
+  options: { select: { name: true, priceInPaise: true }, orderBy: { sortOrder: 'asc' } },
 } satisfies Prisma.DishSelect;
 
-const toDishDto = (d: Prisma.DishGetPayload<{ select: typeof dishSelect }>): DishDto => d;
+const ymdOf = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+export const toDishDto = (d: Prisma.DishGetPayload<{ select: typeof dishSelect }>): DishDto => ({
+  ...d,
+  availableFrom: ymdOf(d.availableFrom),
+  availableTo: ymdOf(d.availableTo),
+});
+/** The public menu leaves out what only staff need. */
+const publicDishSelect = (({ categoryId: _c, sortOrder: _s, ...rest }) => rest)(dishSelect);
+
+type DishInput = Partial<CreateDishInput>;
+const emptyDish: DishDto = {
+  id: '',
+  categoryId: '',
+  name: '',
+  description: null,
+  priceInPaise: 0,
+  imageUrl: null,
+  isVeg: true,
+  spiceLevel: 0,
+  isAvailable: true,
+  isFeatured: false,
+  prepTimeMins: null,
+  sortOrder: 0,
+  pricing: 'SINGLE',
+  dishType: 'STANDARD',
+  typeTag: null,
+  specialPriceInPaise: null,
+  availableFrom: null,
+  availableTo: null,
+  topImageUrl: null,
+  options: [],
+};
+/**
+ * The dish as it will be once saved (an update merges with what is there), checked as a whole; prices of option
+ * dishes follow their cheapest option, so lists can say "from ₹X".
+ */
+function pricingData(merged: DishDto) {
+  const problem = dishPricingProblem(merged);
+  if (problem) throw new AppError(400, 'VALIDATION_ERROR', problem.message, { path: problem.path });
+  if (merged.dishType === 'BOTH' && merged.specialPriceInPaise == null) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Enter the special price', {
+      path: 'specialPriceInPaise',
+    });
+  }
+  return merged.pricing !== 'SINGLE'
+    ? { priceInPaise: Math.min(...merged.options.map((o) => o.priceInPaise)) }
+    : {};
+}
+/** Prisma data for the Prompt 30 fields that were sent. */
+function extraData(input: DishInput) {
+  const date = (v: string | null | undefined) => (v ? dateOnly(v) : null);
+  return {
+    ...(input.pricing !== undefined ? { pricing: input.pricing } : {}),
+    ...(input.dishType !== undefined ? { dishType: input.dishType } : {}),
+    ...(input.typeTag !== undefined ? { typeTag: input.typeTag || null } : {}),
+    ...(input.specialPriceInPaise !== undefined
+      ? { specialPriceInPaise: input.specialPriceInPaise }
+      : {}),
+    ...(input.availableFrom !== undefined ? { availableFrom: date(input.availableFrom) } : {}),
+    ...(input.availableTo !== undefined ? { availableTo: date(input.availableTo) } : {}),
+    ...(input.topImageUrl !== undefined ? { topImageUrl: input.topImageUrl } : {}),
+  };
+}
+const optionRows = (options: { name: string; priceInPaise: number }[]) =>
+  options.map((o, i) => ({ name: o.name.trim(), priceInPaise: o.priceInPaise, sortOrder: i }));
 
 function assertImage(restaurantId: string, url: string | null | undefined) {
   if (url && !isRestaurantUploadUrl(restaurantId, url)) {
@@ -280,6 +359,17 @@ export async function listDishes(restaurantId: string, query: ListDishesQuery) {
 export async function createDish(req: Request, restaurantId: string, input: CreateDishInput) {
   await findCategory(restaurantId, input.categoryId);
   assertImage(restaurantId, input.imageUrl);
+  assertImage(restaurantId, input.topImageUrl);
+  const priced = pricingData({
+    ...emptyDish,
+    ...input,
+    typeTag: input.typeTag ?? null,
+    specialPriceInPaise: input.specialPriceInPaise ?? null,
+    availableFrom: input.availableFrom ?? null,
+    availableTo: input.availableTo ?? null,
+    topImageUrl: input.topImageUrl ?? null,
+    options: input.options,
+  });
   const sortOrder = await nextDishSortOrder(restaurantId, input.categoryId);
   const dish = await prisma.$transaction(async (tx) => {
     const d = await tx.dish.create({
@@ -296,6 +386,9 @@ export async function createDish(req: Request, restaurantId: string, input: Crea
         isFeatured: input.isFeatured,
         prepTimeMins: input.prepTimeMins ?? null,
         sortOrder,
+        ...extraData(input),
+        ...priced,
+        options: { create: optionRows(input.options) },
       },
       select: dishSelect,
     });
@@ -306,7 +399,14 @@ export async function createDish(req: Request, restaurantId: string, input: Crea
         entityType: 'Dish',
         entityId: d.id,
         restaurantId,
-        meta: { name: d.name, priceInPaise: d.priceInPaise, categoryId: d.categoryId },
+        meta: {
+          name: d.name,
+          priceInPaise: d.priceInPaise,
+          categoryId: d.categoryId,
+          pricing: d.pricing,
+          dishType: d.dishType,
+          options: d.options,
+        },
       },
       tx,
     );
@@ -333,15 +433,44 @@ export async function updateDish(
       ])
     : null;
   assertImage(restaurantId, input.imageUrl);
+  assertImage(restaurantId, input.topImageUrl);
+  const old = toDishDto(before);
+  // Back to a single price: the options go.
+  const options = input.pricing === 'SINGLE' ? [] : (input.options ?? old.options);
+  const priced = pricingData({ ...old, ...input, options } as DishDto);
   const sortOrder = moving ? await nextDishSortOrder(restaurantId, input.categoryId!) : undefined;
 
   const changedBefore = Object.fromEntries(
     Object.keys(input).map((k) => [k, before[k as keyof typeof before]]),
   );
   const dish = await prisma.$transaction(async (tx) => {
+    const {
+      options: _o,
+      pricing: _p,
+      dishType: _t,
+      typeTag: _g,
+      specialPriceInPaise: _s,
+      availableFrom: _f,
+      availableTo: _u,
+      topImageUrl: _i,
+      ...plain
+    } = input;
+    if (input.options !== undefined || input.pricing === 'SINGLE') {
+      await tx.dishOption.deleteMany({ where: { dishId: id } });
+      if (options.length) {
+        await tx.dishOption.createMany({
+          data: optionRows(options).map((o) => ({ ...o, dishId: id })),
+        });
+      }
+    }
     const d = await tx.dish.update({
       where: { id },
-      data: { ...input, ...(sortOrder !== undefined ? { sortOrder } : {}) },
+      data: {
+        ...plain,
+        ...extraData(input),
+        ...priced,
+        ...(sortOrder !== undefined ? { sortOrder } : {}),
+      },
       select: dishSelect,
     });
     await logActivity(
@@ -354,7 +483,7 @@ export async function updateDish(
         meta: {
           name: before.name,
           diff: diffOf(
-            { ...before, category: category?.[0]?.name },
+            { ...old, category: category?.[0]?.name },
             { ...input, categoryId: undefined, category: category?.[1].name },
           ),
           before: changedBefore,
@@ -477,20 +606,32 @@ export async function getPublicMenu(slug: string): Promise<PublicMenuDto> {
       dishes: {
         where: { deletedAt: null },
         orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-        select: {
-          id: true,
-          name: true,
-          description: true,
-          priceInPaise: true,
-          imageUrl: true,
-          isVeg: true,
-          spiceLevel: true,
-          isAvailable: true,
-          isFeatured: true,
-          prepTimeMins: true,
-        },
+        select: publicDishSelect,
       },
     },
   });
-  return { categories: categories.filter((c) => c.dishes.length > 0) };
+  // Special / seasonal dishes outside their dates are not offered.
+  const today = istDateString();
+  return {
+    categories: categories
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        dishes: c.dishes
+          .map((d) => {
+            const {
+              categoryId: _c,
+              sortOrder: _s,
+              ...rest
+            } = toDishDto({
+              ...d,
+              categoryId: '',
+              sortOrder: 0,
+            });
+            return rest;
+          })
+          .filter((d) => isInSeason(d, today)),
+      }))
+      .filter((c) => c.dishes.length > 0),
+  };
 }

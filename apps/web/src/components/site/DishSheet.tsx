@@ -3,7 +3,14 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { Clock, Flame } from 'lucide-react';
-import { MAX_LINE_QUANTITY, type PublicMenuDishDto } from '@scanzaa/shared';
+import {
+  dishChoices,
+  dishTag,
+  MAX_LINE_QUANTITY,
+  type DishOptionDto,
+  type PublicMenuDishDto,
+} from '@scanzaa/shared';
+import { cn } from '@/lib/cn';
 import { TenantButton } from '@/components/tenant/TenantButton';
 import { VegMark } from '@/components/tenant/MenuParts';
 import { formatPrice } from '@/lib/format';
@@ -24,11 +31,25 @@ export function DishSheet({
   currency: string;
   canOrder: boolean;
   onClose: () => void;
-  onAdd: (dish: PublicMenuDishDto, quantity: number, note: string) => void;
+  onAdd: (
+    dish: PublicMenuDishDto,
+    quantity: number,
+    note: string,
+    option: DishOptionDto | undefined,
+  ) => void;
 }) {
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState('');
+  const choices = dish ? dishChoices(dish) : [];
+  // Nothing preselected: the guest picks the portion (a wrong default is an easy mistake to miss).
+  const [optionName, setOptionName] = useState<string | null>(null);
+  const option = choices.find((c) => c.name === optionName);
+  const [view, setView] = useState<'front' | 'top'>('front');
+  const photo = view === 'top' && dish?.topImageUrl ? dish.topImageUrl : dish?.imageUrl;
+  const tag = dish && dish.dishType !== 'BOTH' ? dishTag(dish) : null;
   const soldOut = dish ? !dish.isAvailable : false;
+  const unitPrice = option?.priceInPaise ?? dish?.priceInPaise ?? 0;
+  const needsChoice = choices.length > 0 && !option;
 
   return (
     <Sheet
@@ -37,16 +58,28 @@ export function DishSheet({
       title={dish?.name ?? ''}
       hideTitle
       media={
-        dish?.imageUrl ? (
+        photo ? (
           <div className="relative aspect-[16/10] w-full bg-(--t-primary-soft)">
-            <Image
-              src={dish.imageUrl}
-              alt=""
-              fill
-              unoptimized
-              sizes="512px"
-              className="object-cover"
-            />
+            <Image src={photo} alt="" fill unoptimized sizes="512px" className="object-cover" />
+            {dish?.topImageUrl && dish.imageUrl && (
+              <div
+                role="group"
+                aria-label="Photo"
+                className="absolute bottom-2 left-2 flex rounded-full bg-black/55 p-0.5 text-xs font-medium text-white"
+              >
+                {(['front', 'top'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={view === v}
+                    onClick={() => setView(v)}
+                    className={cn('rounded-full px-3 py-1', view === v && 'bg-white text-black')}
+                  >
+                    {v === 'front' ? 'Front view' : 'Top view'}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ) : undefined
       }
@@ -55,14 +88,14 @@ export function DishSheet({
           <TenantButton
             size="lg"
             className="w-full justify-between"
-            disabled={soldOut}
-            onClick={() => onAdd(dish, quantity, note)}
+            disabled={soldOut || needsChoice}
+            onClick={() => onAdd(dish, quantity, note, option)}
           >
-            <span>{soldOut ? 'Sold out' : `Add ${quantity} to order`}</span>
-            {!soldOut && (
-              <span className="tabular-nums">
-                {formatPrice(dish.priceInPaise * quantity, currency)}
-              </span>
+            <span>
+              {soldOut ? 'Sold out' : needsChoice ? 'Choose an option' : `Add ${quantity} to order`}
+            </span>
+            {!soldOut && !needsChoice && (
+              <span className="tabular-nums">{formatPrice(unitPrice * quantity, currency)}</span>
             )}
           </TenantButton>
         ) : undefined
@@ -75,8 +108,20 @@ export function DishSheet({
             {/* The sheet's (screen-reader) title already names the dish. */}
             <span aria-hidden>{dish.name}</span>
           </p>
+          {tag && (
+            <span className="mt-1.5 inline-block rounded-full bg-(--t-primary-soft) px-2.5 py-0.5 text-xs font-semibold text-(--t-primary-soft-text)">
+              {tag}
+            </span>
+          )}
           <p className="mt-1 text-lg font-semibold tabular-nums">
-            {formatPrice(dish.priceInPaise, currency)}
+            {choices.length > 0 && !option && (
+              <span className="mr-1 text-sm font-normal text-(--t-muted)">from</span>
+            )}
+            {formatPrice(
+              option?.priceInPaise ??
+                (choices.length ? Math.min(...choices.map((c) => c.priceInPaise)) : unitPrice),
+              currency,
+            )}
             {soldOut && (
               <span className="ml-2 text-sm font-normal text-(--t-muted)">· Sold out</span>
             )}
@@ -105,6 +150,36 @@ export function DishSheet({
             </ul>
           )}
 
+          {choices.length > 0 && !soldOut && (
+            <fieldset className="mt-5">
+              <legend className="text-sm font-medium">
+                {dish.pricing === 'DRY_GRAVY' ? 'Dry or gravy?' : 'Choose one'}
+              </legend>
+              <div role="radiogroup" className="mt-2 grid grid-cols-2 gap-2">
+                {choices.map((c) => {
+                  const on = c.name === optionName;
+                  return (
+                    <button
+                      key={c.name}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setOptionName(c.name)}
+                      className={cn(
+                        'flex min-h-12 items-center justify-between gap-2 rounded-(--t-radius) border px-3 py-2 text-left text-sm transition-colors',
+                        on
+                          ? 'border-(--t-primary) bg-(--t-primary-soft) font-semibold text-(--t-primary-soft-text)'
+                          : 'border-(--t-line) bg-(--t-surface)',
+                      )}
+                    >
+                      <span>{c.name}</span>
+                      <span className="tabular-nums">{formatPrice(c.priceInPaise, currency)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
           {canOrder && !soldOut && (
             <div className="mt-5 space-y-4">
               <div className="flex items-center justify-between gap-3">

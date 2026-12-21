@@ -3,7 +3,12 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { MAX_LINE_QUANTITY, MAX_ORDER_LINES } from '@scanzaa/shared';
+import {
+  dishChoices,
+  MAX_LINE_QUANTITY,
+  MAX_ORDER_LINES,
+  type DishPricingFields,
+} from '@scanzaa/shared';
 
 // ---------- table (sessionStorage: this tab, this visit) ----------
 
@@ -59,9 +64,11 @@ export function useTable(slug: string): TableContext | null | undefined {
 // ---------- cart (localStorage, one cart per table QR) ----------
 
 export type CartLine = {
-  /** dishId + note: the same dish with a different note is its own line. */
+  /** dishId + option + note: the same dish with a different portion or note is its own line. */
   key: string;
   dishId: string;
+  /** The chosen option ("Half", "Gravy"), for dishes with choices (Prompt 30). */
+  option?: string | undefined;
   name: string;
   isVeg: boolean;
   /** Menu price when added; the API recalculates every price when the order is placed. */
@@ -76,10 +83,11 @@ type CartState = {
   setQuantity: (qrToken: string, key: string, quantity: number) => void;
   clear: (qrToken: string) => void;
   /** Keep prices / names in step with the menu and drop dishes that are gone. */
-  sync: (qrToken: string, dishes: Map<string, { name: string; priceInPaise: number }>) => void;
+  sync: (qrToken: string, dishes: Map<string, { name: string } & DishPricingFields>) => void;
 };
 
-const lineKey = (dishId: string, note: string) => `${dishId}::${note.trim().toLowerCase()}`;
+const lineKey = (dishId: string, option: string | undefined, note: string) =>
+  `${dishId}::${option ?? ''}::${note.trim().toLowerCase()}`;
 const clamp = (n: number) => Math.max(0, Math.min(MAX_LINE_QUANTITY, Math.round(n)));
 
 export const useCartStore = create<CartState>()(
@@ -90,7 +98,7 @@ export const useCartStore = create<CartState>()(
         set((s) => {
           const lines = s.carts[qrToken] ?? [];
           const note = line.note.trim();
-          const key = lineKey(line.dishId, note);
+          const key = lineKey(line.dishId, line.option, note);
           const existing = lines.find((l) => l.key === key);
           if (!existing && lines.length >= MAX_ORDER_LINES) return s;
           const next = existing
@@ -120,12 +128,15 @@ export const useCartStore = create<CartState>()(
         set((s) => {
           const lines = s.carts[qrToken];
           if (!lines) return s;
-          const next = lines
-            .filter((l) => dishes.has(l.dishId))
-            .map((l) => {
-              const d = dishes.get(l.dishId)!;
-              return { ...l, name: d.name, pricePaise: d.priceInPaise };
-            });
+          const next = lines.flatMap((l) => {
+            const d = dishes.get(l.dishId);
+            if (!d) return [];
+            // A portion that was renamed or removed (or a dish that now has choices) leaves the cart.
+            const choices = dishChoices(d);
+            const chosen = choices.find((c) => c.name === l.option);
+            if (choices.length ? !chosen : l.option) return [];
+            return [{ ...l, name: d.name, pricePaise: chosen?.priceInPaise ?? d.priceInPaise }];
+          });
           const same = JSON.stringify(next) === JSON.stringify(lines);
           return same ? s : { carts: { ...s.carts, [qrToken]: next } };
         }),

@@ -14,6 +14,7 @@ import {
 } from '@scanzaa/shared';
 import { ApiError, getErrorMessage } from '@/lib/api';
 import { isNotPaired, kioskMenu, kioskOrder, kioskSession } from './api';
+import { splitKey } from '@/components/restaurant/OptionChooser';
 import { MenuScreen } from './MenuScreen';
 import {
   AttractScreen,
@@ -25,6 +26,7 @@ import {
 } from './screens';
 
 type Screen = 'attract' | 'type' | 'menu' | 'done';
+/** dish (+ option) → quantity; keys from cartKey(). */
 export type Cart = Record<string, number>;
 
 /**
@@ -141,7 +143,10 @@ export function KioskApp({
     mutationFn: (customerName: string) =>
       kioskOrder(slug, {
         orderType: orderType ?? 'DINE_IN',
-        items: Object.entries(cart).map(([dishId, quantity]) => ({ dishId, quantity })),
+        items: Object.entries(cart).map(([key, quantity]) => {
+          const { dishId, option } = splitKey(key);
+          return { dishId, quantity, ...(option ? { option } : {}) };
+        }),
         ...(customerName ? { customerName } : {}),
       }),
     onSuccess: (r) => {

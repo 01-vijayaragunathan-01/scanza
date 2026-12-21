@@ -1,4 +1,7 @@
 import {
+  dishChoices,
+  isInSeason,
+  lineName,
   actingRestaurantRole,
   ACTIVE_ORDER_STATUSES,
   canTransitionOrder,
@@ -137,7 +140,12 @@ function totalsOf(
 
 // ---------- placing orders ----------
 
-type Line = { dishId: string; quantity: number; note?: string | undefined };
+type Line = {
+  dishId: string;
+  quantity: number;
+  option?: string | undefined;
+  note?: string | undefined;
+};
 
 /** Server-side prices (never the client's): snapshot name + price, compute tax. */
 async function priceLines(
@@ -156,12 +164,33 @@ async function priceLines(
       isAvailable: true,
       deletedAt: true,
       category: { select: { isActive: true, deletedAt: true } },
+      pricing: true,
+      dishType: true,
+      typeTag: true,
+      specialPriceInPaise: true,
+      availableFrom: true,
+      availableTo: true,
+      options: { select: { name: true, priceInPaise: true }, orderBy: { sortOrder: 'asc' } },
     },
+  });
+  const today = istDateString();
+  const ymd = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+  const fields = (d: (typeof dishes)[number]) => ({
+    ...d,
+    availableFrom: ymd(d.availableFrom),
+    availableTo: ymd(d.availableTo),
   });
   const byId = new Map(dishes.map((d) => [d.id, d]));
   const unavailable = ids.filter((id) => {
     const d = byId.get(id);
-    return !d || d.deletedAt || !d.isAvailable || !d.category.isActive || d.category.deletedAt;
+    return (
+      !d ||
+      d.deletedAt ||
+      !d.isAvailable ||
+      !d.category.isActive ||
+      d.category.deletedAt ||
+      !isInSeason(fields(d), today)
+    );
   });
   if (unavailable.length > 0) {
     throw new AppError(409, 'DISH_UNAVAILABLE', 'Some dishes are not available right now', {
@@ -171,10 +200,26 @@ async function priceLines(
   }
   const items = lines.map((l) => {
     const d = byId.get(l.dishId)!;
+    // Dishes with choices (portions, dry / gravy, regular / special) are priced by the chosen option.
+    const choices = dishChoices(fields(d));
+    const chosen = choices.length
+      ? choices.find((c) => c.name.toLowerCase() === l.option?.trim().toLowerCase())
+      : undefined;
+    if (choices.length && !chosen) {
+      throw new AppError(
+        400,
+        'INVALID_OPTION',
+        l.option
+          ? `"${l.option}" is not an option for ${d.name} any more. Please choose again.`
+          : `Choose an option for ${d.name}: ${choices.map((c) => c.name).join(', ')}`,
+        { dishId: d.id, options: choices.map((c) => c.name) },
+      );
+    }
     return {
       dishId: d.id,
-      nameSnapshot: d.name,
-      pricePaise: d.priceInPaise,
+      nameSnapshot: lineName(d.name, chosen?.name),
+      optionName: chosen?.name ?? null,
+      pricePaise: chosen?.priceInPaise ?? d.priceInPaise,
       quantity: l.quantity,
       note: l.note ?? null,
     };

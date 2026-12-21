@@ -49,6 +49,7 @@ export const kioskOrderSchema = z.object({
       z.object({
         dishId: id,
         quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
+        option: z.string().trim().min(1).max(30).optional(),
       }),
     )
     .min(1, 'Add at least one dish')

@@ -4,6 +4,10 @@ import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import Image from 'next/image';
 import { ArrowLeft, Minus, Plus, ShoppingBag } from 'lucide-react';
 import {
+  dishChoices,
+  dishFromPrice,
+  dishTag,
+  lineName,
   MAX_LINE_QUANTITY,
   MAX_ORDER_LINES,
   ORDER_TYPE_LABEL,
@@ -17,6 +21,7 @@ import { VegMark } from '@/components/tenant/MenuParts';
 import { TenantButton } from '@/components/tenant/TenantButton';
 import { formatPrice } from '@/components/tenant/theme';
 import { cn } from '@/lib/cn';
+import { cartKey, splitKey } from '@/components/restaurant/OptionChooser';
 import type { Cart } from './KioskApp';
 
 type Props = {
@@ -49,12 +54,29 @@ export function MenuScreen(p: Props) {
     return m;
   }, [menu]);
 
-  const lines = Object.entries(cart).flatMap(([id, quantity]) => {
-    const dish = byId.get(id);
-    return dish ? [{ dish, quantity }] : [];
+  const lines = Object.entries(cart).flatMap(([key, quantity]) => {
+    const { dishId, option } = splitKey(key);
+    const dish = byId.get(dishId);
+    if (!dish) return [];
+    const choices = dishChoices(dish);
+    const chosen = choices.find((c) => c.name === option);
+    // A portion that no longer exists drops out of the order.
+    if (choices.length && !chosen) return [];
+    return [
+      {
+        key,
+        dish,
+        quantity,
+        label: lineName(dish.name, option),
+        unitPaise: chosen?.priceInPaise ?? dish.priceInPaise,
+      },
+    ];
   });
+  const [choosing, setChoosing] = useState<PublicMenuDishDto | null>(null);
+  const inCart = (dishId: string) =>
+    lines.filter((l) => l.dish.id === dishId).reduce((n, l) => n + l.quantity, 0);
   const count = lines.reduce((n, l) => n + l.quantity, 0);
-  const subtotal = lines.reduce((n, l) => n + l.dish.priceInPaise * l.quantity, 0);
+  const subtotal = lines.reduce((n, l) => n + l.unitPaise * l.quantity, 0);
   const { taxPaise, totalPaise } = orderTotals(
     subtotal,
     restaurant.taxPercent,
@@ -141,9 +163,10 @@ export function MenuScreen(p: Props) {
                   <li key={d.id}>
                     <DishTile
                       dish={d}
-                      qty={cart[d.id] ?? 0}
-                      price={price(d.priceInPaise)}
+                      qty={dishChoices(d).length ? inCart(d.id) : (cart[d.id] ?? 0)}
+                      price={`${dishChoices(d).length ? 'from ' : ''}${price(dishFromPrice(d))}`}
                       onQty={(q) => setQty(d.id, q)}
+                      onChoose={dishChoices(d).length ? () => setChoosing(d) : undefined}
                     />
                   </li>
                 ))}
@@ -169,6 +192,52 @@ export function MenuScreen(p: Props) {
           </div>
         )}
       </section>
+
+      {choosing && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Choose for ${choosing.name}`}
+          className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-6"
+          onClick={() => setChoosing(null)}
+        >
+          <div
+            className="w-full max-w-xl rounded-(--t-card-radius) bg-(--t-bg) p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="font-(family-name:--t-font-heading) text-3xl font-bold">
+              {choosing.name}
+            </h2>
+            <p className="mt-1 text-xl text-(--t-muted)">
+              {choosing.pricing === 'DRY_GRAVY' ? 'Dry or gravy?' : 'Choose one'}
+            </p>
+            <div className="mt-5 grid gap-3">
+              {dishChoices(choosing).map((o) => (
+                <button
+                  key={o.name}
+                  type="button"
+                  onClick={() => {
+                    const key = cartKey(choosing.id, o.name);
+                    setQty(key, (cart[key] ?? 0) + 1);
+                    setChoosing(null);
+                  }}
+                  className="flex h-20 items-center justify-between rounded-(--t-radius) border-2 border-(--t-line) bg-(--t-surface) px-6 text-2xl font-semibold active:border-(--t-primary) active:bg-(--t-primary-soft)"
+                >
+                  <span>{o.name}</span>
+                  <span className="tabular-nums">{price(o.priceInPaise)}</span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setChoosing(null)}
+              className="mt-4 h-14 w-full rounded-(--t-radius) text-xl font-medium text-(--t-muted)"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ----- order panel ----- */}
       <aside
@@ -199,13 +268,17 @@ function DishTile({
   qty,
   price,
   onQty,
+  onChoose,
 }: {
   dish: PublicMenuDishDto;
   qty: number;
   price: string;
   onQty: (q: number) => void;
+  /** Dishes with choices open the chooser instead of a stepper. */
+  onChoose?: (() => void) | undefined;
 }) {
   const soldOut = !dish.isAvailable;
+  const tag = dish.dishType === 'BOTH' ? null : dishTag(dish);
   return (
     <article
       className={cn(
@@ -237,11 +310,20 @@ function DishTile({
           <VegMark isVeg={dish.isVeg} className="mt-1.5 shrink-0" />
           <span className="min-w-0">{dish.name}</span>
         </h2>
+        {tag && (
+          <span className="self-start rounded-full bg-(--t-primary-soft) px-3 py-1 text-sm font-semibold text-(--t-primary-soft-text)">
+            {tag}
+          </span>
+        )}
         <p className="mt-auto text-xl font-bold tabular-nums">{price}</p>
         {soldOut ? (
           <p className="grid h-14 place-items-center rounded-xl bg-(--t-bg) text-lg font-semibold text-(--t-muted)">
             Sold out
           </p>
+        ) : onChoose ? (
+          <TenantButton size="lg" className="h-14 w-full text-xl" onClick={onChoose}>
+            {qty > 0 ? `Added ${qty} · add more` : 'Choose'}
+          </TenantButton>
         ) : qty === 0 ? (
           <TenantButton size="lg" className="h-14 w-full text-xl" onClick={() => onQty(1)}>
             Add
@@ -295,7 +377,13 @@ function OrderPanel({
   error,
   onPlace,
 }: Props & {
-  lines: { dish: PublicMenuDishDto; quantity: number }[];
+  lines: {
+    key: string;
+    dish: PublicMenuDishDto;
+    quantity: number;
+    label: string;
+    unitPaise: number;
+  }[];
   subtotal: number;
   taxPaise: number;
   totalPaise: number;
@@ -325,13 +413,13 @@ function OrderPanel({
             Nothing yet. Tap “Add” on a dish.
           </li>
         )}
-        {lines.map(({ dish, quantity }) => (
-          <li key={dish.id} className="flex items-center justify-between gap-3 py-3">
+        {lines.map(({ key, dish, quantity, label, unitPaise }) => (
+          <li key={key} className="flex items-center justify-between gap-3 py-3">
             <div className="min-w-0">
-              <p className="text-xl leading-snug font-semibold">{dish.name}</p>
+              <p className="text-xl leading-snug font-semibold">{label}</p>
               {dish.isAvailable ? (
                 <p className="text-lg text-(--t-muted) tabular-nums">
-                  {price(dish.priceInPaise * quantity)}
+                  {price(unitPaise * quantity)}
                 </p>
               ) : (
                 <p className="text-lg font-medium text-red-700">Sold out</p>
@@ -339,12 +427,12 @@ function OrderPanel({
             </div>
             {dish.isAvailable ? (
               <div className="w-40 shrink-0">
-                <Stepper qty={quantity} name={dish.name} onQty={(q) => setQty(dish.id, q)} />
+                <Stepper qty={quantity} name={label} onQty={(q) => setQty(key, q)} />
               </div>
             ) : (
               <button
                 type="button"
-                onClick={() => setQty(dish.id, 0)}
+                onClick={() => setQty(key, 0)}
                 className="h-12 shrink-0 rounded-xl bg-red-50 px-5 text-lg font-semibold text-red-800"
               >
                 Remove

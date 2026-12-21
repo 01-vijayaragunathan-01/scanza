@@ -124,18 +124,8 @@ export function WebsiteEditor({ restaurant }: { restaurant: RestaurantDetailDto 
   });
   const dishes: PublicMenuDishDto[] = useMemo(
     () =>
-      (dishesQuery.data?.data ?? []).map((d) => ({
-        id: d.id,
-        name: d.name,
-        description: d.description,
-        priceInPaise: d.priceInPaise,
-        imageUrl: d.imageUrl,
-        isVeg: d.isVeg,
-        spiceLevel: d.spiceLevel,
-        isAvailable: d.isAvailable,
-        isFeatured: d.isFeatured,
-        prepTimeMins: d.prepTimeMins,
-      })),
+      // A full dish is a menu dish with two extra fields (category, order): it fits as it is.
+      dishesQuery.data?.data ?? [],
     [dishesQuery.data],
   );
   const info = {

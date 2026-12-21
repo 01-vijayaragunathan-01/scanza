@@ -6,6 +6,7 @@ export * from './site';
 export * from './siteTemplates';
 export * from './types';
 export * from './activity';
+export * from './dishes';
 export * from './schemas/common';
 export * from './schemas/auth';
 export * from './schemas/users';

@@ -205,26 +205,62 @@ model MenuCategory {
 }
 
 model Dish {
-  id           String       @id @default(cuid())
-  restaurantId String
-  categoryId   String
-  name         String
-  description  String?
-  priceInPaise Int
-  imageUrl     String?
-  isVeg        Boolean      @default(true)
-  spiceLevel   Int          @default(0) // 0-3
-  isAvailable  Boolean      @default(true)
-  isFeatured   Boolean      @default(false)
-  prepTimeMins Int?
-  sortOrder    Int          @default(0)
-  deletedAt    DateTime? // soft delete keeps old orders valid
-  restaurant   Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  id                  String       @id @default(cuid())
+  restaurantId        String
+  categoryId          String
+  name                String
+  description         String?
+  priceInPaise        Int
+  imageUrl            String?
+  isVeg               Boolean      @default(true)
+  spiceLevel          Int          @default(0) // 0-3
+  isAvailable         Boolean      @default(true)
+  isFeatured          Boolean      @default(false)
+  prepTimeMins        Int?
+  sortOrder           Int          @default(0)
+  deletedAt           DateTime? // soft delete keeps old orders valid
+  restaurant          Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   // NoAction (checked at end of statement) so a restaurant hard delete can cascade categories + dishes together
-  category     MenuCategory @relation(fields: [categoryId], references: [id], onDelete: NoAction)
-  orderItems   OrderItem[] // + added
+  category            MenuCategory @relation(fields: [categoryId], references: [id], onDelete: NoAction)
+  orderItems          OrderItem[] // + added
+  // + added (Prompt 30): pricing structure, dish type, second photo
+  pricing             DishPricing  @default(SINGLE)
+  dishType            DishType     @default(STANDARD)
+  typeTag             String?
+  specialPriceInPaise Int? // BOTH: the special version's price (priceInPaise = regular)
+  availableFrom       DateTime?    @db.Date
+  availableTo         DateTime?    @db.Date
+  topImageUrl         String?
+  options             DishOption[]
 
   @@index([restaurantId, categoryId])
+}
+
+/// Prompt 30: a priced choice of a dish (Quarter / Half / Full, Dry / Gravy). Replaced as a list when the dish is saved;
+/// orders keep the chosen name in OrderItem.optionName.
+model DishOption {
+  id           String @id @default(cuid())
+  dishId       String
+  name         String
+  priceInPaise Int
+  sortOrder    Int    @default(0)
+  dish         Dish   @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@index([dishId])
+}
+
+enum DishPricing {
+  SINGLE
+  PORTIONS
+  DRY_GRAVY
+}
+
+enum DishType {
+  STANDARD
+  REGULAR
+  SPECIAL
+  SEASONAL
+  BOTH
 }
 
 model Table {
@@ -305,6 +341,7 @@ model OrderItem {
   quantity     Int
   note         String?
   status       OrderItemStatus @default(PENDING)
+  optionName   String? // + added (Prompt 30): "Half", "Gravy"; nameSnapshot already includes it
   order        Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   dish         Dish            @relation(fields: [dishId], references: [id], onDelete: NoAction) // + added
 

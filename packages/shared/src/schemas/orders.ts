@@ -13,6 +13,8 @@ export const MAX_LINE_QUANTITY = 50;
 const orderLineSchema = z.object({
   dishId: id,
   quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
+  /** The chosen option's name ("Half", "Gravy", "Special"), for dishes with choices (Prompt 30). */
+  option: z.string().trim().min(1).max(30).optional(),
   note: z.string().trim().max(200).optional(),
 });
 

@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import type { PublicMenuDishDto, PublicMenuDto, PublicRestaurantDto } from '@scanzaa/shared';
+import {
+  lineName,
+  type PublicMenuDishDto,
+  type PublicMenuDto,
+  type PublicRestaurantDto,
+} from '@scanzaa/shared';
 import { CartBar, MenuSection, VegMark } from '@/components/tenant/MenuParts';
 import { TenantButton } from '@/components/tenant/TenantButton';
 import { cn } from '@/lib/cn';
@@ -79,7 +84,7 @@ export function SiteMenu({
   }, [lines]);
   useEffect(() => {
     if (!table) return;
-    const dishes = new Map<string, { name: string; priceInPaise: number }>();
+    const dishes = new Map<string, PublicMenuDishDto>();
     for (const c of menu.categories) for (const d of c.dishes) dishes.set(d.id, d);
     sync(table.qrToken, dishes);
   }, [menu, table, sync]);
@@ -267,16 +272,19 @@ export function SiteMenu({
             currency={currency}
             canOrder
             onClose={() => setOpenDish(null)}
-            onAdd={(dish, quantity, note) => {
+            onAdd={(dish, quantity, note, option) => {
               add(table.qrToken, {
                 dishId: dish.id,
+                option: option?.name,
                 name: dish.name,
                 isVeg: dish.isVeg,
-                pricePaise: dish.priceInPaise,
+                pricePaise: option?.priceInPaise ?? dish.priceInPaise,
                 note,
                 quantity,
               });
-              setAnnouncement(`Added ${quantity} × ${dish.name} to your order.`);
+              setAnnouncement(
+                `Added ${quantity} × ${lineName(dish.name, option?.name)} to your order.`,
+              );
               setOpenDish(null);
             }}
           />

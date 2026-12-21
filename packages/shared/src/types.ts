@@ -1,3 +1,4 @@
+import type { DishOptionDto, DishPricing, DishType } from './dishes';
 import type {
   LeadStatus,
   OrderItemStatus,
@@ -227,6 +228,16 @@ export type DishDto = {
   isFeatured: boolean;
   prepTimeMins: number | null;
   sortOrder: number;
+  /** Prompt 30 — see dishes.ts. */
+  pricing: DishPricing;
+  dishType: DishType;
+  typeTag: string | null;
+  specialPriceInPaise: number | null;
+  /** YYYY-MM-DD (IST), special / seasonal dishes only. */
+  availableFrom: string | null;
+  availableTo: string | null;
+  topImageUrl: string | null;
+  options: DishOptionDto[];
 };
 
 /** GET /public/restaurants/:slug/menu — sold-out dishes are included with isAvailable = false. */

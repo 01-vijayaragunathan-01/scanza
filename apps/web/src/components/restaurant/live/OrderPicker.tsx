@@ -4,6 +4,9 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Minus, Plus } from 'lucide-react';
 import {
+  dishChoices,
+  dishFromPrice,
+  lineName,
   MAX_LINE_QUANTITY,
   MAX_ORDER_LINES,
   orderTotals,
@@ -25,6 +28,7 @@ import { cn } from '@/lib/cn';
 import { formatPrice, plural } from '@/lib/format';
 import { useSocketEvent } from '@/lib/socket';
 import { toast } from '@/lib/toast';
+import { cartKey, OptionChooser, splitKey } from '../OptionChooser';
 import { fetchAll } from './useLiveOrders';
 
 const ALL = 'all';
@@ -93,13 +97,22 @@ export function OrderPicker({
   }, [dishes.data, visibleCats, activeCatIds, search, cat]);
 
   const byId = useMemo(() => new Map((dishes.data ?? []).map((d) => [d.id, d])), [dishes.data]);
+  // Keys are dish + option ("Chicken Tikka · Half" and "· Full" are separate lines).
   const lines = Object.entries(qty).filter(([, n]) => n > 0);
+  const priceOf = (key: string) => {
+    const { dishId, option } = splitKey(key);
+    const d = byId.get(dishId);
+    if (!d) return 0;
+    return dishChoices(d).find((c) => c.name === option)?.priceInPaise ?? d.priceInPaise;
+  };
   const count = lines.reduce((n, [, q]) => n + q, 0);
-  const subtotal = lines.reduce((n, [id, q]) => n + (byId.get(id)?.priceInPaise ?? 0) * q, 0);
-  const blocked = lines.some(([id]) => {
-    const d = byId.get(id);
+  const subtotal = lines.reduce((n, [key, q]) => n + priceOf(key) * q, 0);
+  const blocked = lines.some(([key]) => {
+    const d = byId.get(splitKey(key).dishId);
     return !d || !available(d);
   });
+  const [choosing, setChoosing] = useState<DishDto | null>(null);
+  const linesOf = (dishId: string) => lines.filter(([key]) => splitKey(key).dishId === dishId);
 
   const change = (id: string, delta: number) =>
     setQty((s) => {
@@ -124,7 +137,10 @@ export function OrderPicker({
     mutationFn: () => {
       const body: CreateStaffOrderInput = {
         tableId: table!.id,
-        items: lines.map(([dishId, quantity]) => ({ dishId, quantity })),
+        items: lines.map(([key, quantity]) => {
+          const { dishId, option } = splitKey(key);
+          return { dishId, quantity, ...(option ? { option } : {}) };
+        }),
         ...(note.trim() ? { note: note.trim() } : {}),
       };
       return apiPost<OrderDto>(`${base}/orders`, body);
@@ -210,7 +226,8 @@ export function OrderPicker({
       ) : (
         <ul className="mt-3 divide-y divide-line">
           {list.map((d) => {
-            const n = qty[d.id] ?? 0;
+            const choices = dishChoices(d);
+            const n = linesOf(d.id).reduce((t, [, q]) => t + q, 0);
             const ok = available(d);
             return (
               <li
@@ -221,16 +238,48 @@ export function OrderPicker({
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{d.name}</p>
                   <p className="text-sm text-muted tabular-nums">
-                    {formatPrice(d.priceInPaise)}
+                    {choices.length > 0 && 'from '}
+                    {formatPrice(dishFromPrice(d))}
                     {!ok && <span className="ml-2 font-medium text-danger">Sold out</span>}
                   </p>
+                  {choices.length > 0 && linesOf(d.id).length > 0 && (
+                    <ul className="mt-1.5 flex flex-col gap-1">
+                      {linesOf(d.id).map(([key, q]) => (
+                        <li key={key} className="flex items-center gap-2 text-sm">
+                          <span className="min-w-0 flex-1 truncate text-ink">
+                            {splitKey(key).option}
+                          </span>
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            className="size-8"
+                            onClick={() => change(key, -1)}
+                            aria-label={`One less ${lineName(d.name, splitKey(key).option)}`}
+                          >
+                            <Minus />
+                          </Button>
+                          <span className="w-6 text-center font-semibold tabular-nums">{q}</span>
+                          <Button
+                            size="icon"
+                            variant="outline"
+                            className="size-8"
+                            onClick={() => change(key, 1)}
+                            disabled={!ok || q >= MAX_LINE_QUANTITY}
+                            aria-label={`One more ${lineName(d.name, splitKey(key).option)}`}
+                          >
+                            <Plus />
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
                 <div
                   className="flex items-center gap-1"
                   role="group"
                   aria-label={`Quantity of ${d.name}`}
                 >
-                  {n > 0 && (
+                  {n > 0 && choices.length === 0 && (
                     <>
                       <Button
                         size="icon"
@@ -253,8 +302,8 @@ export function OrderPicker({
                     size="icon"
                     variant={n > 0 ? 'primary' : 'outline'}
                     className="size-9"
-                    onClick={() => change(d.id, 1)}
-                    disabled={!ok || n >= MAX_LINE_QUANTITY}
+                    onClick={() => (choices.length ? setChoosing(d) : change(d.id, 1))}
+                    disabled={!ok || (choices.length === 0 && n >= MAX_LINE_QUANTITY)}
                     aria-label={`Add ${d.name}`}
                   >
                     <Plus />
@@ -265,6 +314,15 @@ export function OrderPicker({
           })}
         </ul>
       )}
+      <OptionChooser
+        dish={choosing}
+        options={choosing ? dishChoices(choosing) : []}
+        onClose={() => setChoosing(null)}
+        onPick={(o) => {
+          if (choosing) change(cartKey(choosing.id, o.name), 1);
+          setChoosing(null);
+        }}
+      />
     </Drawer>
   );
 }

@@ -1,6 +1,12 @@
 import Image from 'next/image';
 import { ShoppingBag } from 'lucide-react';
-import type { PublicMenuDishDto, TenantTheme } from '@scanzaa/shared';
+import {
+  dishChoices,
+  dishFromPrice,
+  dishTag,
+  type PublicMenuDishDto,
+  type TenantTheme,
+} from '@scanzaa/shared';
 import { cn } from '@/lib/cn';
 import { TenantButton } from './TenantButton';
 import { formatPrice } from './theme';
@@ -107,6 +113,8 @@ export function DishCard({
   inCart?: number;
 }) {
   const soldOut = !dish.isAvailable;
+  // "Both" dishes show their tag in the choices, not on the card.
+  const tag = dish.dishType === 'BOTH' ? null : dishTag(dish);
   const add = canOrder ? (
     <TenantButton
       size="sm"
@@ -122,14 +130,26 @@ export function DishCard({
   const heading = (
     <h3 className="flex items-start gap-2 font-(family-name:--t-font-heading) font-semibold">
       <VegMark isVeg={dish.isVeg} className="mt-0.5" />
-      <span className="min-w-0">{dish.name}</span>
+      <span className="min-w-0">
+        {dish.name}
+        {tag && (
+          <span className="ml-2 inline-block rounded-full bg-(--t-primary-soft) px-2 py-0.5 align-middle text-xs font-semibold text-(--t-primary-soft-text)">
+            {tag}
+          </span>
+        )}
+      </span>
     </h3>
   );
   const description = dish.description ? (
     <p className="mt-1 line-clamp-2 text-sm text-(--t-muted)">{dish.description}</p>
   ) : null;
   const price = (
-    <span className="font-semibold tabular-nums">{formatPrice(dish.priceInPaise, currency)}</span>
+    <span className="font-semibold tabular-nums">
+      {dishChoices(dish).length > 0 && (
+        <span className="mr-1 text-sm font-normal text-(--t-muted)">from</span>
+      )}
+      {formatPrice(dishFromPrice(dish), currency)}
+    </span>
   );
 
   if (menuStyle === 'list') {
