@@ -79,6 +79,7 @@ It then calls every non-public route without a session and expects 401. It also 
 | 30 / min | image uploads |
 | 5 / min | login, per IP + email |
 | 8 wrong tries / 10 min per IP and restaurant (40 per restaurant) | kiosk pairing code; successful pairings do not count |
+| 3 accepted / 10 min per IP and restaurant | guest feedback (anonymous; honeypot field; nothing identifying is stored) |
 | 10 / min per kiosk device (its cookie) | kiosk orders; kiosks sharing one Wi-Fi address don't block each other |
 | 5 / 10 min | landing demo form `POST /public/leads`, per IP; plus a honeypot field, a 2.5 s minimum fill time and same-phone de-duplication for 24 h |
 

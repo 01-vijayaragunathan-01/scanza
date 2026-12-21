@@ -51,6 +51,8 @@ export const Permission = {
   KIOSK_MANAGE: 'kiosk.manage',
   /** Offers: price cuts, buy X get Y, bill discounts (Prompt 31) */
   OFFERS_MANAGE: 'offers.manage',
+  /** Read guest feedback (Prompt 32) */
+  FEEDBACK_VIEW: 'feedback.view',
 } as const;
 export type Permission = (typeof Permission)[keyof typeof Permission];
 
@@ -88,6 +90,7 @@ export const PERMISSIONS: Record<Permission, readonly Role[]> = {
   [Permission.BILLING_SETTINGS]: [SA, AD, OW],
   [Permission.KIOSK_MANAGE]: [SA, AD, OW, MG],
   [Permission.OFFERS_MANAGE]: [SA, AD, OW, MG],
+  [Permission.FEEDBACK_VIEW]: [SA, AD, OW, MG],
 };
 
 /**

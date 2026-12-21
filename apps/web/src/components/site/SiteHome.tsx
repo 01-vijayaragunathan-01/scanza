@@ -48,6 +48,7 @@ export function siteLinks(site: SiteContent, info: Pick<SiteInfo, 'address' | 'p
   const sections = visibleSections(site, info, 1);
   return [
     { label: 'Menu', href: '/menu' },
+    { label: 'Feedback', href: '/feedback' },
     ...sections.flatMap((s) => {
       const label = LINK_LABEL[s.type];
       return label ? [{ label, anchor: s.type }] : [];

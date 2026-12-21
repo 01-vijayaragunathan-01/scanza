@@ -172,6 +172,7 @@ model Restaurant {
   bills          Bill[] // + added (Prompt 24)
   kioskDevices   KioskDevice[] // + added (Prompt 26)
   offers         Offer[] // + added (Prompt 31)
+  feedback       Feedback[] // + added (Prompt 32)
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
@@ -543,4 +544,22 @@ enum OfferKind {
   PRICE_CUT
   BUY_X_GET_Y
   ORDER_DISCOUNT
+}
+
+/// Prompt 32: anonymous guest feedback. Nothing that identifies the guest is stored (no IP, phone or email).
+model Feedback {
+  id           String     @id @default(cuid())
+  restaurantId String
+  overall      Int
+  food         Int?
+  service      Int?
+  cleanliness  Int?
+  liked        String[]   @default([])
+  improve      String[]   @default([])
+  comment      String?
+  tableLabel   String?
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@index([restaurantId, createdAt])
 }

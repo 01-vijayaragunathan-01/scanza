@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 32 (Phase G; Prompt 28 deployment postponed)
+**Current prompt:** 33 (Phase G; Prompt 28 deployment postponed)
 **Last updated:** 2026-12-22
 
 ---
@@ -49,7 +49,7 @@
 - [x] Prompt 29 — Super Admin can do everything (and it is recorded)
 - [x] Prompt 30 — Dish options: portions, dry / gravy, dish type, two photos
 - [x] Prompt 31 — Offers & combos (fully configurable)
-- [ ] Prompt 32 — Guest feedback
+- [x] Prompt 32 — Guest feedback
 - [ ] Prompt 33 — Dish clicks and order counts (Super Admin only)
 - [ ] Prompt 34 — Website redesign: mobile first, professional, more choices
 
@@ -1032,6 +1032,19 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
   the quick bill for 3 biryani shows the 10% bill offer and the bill comes to ₹564.
 - **How to test:** Offers → New offer → e.g. ₹ off 50 on a dish; Buy X get Y on breads; Discount on the bill 10% above
   ₹500. Open the table QR page on a phone and order; check the cart and the bill.
+
+### Prompt 32 — Guest feedback — 2026-12-22
+- **Guests:** `/feedback` on the restaurant's website (navigation link): table number (pre-filled from the QR), overall
+  stars, food / service / cleanliness stars, liked / improve chips, comment. Anonymous (nothing identifying stored),
+  rate-limited, honeypot against bots.
+- **Dashboard → Feedback** (Owner, Manager, Super Admin, Admin): averages, star breakdown, top chips, rating by day,
+  the list with filters.
+- **Fixed on the way:** an impossible date in the filters (e.g. month 13) gave a server error instead of a 400; a
+  refused form no longer uses up the guest's 3 tries; the "tap the stars" note now goes away once the guest rates.
+- **Checks:** typecheck, lint, prettier, `next build`; API tests 276/276 (new `feedback.test.ts`, 5); Edge run on a
+  throwaway restaurant (deleted): a guest on a phone from table T4 rates 4★ (food 5★), picks chips, comments; the
+  owner and the Super Admin see it with its averages and chips; no sideways scroll on the phone.
+- **How to test:** open `http://{slug}.localhost:3000/feedback` on a phone, send feedback, then Dashboard → Feedback.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

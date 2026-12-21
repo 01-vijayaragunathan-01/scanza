@@ -149,6 +149,13 @@ Owner and Manager (`billing.adjust`) add custom items, set discounts and void. P
 - Activity log: `bill.create`, `bill.item.add/remove`, `bill.discount`, `bill.discount.clear`, `bill.print`,
   `bill.pay`, `bill.void`.
 
+## Guest feedback (Prompt 32)
+
+- `POST /public/restaurants/:slug/feedback` `{ overall, food?, service?, cleanliness?, liked?, improve?, comment?,
+  tableLabel? }` → 201. Anonymous; 3 accepted per 10 min per address and restaurant; `website` is a honeypot.
+- `GET /restaurants/:rid/feedback?from&to&stars&withComment&page&limit` (`feedback.view`) → the list, with
+  `meta.summary` (count, averages, star distribution, chip counts, daily trend) and `meta.range`.
+
 ## Offers and combos (Prompt 31)
 
 - `GET / POST /restaurants/:rid/offers`, `PATCH / DELETE /restaurants/:rid/offers/:id` (`offers.manage`): `name`,

@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   ListChecks,
+  MessageSquareText,
   QrCode,
   Settings,
   Store,
@@ -139,6 +140,13 @@ export const restaurantNav: readonly NavItem[] = [
     segment: 'tables',
     icon: QrCode,
     permission: Permission.TABLES_MANAGE,
+  },
+  {
+    key: 'feedback',
+    label: 'Feedback',
+    segment: 'feedback',
+    icon: MessageSquareText,
+    permission: Permission.FEEDBACK_VIEW,
   },
   {
     key: 'offers',

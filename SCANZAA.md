@@ -1252,6 +1252,18 @@ Public "Leave feedback" (anonymous; optional table): overall stars, food / servi
 improve chips, comment. No phone or email stored; rate-limited. Feedback page for Owner / Manager / Super Admin:
 averages, trend, list, filters.
 ```
+Built 2026-12-22. Schema (additive, migration `20261223100000_feedback`): `Feedback` (overall 1–5, food / service /
+cleanliness 1–5 optional, liked / improve chips, comment ≤ 1000, tableLabel optional, createdAt). Nothing else is
+stored: no name, phone, email or IP. Chip lists and limits are shared (`packages/shared/src/feedback.ts`).
+- **Guests:** `{slug}.scanzaa.in/feedback` (a "Feedback" link in the site navigation and footer). Mobile-first form as
+  in the reference: table number (filled in when opened from a table's QR), overall stars with a word (Poor →
+  Excellent), three area ratings, "What did you like?" and "Anything to improve?" chips, comment, "Anonymous" note,
+  thank-you screen. `POST /public/restaurants/:slug/feedback`: live restaurants only; 3 accepted per 10 minutes per
+  address and restaurant (refused forms don't count); a hidden honeypot field drops bot posts quietly.
+- **Staff:** Dashboard → Feedback (`feedback.view`: Super Admin, Admin, Owner, Manager): averages (overall, food,
+  service, cleanliness), star breakdown, top liked / to-improve chips, rating by day, and the list (filters: dates,
+  stars, with a comment). `GET /restaurants/:rid/feedback` returns the page plus `meta.summary` for the whole date
+  range (the filters narrow the list only). Default range: the last 30 days. Refreshes every minute.
 
 **Prompt 33 — Dish clicks and order counts (Super Admin only)**
 ```
