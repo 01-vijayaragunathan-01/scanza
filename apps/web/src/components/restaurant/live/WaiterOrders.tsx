@@ -1,7 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { canTransitionOrder, type OrderDto, type OrderStatus } from '@scanzaa/shared';
+import {
+  actingRestaurantRole,
+  canTransitionOrder,
+  type OrderDto,
+  type OrderStatus,
+} from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -26,8 +31,12 @@ const sortForWaiter = (a: OrderDto, b: OrderDto) =>
 /** /r/[id]/waiter/orders: my orders (taken by me, or QR orders nobody has been given), ready ones on top. */
 export function WaiterOrders({ restaurantId }: { restaurantId: string }) {
   const { orders, query, connected, alerts, markServed, userId } = useWaiterLive(restaurantId);
-  const { membership } = useAuth();
-  const canServe = canTransitionOrder(membership(restaurantId)?.role, 'READY', 'SERVED');
+  const { membership, user } = useAuth();
+  const canServe = canTransitionOrder(
+    actingRestaurantRole(user?.platformRole, membership(restaurantId)?.role),
+    'READY',
+    'SERVED',
+  );
   const now = useNow(15_000);
   const [scope, setScope] = useState<'mine' | 'all'>('mine');
   const [serving, setServing] = useState<Set<string>>(new Set());

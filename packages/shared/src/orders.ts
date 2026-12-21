@@ -28,7 +28,8 @@ export const isValidOrderTransition = (from: OrderStatus, to: OrderStatus) =>
 
 /**
  * Who may move an order (Prompt 10): CHEF ACCEPTED→PREPARING→READY, WAITER READY→SERVED,
- * OWNER/MANAGER any valid transition (cancel needs a reason). Platform admins only view orders.
+ * OWNER/MANAGER any valid transition (cancel needs a reason). Pass actingRestaurantRole(): the Super Admin acts as
+ * an Owner (Prompt 29); Admins only view orders.
  */
 export function canTransitionOrder(
   role: RestaurantRole | null | undefined,

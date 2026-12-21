@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Search, UserRoundCog } from 'lucide-react';
 import {
+  actingRestaurantRole,
   canTransitionOrder,
   Permission,
   type OrderDto,
@@ -43,8 +44,8 @@ const UNASSIGNED = '__none';
 export function LiveBoard({ restaurantId }: { restaurantId: string }) {
   const qc = useQueryClient();
   const base = `/restaurants/${restaurantId}`;
-  const { membership } = useAuth();
-  const role = membership(restaurantId)?.role;
+  const { membership, user } = useAuth();
+  const role = actingRestaurantRole(user?.platformRole, membership(restaurantId)?.role);
   const canCancel = usePermission(Permission.ORDER_CANCEL, restaurantId);
   const canReassign = usePermission(Permission.ORDER_REASSIGN, restaurantId);
   const canSeeStaff = usePermission(Permission.STAFF_CREW_MANAGE, restaurantId);

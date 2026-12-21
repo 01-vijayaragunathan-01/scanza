@@ -259,18 +259,22 @@ in Prompt 21: bills and views live orders only)
 | CRUD menu categories & dishes | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | Toggle dish availability (sold out) | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ |
 | CRUD tables / regenerate QR | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
-| Take order for a table | ❌ | ❌ | ❌ | ✅ | ✅ | ✅* | ❌ |
+| Take order for a table | ✅ | ❌ | ❌ | ✅ | ✅ | ✅* | ❌ |
 | View live orders | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ (kitchen view) |
-| Update item status (preparing/ready) | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ |
-| Mark served | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ |
-| Cancel order | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
-| Reassign waiter (live board) | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Update item status (preparing/ready) | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ |
+| Mark served | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ |
+| Cancel order | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Reassign waiter (live board) | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | Waiter performance reports | ✅ | ✅ | ❌ | ✅ | ✅ | own | ❌ |
-| Create / print / settle bills (Phase E) | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
-| Discounts, custom bill items, void bills | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Create / print / settle bills (Phase E) | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Discounts, custom bill items, void bills | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | Billing settings (GSTIN, FSSAI, bill layout) | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
 | Verify GSTIN / FSSAI | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Manage kiosks (pairing) | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+
+**Super Admin (Prompt 29): every permission, in every restaurant.** Rules that look at the restaurant role (who may move
+an order) treat the Super Admin as an Owner (`actingRestaurantRole()`); everything they do is recorded with role
+`SUPER_ADMIN`. Admins keep the column above.
 
 \* only if the restaurant's waiter ordering is on (Prompt 21: `waiterOrdering`; before that `orderingMode`
 `WAITER_ONLY` / `BOTH`).
@@ -1163,6 +1167,69 @@ Built: Billing → To bill has "Find by order number": type 14 (or T4, "kiosk 14
 show; with exactly one match Enter creates / opens its bill. Digits match the number exactly (1 does not show #14),
 falling back to "contains" when nothing has that number. `filterByPlaceLabel` in packages/shared (unit-tested).
 Not built, only if the client asks later: "Now serving" screen, cash-drawer / auto-cut helper, kiosk slip printing.
+```
+
+### Phase G — Super Admin, menu, offers, feedback, insights, website (added 2026-12-21, with the user)
+
+Decisions (2026-12-21): the **Super Admin** (only) can do everything in every restaurant, and everything anyone does
+is in the activity log. Dish types are **tag + own price** (Special / Seasonal can have their own price and dates).
+Offers must be **fully configurable**: price cuts, "buy X get Y free", combos; restaurants change them often. Built
+**one prompt at a time**. Prompt 28 (deployment) stays postponed: "next" means the first unchecked prompt of Phase G.
+The public website should look **professional and calm** (one or two colours), **mobile first** (guests scan a QR
+on their phone), with a hub page (menu, feedback), a category grid, a dish list with veg filters and a dish sheet, as
+in the user's reference screenshots.
+
+**Prompt 29 — Super Admin can do everything (and it is recorded)**
+```
+Every permission includes SUPER_ADMIN; everything restaurant staff can do, the Super Admin can do in any restaurant
+(take and move orders, kitchen, billing incl. discounts / voids, menu, tables, staff incl. owners, kiosks, settings).
+Rules that look at the restaurant role treat the Super Admin like an Owner. Admin keeps today's access. The dashboard
+shows a Super Admin every section of a restaurant. Each action is recorded with role SUPER_ADMIN (Rule 7).
+```
+Built 2026-12-21: the Super Admin got the seven permissions it lacked (take orders, kitchen item status, mark served,
+cancel, reassign, billing, discounts / custom items / voids); `actingRestaurantRole()` (shared) makes it an Owner for
+order moves in the API and on the Kitchen, Live orders, Tables and Waiter screens. Its sidebar badge reads "Super Admin
+· full access". `test/permissions.test.ts` checks the Super Admin has every permission; `test/superadmin.test.ts` runs a
+day as the Super Admin (order → kitchen → reassign → served, bills incl. discount / void / quick bill, menu, owners,
+kiosks) and checks each record says SUPER_ADMIN, and that an Admin still can't take orders or bill.
+
+**Prompt 30 — Dish options: portions, dry / gravy, dish type, two photos**
+```
+A dish has a pricing structure: single price; portions (e.g. Quarter / Half / Full, names and prices editable); or
+Dry & Gravy (each with its price); a dish type: Standard, Regular, Special, Seasonal or Both (Special / Seasonal get
+a tag, their own price and optional from–to dates; Both shows regular and special price); front and top photos. The
+guest picks the option; orders, kitchen, bills, kiosk and quick bill show it ("Chicken Tikka · Half"). Owner and
+Manager create / edit / delete (CRUD), Super Admin too. Prices always recalculated on the server.
+```
+
+**Prompt 31 — Offers & combos (fully configurable)**
+```
+Offers page (Owner, Manager, Super Admin): create / edit / pause / delete offers. Types: price cut on dishes or a
+category (amount or %); buy X get Y free (e.g. buy 2 parotta get 1 free); combo (several dishes at one price, shown
+as a dish); whole-order discount (min amount). Optional start / end date, days and hours (happy hour). Shown to
+guests (strike-through, offer tags), applied by the server to orders, kiosk and bills; the bill shows each offer.
+```
+
+**Prompt 32 — Guest feedback**
+```
+Public "Leave feedback" (anonymous; optional table): overall stars, food / service / cleanliness stars, liked and
+improve chips, comment. No phone or email stored; rate-limited. Feedback page for Owner / Manager / Super Admin:
+averages, trend, list, filters.
+```
+
+**Prompt 33 — Dish clicks and order counts (Super Admin only)**
+```
+The public menu records anonymous dish views (opening a dish), batched and rate-limited. Super Admin sees per
+restaurant and per dish: views, orders, quantity sold, views → orders; date range; and can open the restaurant's
+website from there. Nobody else sees these numbers.
+```
+
+**Prompt 34 — Website redesign: mobile first, professional, more choices**
+```
+New public layout following the reference: hub (logo, open now, rating, address, highlights, View menu, Leave
+feedback), category grid with item counts, dish list (search, veg / non-veg), dish sheet. Calm palette (1–2
+colours). The website editor gets more fonts and text sizes, more colours, more images, more section types and card
+styles; all of them render correctly on phones first. Every edit is recorded old → new (already in place).
 ```
 
 ### Phase F — Deployment

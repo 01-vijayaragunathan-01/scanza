@@ -3,8 +3,8 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 28 (deployment, postponed by the user)
-**Last updated:** 2026-12-20
+**Current prompt:** 30 (Phase G; Prompt 28 deployment postponed)
+**Last updated:** 2026-12-21
 
 ---
 
@@ -45,7 +45,15 @@
 - [x] Prompt 26 — Kiosk ordering
 - [x] Prompt 27 — Find a kiosk order by number + printing note (scope reduced with the client)
 
-## Phase F — Deployment
+## Phase G — Super Admin, menu, offers, feedback, insights, website (added 2026-12-21)
+- [x] Prompt 29 — Super Admin can do everything (and it is recorded)
+- [ ] Prompt 30 — Dish options: portions, dry / gravy, dish type, two photos
+- [ ] Prompt 31 — Offers & combos (fully configurable)
+- [ ] Prompt 32 — Guest feedback
+- [ ] Prompt 33 — Dish clicks and order counts (Super Admin only)
+- [ ] Prompt 34 — Website redesign: mobile first, professional, more choices
+
+## Phase F — Deployment (postponed by the user: built after Phase G unless asked)
 - [ ] Prompt 28 — Deployment to Hostinger VPS with load balancing
 
 ---
@@ -981,6 +989,17 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
 - **Limits:** records made before today keep the details they were saved with; viewing is not recorded.
 - **How to test:** as an Owner change the website's hero title or a colour; as Super Admin open **Activity log**, type the
   owner's name, press **Details**.
+
+### Prompt 29 — Super Admin can do everything — 2026-12-21
+- **Decided with the user:** Super Admin only (Admins unchanged); Phase G prompts 29–34 added; one prompt at a time.
+- **Shared:** the Super Admin is in every permission; `actingRestaurantRole()` = Owner for order moves.
+- **API:** order moves use it. **Web:** Kitchen, Live orders, Tables and Waiter screens use it; badge "Super Admin · full
+  access".
+- **Checks:** typecheck, lint, prettier, `next build`; API tests 247/247 (permission test + new `superadmin.test.ts`);
+  Edge run on a throwaway restaurant (deleted): the Super Admin sees every section, adds an "Other item", makes a quick
+  bill, sees it in the Kitchen with action buttons; records order.create, bill.create, bill.quick as SUPER_ADMIN.
+- **How to test:** sign in as Super Admin → Restaurants → open a restaurant's dashboard → take an order (Tables), move it
+  in Kitchen, bill it; then Activity log → filter Role: Super Admin.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

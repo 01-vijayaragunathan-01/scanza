@@ -1,4 +1,12 @@
-import { can, canAny, isOwnScoped, Permission, PERMISSIONS } from '@scanzaa/shared';
+import {
+  actingRestaurantRole,
+  can,
+  canAny,
+  canTransitionOrder,
+  isOwnScoped,
+  Permission,
+  PERMISSIONS,
+} from '@scanzaa/shared';
 import { describe, expect, it } from 'vitest';
 
 describe('permission matrix (SCANZAA.md Part 5)', () => {
@@ -9,7 +17,8 @@ describe('permission matrix (SCANZAA.md Part 5)', () => {
   it('matches key cells of the matrix', () => {
     expect(can('SUPER_ADMIN', Permission.PLATFORM_USERS_MANAGE)).toBe(true);
     expect(can('ADMIN', Permission.PLATFORM_USERS_MANAGE)).toBe(false);
-    expect(can('SUPER_ADMIN', Permission.ORDER_TAKE)).toBe(false);
+    expect(can('ADMIN', Permission.ORDER_TAKE)).toBe(false);
+    expect(can('ADMIN', Permission.BILLING_MANAGE)).toBe(false);
     expect(can('WAITER', Permission.ORDER_TAKE)).toBe(true);
     expect(can('CHEF', Permission.DISH_AVAILABILITY)).toBe(true);
     expect(can('CHEF', Permission.MENU_MANAGE)).toBe(false);
@@ -17,6 +26,19 @@ describe('permission matrix (SCANZAA.md Part 5)', () => {
     expect(can('OWNER', Permission.RESTAURANT_THEME_EDIT)).toBe(true);
     expect(can('OWNER', Permission.RESTAURANT_SUSPEND)).toBe(false);
     expect(can(null, Permission.ORDER_VIEW)).toBe(false);
+  });
+
+  it('the Super Admin has every permission and acts as an Owner (Prompt 29)', () => {
+    for (const p of Object.values(Permission)) expect(can('SUPER_ADMIN', p), p).toBe(true);
+    expect(actingRestaurantRole('SUPER_ADMIN', null)).toBe('OWNER');
+    expect(actingRestaurantRole('SUPER_ADMIN', 'CHEF')).toBe('CHEF');
+    expect(actingRestaurantRole('ADMIN', null)).toBeNull();
+    expect(
+      canTransitionOrder(actingRestaurantRole('SUPER_ADMIN', null), 'PLACED', 'ACCEPTED'),
+    ).toBe(true);
+    expect(canTransitionOrder(actingRestaurantRole('ADMIN', null), 'PLACED', 'ACCEPTED')).toBe(
+      false,
+    );
   });
 
   it('combines platform and restaurant roles', () => {

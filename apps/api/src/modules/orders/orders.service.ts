@@ -1,4 +1,5 @@
 import {
+  actingRestaurantRole,
   ACTIVE_ORDER_STATUSES,
   canTransitionOrder,
   isValidOrderTransition,
@@ -544,7 +545,7 @@ export async function updateOrderStatus(
   if (!isValidOrderTransition(from, to)) {
     throw AppError.conflict(`An order can't go from ${from} to ${to}`, { from, to });
   }
-  if (!canTransitionOrder(auth.restaurantRole, from, to)) {
+  if (!canTransitionOrder(actingRestaurantRole(auth.platformRole, auth.restaurantRole), from, to)) {
     throw AppError.forbidden(`You can't move an order from ${from} to ${to}`);
   }
 

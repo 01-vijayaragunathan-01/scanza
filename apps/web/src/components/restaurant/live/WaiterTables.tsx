@@ -3,7 +3,13 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { BellRing, ListChecks, Plus, Users } from 'lucide-react';
-import { canTransitionOrder, Permission, type OrderDto, type TableDto } from '@scanzaa/shared';
+import {
+  actingRestaurantRole,
+  canTransitionOrder,
+  Permission,
+  type OrderDto,
+  type TableDto,
+} from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
@@ -31,8 +37,8 @@ export function WaiterTables({ restaurantId }: { restaurantId: string }) {
   const { orders, connected, called, dismiss, alerts, markServed, upsert } = live;
   const tables = useTables(restaurantId);
   const restaurant = useRestaurantDetail(restaurantId);
-  const { membership } = useAuth();
-  const role = membership(restaurantId)?.role;
+  const { membership, user } = useAuth();
+  const role = actingRestaurantRole(user?.platformRole, membership(restaurantId)?.role);
   const canTake = usePermission(Permission.ORDER_TAKE, restaurantId);
   const canServe = canTransitionOrder(role, 'READY', 'SERVED');
   const waiterOrdering = restaurant.data?.waiterOrdering;

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChefHat, Flame, Maximize, Minimize, Soup } from 'lucide-react';
 import {
+  actingRestaurantRole,
   canTransitionOrder,
   Permission,
   type OrderDto,
@@ -40,8 +41,8 @@ const NEXT_ITEM: Partial<Record<OrderItemStatus, OrderItemStatus>> = {
  * follows: first item started → Preparing, all ready → Ready). Dark, full-screen capable, sound for new orders.
  */
 export function KitchenBoard({ restaurantId }: { restaurantId: string }) {
-  const { membership } = useAuth();
-  const role = membership(restaurantId)?.role;
+  const { membership, user } = useAuth();
+  const role = actingRestaurantRole(user?.platformRole, membership(restaurantId)?.role);
   const canItems = usePermission(Permission.ORDER_ITEM_STATUS, restaurantId);
   const canSoldOut = usePermission(Permission.DISH_AVAILABILITY, restaurantId);
   const { alert, soundOn, soundWanted, setSound } = useAlerts();

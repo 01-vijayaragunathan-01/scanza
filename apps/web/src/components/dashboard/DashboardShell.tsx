@@ -139,7 +139,11 @@ export function DashboardShell({
               {scope.restaurantName}
             </p>
             <Badge tone="brand" className="mt-1.5">
-              {scope.role ? RESTAURANT_ROLE_LABEL[scope.role] : 'Admin access'}
+              {scope.role
+                ? RESTAURANT_ROLE_LABEL[scope.role]
+                : user?.platformRole === 'SUPER_ADMIN'
+                  ? 'Super Admin · full access'
+                  : 'Admin access'}
             </Badge>
           </div>
         )}
