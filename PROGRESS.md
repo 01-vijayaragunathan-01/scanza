@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 33 (Phase G; Prompt 28 deployment postponed)
+**Current prompt:** 34 (Phase G; Prompt 28 deployment postponed)
 **Last updated:** 2026-12-22
 
 ---
@@ -50,7 +50,7 @@
 - [x] Prompt 30 — Dish options: portions, dry / gravy, dish type, two photos
 - [x] Prompt 31 — Offers & combos (fully configurable)
 - [x] Prompt 32 — Guest feedback
-- [ ] Prompt 33 — Dish clicks and order counts (Super Admin only)
+- [x] Prompt 33 — Dish clicks and order counts (Super Admin only)
 - [ ] Prompt 34 — Website redesign: mobile first, professional, more choices
 
 ## Phase F — Deployment (postponed by the user: built after Phase G unless asked)
@@ -1045,6 +1045,16 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
   throwaway restaurant (deleted): a guest on a phone from table T4 rates 4★ (food 5★), picks chips, comments; the
   owner and the Super Admin see it with its averages and chips; no sideways scroll on the phone.
 - **How to test:** open `http://{slug}.localhost:3000/feedback` on a phone, send feedback, then Dashboard → Feedback.
+
+### Prompt 33 — Dish clicks and order counts — 2026-12-22
+- **Counting:** opening a dish on a restaurant's website is counted per dish per day, anonymously, sent in small
+  batches. Browsing guests (no table QR) can now open a dish's details too.
+- **Super Admin → Insights:** every restaurant (views, orders, sold, order value, views → orders) and, per restaurant,
+  every dish; date range; links to the website and the restaurant dashboard. Admins and restaurant staff can't see it.
+- **Checks:** typecheck, lint, prettier, `next build`; API tests 281/281 (new `insights.test.ts`, 5); Edge run on a
+  throwaway restaurant (deleted): a browsing guest opens Vada, a table guest opens Samosa and orders 2; Insights shows
+  Samosa 1 view / 1 order / 2 sold / ₹40 / 100% and Vada 1 view / 0 orders; an Admin gets "no access".
+- **How to test:** open a restaurant's website, tap a few dishes, order one; as Super Admin open Insights.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

@@ -1,5 +1,6 @@
 import {
   BadgePercent,
+  BarChart3,
   ChefHat,
   ClipboardList,
   FileCheck2,
@@ -72,6 +73,13 @@ export const platformNav: readonly NavItem[] = [
     segment: 'team',
     icon: UsersRound,
     permission: Permission.PLATFORM_USERS_MANAGE,
+  },
+  {
+    key: 'insights',
+    label: 'Insights',
+    segment: 'insights',
+    icon: BarChart3,
+    permission: Permission.INSIGHTS_VIEW,
   },
   {
     key: 'activity',

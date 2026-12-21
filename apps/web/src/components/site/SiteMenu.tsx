@@ -16,6 +16,7 @@ import { CartSheet } from './CartSheet';
 import { DishSheet } from './DishSheet';
 import { CallWaiterButton } from './TableBits';
 import { useCart, useCartStore, useTable } from './store';
+import { recordDishView } from './views';
 import { ScanNotice } from './ScanNotice';
 
 /** Header (56–64 px) + category bar (61 px): where a section heading lands (matches scroll-mt-32). */
@@ -140,7 +141,13 @@ export function SiteMenu({
     nav.scrollTo({ left, behavior: reduce ? 'auto' : 'smooth' });
   }, [activeId]);
 
-  const onAdd = useCallback((dish: PublicMenuDishDto) => setOpenDish(dish), []);
+  const onAdd = useCallback(
+    (dish: PublicMenuDishDto) => {
+      setOpenDish(dish);
+      recordDishView(slug, dish.id); // anonymous count for the Scanzaa team (Prompt 33)
+    },
+    [slug],
+  );
 
   const filtered = query.trim() !== '' || vegOnly;
 
@@ -269,6 +276,21 @@ export function SiteMenu({
         </div>
       )}
 
+      {/* Browsing guests (no table) open dishes to read about them; ordering needs a table. */}
+      {!(canOrder && table) && (
+        <DishSheet
+          key={openDish?.id ?? 'none'}
+          dish={
+            openDish ? { ...openDish, isAvailable: availability.get(openDish.id) ?? false } : null
+          }
+          currency={currency}
+          canOrder={false}
+          offers={menu.offers}
+          categoryId={openDish ? (categoryOf.get(openDish.id) ?? '') : ''}
+          onClose={() => setOpenDish(null)}
+          onAdd={() => setOpenDish(null)}
+        />
+      )}
       {canOrder && table && (
         <>
           <DishSheet

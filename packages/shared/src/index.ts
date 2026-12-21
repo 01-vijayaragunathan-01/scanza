@@ -9,6 +9,7 @@ export * from './activity';
 export * from './dishes';
 export * from './offers';
 export * from './feedback';
+export * from './insights';
 export * from './schemas/common';
 export * from './schemas/auth';
 export * from './schemas/users';

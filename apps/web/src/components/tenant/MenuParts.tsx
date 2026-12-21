@@ -143,7 +143,18 @@ export function DishCard({
     <h3 className="flex items-start gap-2 font-(family-name:--t-font-heading) font-semibold">
       <VegMark isVeg={dish.isVeg} className="mt-0.5" />
       <span className="min-w-0">
-        {dish.name}
+        {/* The name opens the dish's details for everyone (browsing guests too). */}
+        {onAdd ? (
+          <button
+            type="button"
+            onClick={() => onAdd(dish)}
+            className="text-left underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-(--t-primary)"
+          >
+            {dish.name}
+          </button>
+        ) : (
+          dish.name
+        )}
         {[tag, ...(deal?.labels ?? [])].filter(Boolean).map((t) => (
           <span
             key={t}

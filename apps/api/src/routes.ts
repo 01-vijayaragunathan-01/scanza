@@ -7,6 +7,7 @@ import { authRoutes } from './modules/auth/auth.routes';
 import { healthRoutes } from './modules/health/health.routes';
 import { kiosksRoutes, publicKioskRoutes } from './modules/kiosks/kiosks.routes';
 import { feedbackRoutes, publicFeedbackRoutes } from './modules/feedback/feedback.routes';
+import { insightsRoutes, publicViewsRoutes } from './modules/insights/insights.routes';
 import { offersRoutes } from './modules/offers/offers.routes';
 import { leadsRoutes, publicLeadsRoutes } from './modules/leads/leads.routes';
 import { categoriesRoutes, dishesRoutes, publicMenuRoutes } from './modules/menu/menu.routes';
@@ -38,6 +39,7 @@ export const MOUNTS: readonly (readonly [path: string, router: Router])[] = [
   ['/platform/users', usersRoutes],
   ['/platform/activity', activityRoutes],
   ['/platform/overview', overviewRoutes],
+  ['/platform/insights', insightsRoutes],
   ['/leads', leadsRoutes],
   ['/restaurants/:rid/staff', staffRoutes],
   ['/restaurants/:rid/categories', categoriesRoutes],
@@ -55,6 +57,7 @@ export const MOUNTS: readonly (readonly [path: string, router: Router])[] = [
   ['/restaurants', restaurantsRoutes],
   ['/public/restaurants/:slug/menu', publicMenuRoutes],
   ['/public/restaurants/:slug/feedback', publicFeedbackRoutes],
+  ['/public/restaurants/:slug/views', publicViewsRoutes],
   ['/public/restaurants', publicRestaurantsRoutes],
   ['/public/tables/:qrToken', publicTableOrdersRoutes],
   ['/public/tables', publicTablesRoutes],

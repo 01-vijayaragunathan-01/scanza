@@ -1271,6 +1271,17 @@ The public menu records anonymous dish views (opening a dish), batched and rate-
 restaurant and per dish: views, orders, quantity sold, views → orders; date range; and can open the restaurant's
 website from there. Nobody else sees these numbers.
 ```
+Built 2026-12-22. Schema (additive, migration `20261224100000_dish_views`): `DishViewDay` (dishId + IST day →
+views; counts only, nothing about the guest). Permission `insights.view` = Super Admin only.
+- **Counting:** the website counts a view when a guest opens a dish (its name or Add; the same dish within a minute
+  counts once). Views are queued and sent in batches (`POST /public/restaurants/:slug/views`, ≤ 50 ids, after ~4 s or
+  when the page is hidden, `fetch` keepalive, no cookies; 30 batches / min per address and restaurant). Unknown,
+  deleted or other restaurants' dishes are skipped; one SQL upsert per batch. Browsing guests (no table) can now open
+  a dish's details too (read-only sheet). Kiosk taps are not counted.
+- **Reading:** Dashboard → Insights (Super Admin): every restaurant with views, orders (not cancelled), units sold,
+  order value and views → orders, over a date range (default 30 days, IST); a restaurant's page lists every dish
+  (deleted ones that had activity too), sortable, with "Open website" and "Restaurant dashboard". APIs:
+  `GET /platform/insights`, `GET /platform/insights/:rid`.
 
 **Prompt 34 — Website redesign: mobile first, professional, more choices**
 ```

@@ -149,6 +149,13 @@ Owner and Manager (`billing.adjust`) add custom items, set discounts and void. P
 - Activity log: `bill.create`, `bill.item.add/remove`, `bill.discount`, `bill.discount.clear`, `bill.print`,
   `bill.pay`, `bill.void`.
 
+## Dish insights (Prompt 33)
+
+- `POST /public/restaurants/:slug/views` `{ dishIds: string[] }` (≤ 50, repeats count) → 202 `{ counted }`. Anonymous
+  daily counts in `DishViewDay`; 30 / min per address and restaurant.
+- `GET /platform/insights?from&to` and `GET /platform/insights/:rid?from&to` (`insights.view`, Super Admin only):
+  views, orders, quantity, revenuePaise per restaurant / per dish; `meta.range` (default the last 30 days, IST).
+
 ## Guest feedback (Prompt 32)
 
 - `POST /public/restaurants/:slug/feedback` `{ overall, food?, service?, cleanliness?, liked?, improve?, comment?,

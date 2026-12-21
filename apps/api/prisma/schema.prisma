@@ -173,6 +173,7 @@ model Restaurant {
   kioskDevices   KioskDevice[] // + added (Prompt 26)
   offers         Offer[] // + added (Prompt 31)
   feedback       Feedback[] // + added (Prompt 32)
+  dishViews      DishViewDay[] // + added (Prompt 33)
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
@@ -207,35 +208,36 @@ model MenuCategory {
 }
 
 model Dish {
-  id                  String       @id @default(cuid())
+  id                  String        @id @default(cuid())
   restaurantId        String
   categoryId          String
   name                String
   description         String?
   priceInPaise        Int
   imageUrl            String?
-  isVeg               Boolean      @default(true)
-  spiceLevel          Int          @default(0) // 0-3
-  isAvailable         Boolean      @default(true)
-  isFeatured          Boolean      @default(false)
+  isVeg               Boolean       @default(true)
+  spiceLevel          Int           @default(0) // 0-3
+  isAvailable         Boolean       @default(true)
+  isFeatured          Boolean       @default(false)
   prepTimeMins        Int?
-  sortOrder           Int          @default(0)
+  sortOrder           Int           @default(0)
   deletedAt           DateTime? // soft delete keeps old orders valid
-  restaurant          Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurant          Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   // NoAction (checked at end of statement) so a restaurant hard delete can cascade categories + dishes together
-  category            MenuCategory @relation(fields: [categoryId], references: [id], onDelete: NoAction)
+  category            MenuCategory  @relation(fields: [categoryId], references: [id], onDelete: NoAction)
   orderItems          OrderItem[] // + added
   // + added (Prompt 30): pricing structure, dish type, second photo
-  pricing             DishPricing  @default(SINGLE)
-  dishType            DishType     @default(STANDARD)
+  pricing             DishPricing   @default(SINGLE)
+  dishType            DishType      @default(STANDARD)
   typeTag             String?
   specialPriceInPaise Int? // BOTH: the special version's price (priceInPaise = regular)
-  availableFrom       DateTime?    @db.Date
-  availableTo         DateTime?    @db.Date
+  availableFrom       DateTime?     @db.Date
+  availableTo         DateTime?     @db.Date
   topImageUrl         String?
   options             DishOption[]
   /// Prompt 31: a combo / value meal: [{ name, quantity }] shown with the dish and on orders
   comboItems          Json?
+  views               DishViewDay[] // + added (Prompt 33)
 
   @@index([restaurantId, categoryId])
 }
@@ -562,4 +564,17 @@ model Feedback {
   createdAt    DateTime   @default(now())
 
   @@index([restaurantId, createdAt])
+}
+
+/// Prompt 33: how many times guests opened a dish on the website, per IST day. Counts only: nothing about the guest.
+model DishViewDay {
+  dishId       String
+  day          DateTime   @db.Date
+  restaurantId String
+  views        Int        @default(0)
+  dish         Dish       @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@id([dishId, day])
+  @@index([restaurantId, day])
 }
