@@ -123,6 +123,9 @@ const RECORDED: Record<string, string> = {
   'PATCH /restaurants/:rid/theme': 'restaurant.theme',
   'PATCH /restaurants/:rid/status': 'restaurant.status',
   'DELETE /restaurants/:rid': 'restaurant.delete',
+  'POST /restaurants/:rid/offers': 'offer.create',
+  'PATCH /restaurants/:rid/offers/:id': 'offer.update',
+  'DELETE /restaurants/:rid/offers/:id': 'offer.delete',
   'POST /uploads/image': 'upload.image',
   'POST /uploads/document': 'upload.document',
 };

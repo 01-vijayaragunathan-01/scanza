@@ -1,5 +1,11 @@
 import {
   amountInWords,
+  applyLineOffers,
+  isOfferLive,
+  offerLabel,
+  offerProblem,
+  orderDiscountFor,
+  type OfferRule,
   computeBillTotals,
   discountPaiseFor,
   filterByPlaceLabel,
@@ -23,6 +29,7 @@ describe('computeBillTotals', () => {
     // ₹580.00 at 5 %: tax 29.00 (14.50 + 14.50), total 609.00.
     expect(calc(58_000, 5)).toEqual({
       subtotalPaise: 58_000,
+      offerDiscountPaise: 0,
       discountPaise: 0,
       taxableValuePaise: 58_000,
       cgstPaise: 1450,
@@ -44,6 +51,7 @@ describe('computeBillTotals', () => {
     // ₹105.00 inclusive at 5 %: taxable 100.00, tax 5.00 (2.50 + 2.50).
     expect(calc(10_500, 5, true)).toEqual({
       subtotalPaise: 10_500,
+      offerDiscountPaise: 0,
       discountPaise: 0,
       taxableValuePaise: 10_000,
       cgstPaise: 250,
@@ -181,5 +189,130 @@ describe('filterByPlaceLabel (finding a waiting order by the number a guest says
   it('falls back to "contains" when no number is exactly that', () => {
     expect(find('1')).toEqual(['Kiosk #14', 'Kiosk #41', 'Counter #14', 'T14']);
     expect(find('99')).toEqual([]);
+  });
+});
+
+describe('offers (Prompt 31, pure)', () => {
+  const base = {
+    percent: null,
+    amountPaise: null,
+    dishIds: [] as string[],
+    categoryIds: [] as string[],
+    buyQty: null,
+    getQty: null,
+    minOrderPaise: null,
+    maxDiscountPaise: null,
+    startsOn: null,
+    endsOn: null,
+    days: [] as number[],
+    startTime: null,
+    endTime: null,
+  };
+  const cut = (o: Partial<OfferRule>): OfferRule => ({
+    ...base,
+    id: 'c',
+    name: 'Cut',
+    kind: 'PRICE_CUT',
+    ...o,
+  });
+  // 12:30 on Wednesday 2026-12-23 in India.
+  const noonWed = new Date('2026-12-23T07:00:00Z');
+  const line = (dishId: string, quantity: number, unitPaise: number, categoryId = 'mains') => ({
+    dishId,
+    categoryId,
+    quantity,
+    unitPaise,
+    name: dishId,
+  });
+
+  it('price cut: the best one per line, by % or amount, never below zero', () => {
+    const { lines, savingsPaise } = applyLineOffers(
+      [line('biryani', 2, 24900), line('naan', 1, 4000, 'breads')],
+      [
+        cut({ name: '₹50 off biryani', amountPaise: 5000, dishIds: ['biryani'] }),
+        cut({ name: '10% off mains', percent: 10, categoryIds: ['mains'] }),
+        cut({ name: 'Too much', amountPaise: 99999, dishIds: ['naan'] }),
+      ],
+      noonWed,
+    );
+    expect(lines.map((l) => [l.name, l.pricePaise, l.offerName])).toEqual([
+      ['biryani', 19900, '₹50 off biryani'],
+      ['naan', 0, 'Too much'],
+    ]);
+    expect(savingsPaise).toBe(5000 * 2 + 4000);
+  });
+
+  it('buy 2 get 1 free: the cheapest units are free, as their own line', () => {
+    const b2g1: OfferRule = {
+      ...base,
+      id: 'b',
+      name: 'Parotta deal',
+      kind: 'BUY_X_GET_Y',
+      buyQty: 2,
+      getQty: 1,
+      categoryIds: ['breads'],
+    };
+    const { lines } = applyLineOffers(
+      [line('parotta', 5, 3000, 'breads'), line('kothu', 2, 2500, 'breads')],
+      [b2g1],
+      noonWed,
+    );
+    // 7 breads: 2 free, the cheapest (kothu)
+    expect(lines.map((l) => [l.name, l.quantity, l.pricePaise, l.free])).toEqual([
+      ['parotta', 5, 3000, false],
+      ['kothu', 2, 0, true],
+    ]);
+    const two = applyLineOffers([line('parotta', 2, 3000, 'breads')], [b2g1], noonWed);
+    expect(two.lines).toHaveLength(1); // buy 2 alone gets nothing free
+  });
+
+  it('dates, weekdays and hours (also across midnight); paused offers never apply', () => {
+    const o = cut({ percent: 10, dishIds: ['x'] });
+    expect(isOfferLive({ ...o, days: [3] }, noonWed)).toBe(true);
+    expect(isOfferLive({ ...o, days: [0, 6] }, noonWed)).toBe(false);
+    expect(isOfferLive({ ...o, startTime: '12:00', endTime: '15:00' }, noonWed)).toBe(true);
+    expect(isOfferLive({ ...o, startTime: '16:00', endTime: '19:00' }, noonWed)).toBe(false);
+    expect(isOfferLive({ ...o, startTime: '22:00', endTime: '13:00' }, noonWed)).toBe(true);
+    expect(isOfferLive({ ...o, startsOn: '2026-12-24' }, noonWed)).toBe(false);
+    expect(isOfferLive({ ...o, endsOn: '2026-12-22' }, noonWed)).toBe(false);
+    expect(isOfferLive({ ...o, isActive: false }, noonWed)).toBe(false);
+  });
+
+  it('bill discount above a minimum, capped, and taken before the manual discount and tax', () => {
+    const tenOff: OfferRule = {
+      ...base,
+      id: 'd',
+      name: '10% above ₹500',
+      kind: 'ORDER_DISCOUNT',
+      percent: 10,
+      minOrderPaise: 50000,
+      maxDiscountPaise: 8000,
+    };
+    expect(orderDiscountFor(49999, [tenOff], noonWed)).toBeNull();
+    expect(orderDiscountFor(60000, [tenOff], noonWed)).toEqual({
+      name: '10% above ₹500',
+      amountPaise: 6000,
+    });
+    expect(orderDiscountFor(200000, [tenOff], noonWed)?.amountPaise).toBe(8000);
+    // ₹600 − ₹60 offer − 10 % manual (₹54) = ₹486 + 5 % = ₹510.30 → ₹510
+    const t = computeBillTotals({
+      subtotalPaise: 60000,
+      offerDiscountPaise: 6000,
+      discount: { kind: 'PERCENT', value: 1000 },
+      taxPercent: 5,
+      pricesIncludeTax: false,
+    });
+    expect(t).toMatchObject({ offerDiscountPaise: 6000, discountPaise: 5400, totalPaise: 51000 });
+    expect(offerLabel(tenOff)).toBe('10% off on the bill above ₹500 (up to ₹80)');
+  });
+
+  it('checks offers that do not fit together', () => {
+    expect(offerProblem({ kind: 'PRICE_CUT', dishIds: ['a'] })?.path).toBe('percent');
+    expect(offerProblem({ kind: 'PRICE_CUT', percent: 5 })?.path).toBe('dishIds');
+    expect(offerProblem({ kind: 'BUY_X_GET_Y', dishIds: ['a'] })?.path).toBe('buyQty');
+    expect(offerProblem({ kind: 'ORDER_DISCOUNT', amountPaise: 5, startTime: '10:00' })?.path).toBe(
+      'endTime',
+    );
+    expect(offerProblem({ kind: 'ORDER_DISCOUNT', percent: 5 })).toBeNull();
   });
 });

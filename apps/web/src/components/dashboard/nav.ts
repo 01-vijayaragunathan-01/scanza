@@ -1,4 +1,5 @@
 import {
+  BadgePercent,
   ChefHat,
   ClipboardList,
   FileCheck2,
@@ -138,6 +139,13 @@ export const restaurantNav: readonly NavItem[] = [
     segment: 'tables',
     icon: QrCode,
     permission: Permission.TABLES_MANAGE,
+  },
+  {
+    key: 'offers',
+    label: 'Offers',
+    segment: 'offers',
+    icon: BadgePercent,
+    permission: Permission.OFFERS_MANAGE,
   },
   {
     key: 'kiosks',

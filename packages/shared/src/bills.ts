@@ -1,4 +1,5 @@
 import type { DishPricingFields } from './dishes';
+import type { OfferRule } from './offers';
 import { z } from 'zod';
 import type { OrderType } from './enums';
 import type { PaperWidth } from './billing';
@@ -31,6 +32,8 @@ export type BillDiscount = { kind: DiscountKind; value: number };
 
 export type BillCalculation = {
   subtotalPaise: number;
+  /** Whole-bill offer (Prompt 31); 0 when none. */
+  offerDiscountPaise: number;
   discountPaise: number;
   /** Value the tax is charged on (inclusive prices: the price minus the tax inside it). */
   taxableValuePaise: number;
@@ -64,19 +67,23 @@ const halfTax = (basePaise: number, rate: number, inclusive: boolean) =>
  */
 export function computeBillTotals(input: {
   subtotalPaise: number;
+  /** A whole-bill offer (Prompt 31), taken off before the manual discount. */
+  offerDiscountPaise?: number;
   discount: BillDiscount | null;
   taxPercent: number;
   pricesIncludeTax: boolean;
 }): BillCalculation {
   const { subtotalPaise, taxPercent: rate, pricesIncludeTax: inclusive } = input;
-  const discountPaise = discountPaiseFor(subtotalPaise, input.discount);
-  const base = subtotalPaise - discountPaise;
+  const offerDiscountPaise = Math.min(input.offerDiscountPaise ?? 0, subtotalPaise);
+  const discountPaise = discountPaiseFor(subtotalPaise - offerDiscountPaise, input.discount);
+  const base = subtotalPaise - offerDiscountPaise - discountPaise;
   const half = rate > 0 ? halfTax(base, rate, inclusive) : 0;
   const taxPaise = half * 2;
   const beforeRound = inclusive ? base : base + taxPaise;
   const totalPaise = Math.round(beforeRound / 100) * 100;
   return {
     subtotalPaise,
+    offerDiscountPaise,
     discountPaise,
     taxableValuePaise: inclusive ? base - taxPaise : base,
     cgstPaise: half,
@@ -326,6 +333,8 @@ export type BillDto = {
   taxPercent: number;
   pricesIncludeTax: boolean;
   subtotalPaise: number;
+  /** A whole-bill offer the bill got (Prompt 31). */
+  offer: { name: string; paise: number } | null;
   discount: { kind: DiscountKind; value: number; paise: number; reason: string | null } | null;
   taxableValuePaise: number;
   cgstPaise: number;
@@ -387,6 +396,8 @@ export type BillUpdatedEventDto = {
 
 /** The menu as the counter sees it: available dishes only, by category. */
 export type BillMenuDto = {
+  /** Offers that may apply (the screen checks the time); prices are always set by the server. */
+  offers: OfferRule[];
   categories: {
     id: string;
     name: string;

@@ -12,6 +12,7 @@ import {
   DISH_TYPE_LABEL,
   DishPricing,
   DishType,
+  MAX_COMBO_ITEMS,
   MAX_DISH_OPTIONS,
   MAX_DISH_PRICE_PAISE,
   type CreateDishInput,
@@ -60,6 +61,9 @@ type Extras = {
   specialPrice: string;
   availableFrom: string;
   availableTo: string;
+  /** Prompt 31: a combo / value meal and what is in it. */
+  combo: boolean;
+  comboItems: { name: string; quantity: string }[];
 };
 const extrasOf = (d: DishDto | null): Extras => ({
   pricing: d?.pricing ?? 'SINGLE',
@@ -69,6 +73,8 @@ const extrasOf = (d: DishDto | null): Extras => ({
   specialPrice: rupees(d?.specialPriceInPaise),
   availableFrom: d?.availableFrom ?? '',
   availableTo: d?.availableTo ?? '',
+  combo: !!d?.comboItems?.length,
+  comboItems: d?.comboItems?.map((c) => ({ name: c.name, quantity: String(c.quantity) })) ?? [],
 });
 
 const TYPE_HINT: Record<DishType, string> = {
@@ -99,6 +105,14 @@ function extrasProblems(x: Extras): Partial<Record<string, string>> {
   }
   if (x.availableFrom && x.availableTo && x.availableFrom > x.availableTo) {
     out.availableTo = 'Ends before it starts';
+  }
+  if (x.combo) {
+    if (x.comboItems.length < 2) out.combo = 'A combo has at least two items';
+    x.comboItems.forEach((c, i) => {
+      if (!c.name.trim()) out[`combo${i}`] = 'Name it';
+      const q = Number(c.quantity);
+      if (!Number.isInteger(q) || q < 1 || q > 20) out[`comboQty${i}`] = '1–20';
+    });
   }
   return out;
 }
@@ -153,6 +167,9 @@ const toInput = (v: FormValues, imageUrl: string | null, topImageUrl: string | n
     availableFrom: dated ? x.availableFrom || null : null,
     availableTo: dated ? x.availableTo || null : null,
     topImageUrl,
+    comboItems: x.combo
+      ? x.comboItems.map((c) => ({ name: c.name.trim(), quantity: Number(c.quantity) }))
+      : null,
     description: v.description.trim() || null,
     isVeg: v.isVeg,
     spiceLevel: Number(v.spiceLevel),
@@ -551,6 +568,86 @@ export function DishDrawer({
           error={errors.description?.message}
           {...register('description')}
         />
+        <fieldset className="flex flex-col gap-3 rounded-xl border border-line p-4">
+          <Switch
+            checked={extras.combo}
+            onCheckedChange={(combo) =>
+              setX({
+                combo,
+                comboItems:
+                  combo && extras.comboItems.length === 0
+                    ? [
+                        { name: '', quantity: '1' },
+                        { name: '', quantity: '1' },
+                      ]
+                    : extras.comboItems,
+              })
+            }
+            label="Combo / value meal"
+            description="Several items at one price (e.g. Combo 1: Biryani + Coke). The kitchen and the bill list them."
+          />
+          {extras.combo && (
+            <div className="flex flex-col gap-2">
+              {extras.comboItems.map((c, i) => (
+                <div key={i} className="grid grid-cols-[1fr_5rem_auto] items-start gap-2">
+                  <Input
+                    aria-label={`Combo item ${i + 1}`}
+                    placeholder="Chicken Biryani"
+                    maxLength={60}
+                    value={c.name}
+                    error={shown(`combo${i}`)}
+                    onChange={(e) =>
+                      setX({
+                        comboItems: extras.comboItems.map((r, j) =>
+                          j === i ? { ...r, name: e.target.value } : r,
+                        ),
+                      })
+                    }
+                  />
+                  <Input
+                    aria-label={`How many of item ${i + 1}`}
+                    inputMode="numeric"
+                    leading="×"
+                    value={c.quantity}
+                    error={shown(`comboQty${i}`)}
+                    onChange={(e) =>
+                      setX({
+                        comboItems: extras.comboItems.map((r, j) =>
+                          j === i ? { ...r, quantity: e.target.value.replace(/\D/g, '') } : r,
+                        ),
+                      })
+                    }
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove combo item ${i + 1}`}
+                    disabled={extras.comboItems.length <= 2}
+                    onClick={() =>
+                      setX({ comboItems: extras.comboItems.filter((_, j) => j !== i) })
+                    }
+                  >
+                    <X />
+                  </Button>
+                </div>
+              ))}
+              {shown('combo') && <p className="text-sm text-danger">{shown('combo')}</p>}
+              {extras.comboItems.length < MAX_COMBO_ITEMS && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="self-start"
+                  leftIcon={<Plus />}
+                  onClick={() =>
+                    setX({ comboItems: [...extras.comboItems, { name: '', quantity: '1' }] })
+                  }
+                >
+                  Add an item
+                </Button>
+              )}
+            </div>
+          )}
+        </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <ImagePicker
             label="Front view photo"

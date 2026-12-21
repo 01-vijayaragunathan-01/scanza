@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import {
+  applyLineOffers,
+  orderDiscountFor,
   dishChoices,
   dishFromPrice,
   lineName,
@@ -103,11 +105,29 @@ export function QuickBill({ restaurantId }: { restaurantId: string }) {
     lines.filter((l) => l.id === dishId).reduce((n, l) => n + l.quantity, 0);
   const [choosing, setChoosing] = useState<(typeof dishes)[number] | null>(null);
   const count = lines.reduce((n, l) => n + l.quantity, 0);
+  // Offers (Prompt 31), worked out as the server will: line offers, then the best bill discount.
+  const now = new Date();
+  const offers = menu.data?.offers ?? [];
+  const offered = applyLineOffers(
+    lines.map((l) => ({
+      dishId: l.id,
+      categoryId: l.categoryId,
+      quantity: l.quantity,
+      unitPaise: l.priceInPaise,
+      name: l.lineLabel,
+    })),
+    offers,
+    now,
+  );
+  const listSubtotal = lines.reduce((n, l) => n + l.priceInPaise * l.quantity, 0);
   const subtotalPaise =
-    lines.reduce((n, l) => n + l.priceInPaise * l.quantity, 0) +
+    listSubtotal -
+    offered.savingsPaise +
     customs.reduce((n, c) => n + c.unitPricePaise * c.quantity, 0);
+  const billOffer = orderDiscountFor(subtotalPaise, offers, now);
   const totals = computeBillTotals({
     subtotalPaise,
+    offerDiscountPaise: billOffer?.amountPaise ?? 0,
     discount: null,
     taxPercent: settings.data?.restaurant.taxPercent ?? 0,
     pricesIncludeTax: settings.data?.pricesIncludeTax ?? false,
@@ -415,8 +435,22 @@ export function QuickBill({ restaurantId }: { restaurantId: string }) {
           <dl className="space-y-1 border-t border-line pt-3 text-sm">
             <div className="flex justify-between text-muted">
               <dt>Subtotal ({plural(count + customs.length, 'item')})</dt>
-              <dd className="tabular-nums">{formatPrice(totals.subtotalPaise)}</dd>
+              <dd className="tabular-nums">
+                {formatPrice(totals.subtotalPaise + offered.savingsPaise)}
+              </dd>
             </div>
+            {offered.savingsPaise > 0 && (
+              <div className="flex justify-between text-green-800 dark:text-green-300">
+                <dt>Offers on dishes</dt>
+                <dd className="tabular-nums">−{formatPrice(offered.savingsPaise)}</dd>
+              </div>
+            )}
+            {billOffer && (
+              <div className="flex justify-between text-green-800 dark:text-green-300">
+                <dt>Offer · {billOffer.name}</dt>
+                <dd className="tabular-nums">−{formatPrice(billOffer.amountPaise)}</dd>
+              </div>
+            )}
             {totals.taxPaise > 0 && (
               <div className="flex justify-between text-muted">
                 <dt>{settings.data?.pricesIncludeTax ? 'Includes GST' : 'GST'}</dt>

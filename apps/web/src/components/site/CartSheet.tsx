@@ -4,7 +4,11 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation } from '@tanstack/react-query';
 import {
+  applyLineOffers,
+  isOfferLive,
   lineName,
+  offerLabel,
+  type OfferRule,
   MAX_LINE_QUANTITY,
   orderTotals,
   type CreatePublicOrderInput,
@@ -31,6 +35,8 @@ export function CartSheet({
   taxPercent,
   pricesIncludeTax,
   availability,
+  offers,
+  categoryOf,
 }: {
   open: boolean;
   onClose: () => void;
@@ -42,9 +48,27 @@ export function CartSheet({
   pricesIncludeTax: boolean;
   /** dishId → available right now (menu + live updates). Missing = no longer on the menu. */
   availability: ReadonlyMap<string, boolean>;
+  /** Prompt 31: offers on the menu and each dish's category (the server applies them; this shows the same). */
+  offers: OfferRule[];
+  categoryOf: ReadonlyMap<string, string>;
 }) {
   const router = useRouter();
-  const { lines, count, subtotalPaise } = useCart(table.qrToken);
+  const { lines, count, subtotalPaise: listSubtotal } = useCart(table.qrToken);
+  const now = new Date();
+  const offered = applyLineOffers(
+    lines.map((l) => ({
+      dishId: l.dishId,
+      categoryId: categoryOf.get(l.dishId) ?? '',
+      quantity: l.quantity,
+      unitPaise: l.pricePaise,
+      name: l.name,
+    })),
+    offers,
+    now,
+  );
+  const subtotalPaise = listSubtotal - offered.savingsPaise;
+  const usedOffers = [...new Set(offered.lines.flatMap((l) => (l.offerName ? [l.offerName] : [])))];
+  const billOffers = offers.filter((o) => o.kind === 'ORDER_DISCOUNT' && isOfferLive(o, now));
   const setQuantity = useCartStore((s) => s.setQuantity);
   const clear = useCartStore((s) => s.clear);
   const [name, setName] = useState('');
@@ -157,8 +181,14 @@ export function CartSheet({
           <dl className="mt-2 space-y-1 border-t border-(--t-line) pt-3 text-sm">
             <div className="flex justify-between">
               <dt>Items ({count})</dt>
-              <dd className="tabular-nums">{formatPrice(subtotalPaise, currency)}</dd>
+              <dd className="tabular-nums">{formatPrice(listSubtotal, currency)}</dd>
             </div>
+            {offered.savingsPaise > 0 && (
+              <div className="flex justify-between font-medium text-green-800">
+                <dt>Offers ({usedOffers.join(', ')})</dt>
+                <dd className="tabular-nums">−{formatPrice(offered.savingsPaise, currency)}</dd>
+              </div>
+            )}
             {taxPercent > 0 && (
               <div className="flex justify-between text-(--t-muted)">
                 <dt>
@@ -172,6 +202,11 @@ export function CartSheet({
               <dd className="tabular-nums">{formatPrice(totalPaise, currency)}</dd>
             </div>
           </dl>
+          {billOffers.length > 0 && (
+            <p className="mt-2 rounded-lg bg-(--t-primary-soft) px-3 py-2 text-xs font-medium text-(--t-primary-soft-text)">
+              On the bill: {billOffers.map(offerLabel).join(' · ')}
+            </p>
+          )}
           <p className="mt-1 text-xs text-(--t-muted)">
             You pay at the end of your meal. Prices are confirmed when the order is placed.
           </p>

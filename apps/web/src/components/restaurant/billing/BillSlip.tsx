@@ -96,6 +96,9 @@ export function BillSlip({ bill, className = '' }: { bill: BillDto; className?: 
       <hr className="slip-rule" />
       <div className="slip-totals">
         <Row left="Subtotal" right={rs(bill.subtotalPaise)} />
+        {bill.offer && (
+          <Row left={`Offer: ${bill.offer.name}`} right={`-${rs(bill.offer.paise)}`} />
+        )}
         {bill.discount && (
           <Row
             left={`Discount${bill.discount.kind === 'PERCENT' ? ` (${bill.discount.value / 100}%)` : ''}`}

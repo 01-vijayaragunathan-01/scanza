@@ -224,7 +224,7 @@ export function KioskApp({
       {screen === 'menu' && orderType && (
         <MenuScreen
           restaurant={restaurant}
-          menu={data ?? { categories: [] }}
+          menu={data ?? { categories: [], offers: [] }}
           menuError={menu.isError && !data}
           orderType={orderType}
           cart={cart}

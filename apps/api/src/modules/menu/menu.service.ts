@@ -1,11 +1,12 @@
 import {
   dishPricingProblem,
   isInSeason,
+  type ComboItemDto,
   type DishDto,
   type MenuCategoryDto,
   type PublicMenuDto,
 } from '@scanzaa/shared';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { diffOf, logActivity } from '../../lib/activity';
 import { prisma } from '../../lib/prisma';
@@ -14,6 +15,7 @@ import { emitDishAvailability } from '../../sockets/events';
 import { AppError } from '../../utils/AppError';
 import { pageArgs, pageMeta } from '../../utils/pagination';
 import { dateOnly, istDateString } from '../../utils/time';
+import { runningOffers } from '../offers/offers.service';
 import { publicRestaurantId } from '../restaurants/restaurants.service';
 import type {
   CreateCategoryInput,
@@ -46,6 +48,7 @@ const dishSelect = {
   availableTo: true,
   topImageUrl: true,
   options: { select: { name: true, priceInPaise: true }, orderBy: { sortOrder: 'asc' } },
+  comboItems: true,
 } satisfies Prisma.DishSelect;
 
 const ymdOf = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
@@ -53,6 +56,9 @@ export const toDishDto = (d: Prisma.DishGetPayload<{ select: typeof dishSelect }
   ...d,
   availableFrom: ymdOf(d.availableFrom),
   availableTo: ymdOf(d.availableTo),
+  comboItems: (d.comboItems as ComboItemDto[] | null)?.length
+    ? (d.comboItems as ComboItemDto[])
+    : null,
 });
 /** The public menu leaves out what only staff need. */
 const publicDishSelect = (({ categoryId: _c, sortOrder: _s, ...rest }) => rest)(dishSelect);
@@ -79,6 +85,7 @@ const emptyDish: DishDto = {
   availableTo: null,
   topImageUrl: null,
   options: [],
+  comboItems: null,
 };
 /**
  * The dish as it will be once saved (an update merges with what is there), checked as a whole; prices of option
@@ -109,6 +116,13 @@ function extraData(input: DishInput) {
     ...(input.availableFrom !== undefined ? { availableFrom: date(input.availableFrom) } : {}),
     ...(input.availableTo !== undefined ? { availableTo: date(input.availableTo) } : {}),
     ...(input.topImageUrl !== undefined ? { topImageUrl: input.topImageUrl } : {}),
+    ...(input.comboItems !== undefined
+      ? {
+          comboItems: input.comboItems?.length
+            ? (input.comboItems as Prisma.InputJsonValue)
+            : Prisma.DbNull,
+        }
+      : {}),
   };
 }
 const optionRows = (options: { name: string; priceInPaise: number }[]) =>
@@ -453,6 +467,7 @@ export async function updateDish(
       availableFrom: _f,
       availableTo: _u,
       topImageUrl: _i,
+      comboItems: _k,
       ...plain
     } = input;
     if (input.options !== undefined || input.pricing === 'SINGLE') {
@@ -613,6 +628,7 @@ export async function getPublicMenu(slug: string): Promise<PublicMenuDto> {
   // Special / seasonal dishes outside their dates are not offered.
   const today = istDateString();
   return {
+    offers: await runningOffers(restaurantId),
     categories: categories
       .map((c) => ({
         id: c.id,

@@ -1,4 +1,5 @@
 import {
+  orderDiscountFor,
   isInSeason,
   ACTIVE_ORDER_STATUSES,
   canAny,
@@ -24,6 +25,7 @@ import { emitBillUpdated } from '../../sockets/events';
 import { AppError } from '../../utils/AppError';
 import { pageArgs, pageMeta } from '../../utils/pagination';
 import { istDateString } from '../../utils/time';
+import { runningOffers } from '../offers/offers.service';
 import { emitOrdersUpdated, placeCounterOrder } from '../orders/orders.service';
 import type {
   AddBillItemInput,
@@ -172,9 +174,10 @@ async function syncBill(tx: Tx, billId: string, opts: { force?: boolean } = {}) 
   const bill = await tx.bill.findUnique({ where: { id: billId }, include: { items: true } });
   if (!bill || bill.status !== 'OPEN') return;
 
-  const [orders, settings] = await Promise.all([
+  const [orders, settings, offers] = await Promise.all([
     targetOrders(tx, bill),
     loadSettings(tx, bill.restaurantId),
+    runningOffers(bill.restaurantId, tx),
   ]);
   const lines = aggregateLines(orders);
   const customs = bill.items.filter((i) => i.isCustom);
@@ -183,8 +186,11 @@ async function syncBill(tx: Tx, billId: string, opts: { force?: boolean } = {}) 
     customs.reduce((n, i) => n + i.amountPaise, 0);
   const taxPercent = settings.taxPercent;
   const pricesIncludeTax = settings.billing?.pricesIncludeTax ?? false;
+  // The best whole-bill offer, as it stood when the bill was made (a happy hour ending meanwhile doesn't undo it).
+  const offer = orderDiscountFor(subtotalPaise, offers, bill.createdAt);
   const calc = computeBillTotals({
     subtotalPaise,
+    offerDiscountPaise: offer?.amountPaise ?? 0,
     discount:
       bill.discountKind && bill.discountValue != null
         ? { kind: bill.discountKind, value: bill.discountValue }
@@ -208,6 +214,8 @@ async function syncBill(tx: Tx, billId: string, opts: { force?: boolean } = {}) 
     sig(bill.items.filter((i) => !i.isCustom)) === sig(lines) &&
     bill.subtotalPaise === calc.subtotalPaise &&
     bill.discountPaise === calc.discountPaise &&
+    bill.offerDiscountPaise === calc.offerDiscountPaise &&
+    bill.offerName === (offer?.name ?? null) &&
     bill.cgstPaise === calc.cgstPaise &&
     bill.sgstPaise === calc.sgstPaise &&
     bill.taxPaise === calc.taxPaise &&
@@ -239,6 +247,8 @@ async function syncBill(tx: Tx, billId: string, opts: { force?: boolean } = {}) 
       pricesIncludeTax,
       subtotalPaise: calc.subtotalPaise,
       discountPaise: calc.discountPaise,
+      offerDiscountPaise: calc.offerDiscountPaise,
+      offerName: offer?.name ?? null,
       cgstPaise: calc.cgstPaise,
       sgstPaise: calc.sgstPaise,
       taxPaise: calc.taxPaise,
@@ -256,7 +266,7 @@ function toBillDto(
   b: BillRow,
   ctx: { paperWidth: BillDto['paperWidth']; ordersInProgress: number },
 ): BillDto {
-  const base = b.subtotalPaise - b.discountPaise;
+  const base = b.subtotalPaise - b.offerDiscountPaise - b.discountPaise;
   return {
     id: b.id,
     restaurantId: b.restaurantId,
@@ -279,6 +289,10 @@ function toBillDto(
     taxPercent: b.taxPercent,
     pricesIncludeTax: b.pricesIncludeTax,
     subtotalPaise: b.subtotalPaise,
+    offer:
+      b.offerDiscountPaise > 0
+        ? { name: b.offerName ?? 'Offer', paise: b.offerDiscountPaise }
+        : null,
     discount:
       b.discountKind && b.discountValue != null
         ? {
@@ -608,8 +622,15 @@ export async function createBill(
     });
     const lines = aggregateLines(orders);
     const pricesIncludeTax = settings.billing?.pricesIncludeTax ?? false;
+    const subtotalPaise = lines.reduce((n, l) => n + l.quantity * l.unitPricePaise, 0);
+    const offer = orderDiscountFor(
+      subtotalPaise,
+      await runningOffers(restaurantId, tx),
+      new Date(),
+    );
     const calc = computeBillTotals({
-      subtotalPaise: lines.reduce((n, l) => n + l.quantity * l.unitPricePaise, 0),
+      subtotalPaise,
+      offerDiscountPaise: offer?.amountPaise ?? 0,
       discount: null,
       taxPercent: settings.taxPercent,
       pricesIncludeTax,
@@ -629,6 +650,8 @@ export async function createBill(
         pricesIncludeTax,
         subtotalPaise: calc.subtotalPaise,
         discountPaise: 0,
+        offerDiscountPaise: calc.offerDiscountPaise,
+        offerName: offer?.name ?? null,
         cgstPaise: calc.cgstPaise,
         sgstPaise: calc.sgstPaise,
         taxPaise: calc.taxPaise,
@@ -1030,9 +1053,11 @@ export async function billMenu(restaurantId: string): Promise<BillMenuDto> {
       },
     },
   });
+  const offers = await runningOffers(restaurantId);
   const today = istDateString();
   const ymd = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
   return {
+    offers,
     categories: categories
       .map((c) => ({
         ...c,

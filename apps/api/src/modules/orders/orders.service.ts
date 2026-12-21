@@ -1,4 +1,7 @@
 import {
+  applyLineOffers,
+  comboName,
+  type ComboItemDto,
   dishChoices,
   isInSeason,
   lineName,
@@ -34,6 +37,7 @@ import {
 import { AppError } from '../../utils/AppError';
 import { pageArgs, pageMeta } from '../../utils/pagination';
 import { dateOnly, istDateString } from '../../utils/time';
+import { runningOffers } from '../offers/offers.service';
 import { getPublicRestaurant } from '../restaurants/restaurants.service';
 import { lockTableSessions, openSessionTx } from '../tables/tables.service';
 import type {
@@ -163,6 +167,8 @@ async function priceLines(
       priceInPaise: true,
       isAvailable: true,
       deletedAt: true,
+      categoryId: true,
+      comboItems: true,
       category: { select: { isActive: true, deletedAt: true } },
       pricing: true,
       dishType: true,
@@ -198,7 +204,7 @@ async function priceLines(
       names: unavailable.map((id) => byId.get(id)?.name).filter(Boolean),
     });
   }
-  const items = lines.map((l) => {
+  const priced = lines.map((l) => {
     const d = byId.get(l.dishId)!;
     // Dishes with choices (portions, dry / gravy, regular / special) are priced by the chosen option.
     const choices = dishChoices(fields(d));
@@ -217,13 +223,26 @@ async function priceLines(
     }
     return {
       dishId: d.id,
-      nameSnapshot: lineName(d.name, chosen?.name),
+      categoryId: d.categoryId,
+      name: lineName(comboName(d.name, d.comboItems as ComboItemDto[] | null), chosen?.name),
       optionName: chosen?.name ?? null,
-      pricePaise: chosen?.priceInPaise ?? d.priceInPaise,
+      unitPaise: chosen?.priceInPaise ?? d.priceInPaise,
       quantity: l.quantity,
       note: l.note ?? null,
     };
   });
+  // Offers running right now (Prompt 31): price cuts, then "buy X get Y free" (free units become their own line).
+  const offered = applyLineOffers(priced, await runningOffers(restaurantId), new Date()).lines;
+  const items = offered.map((l) => ({
+    dishId: l.dishId,
+    nameSnapshot: l.free ? `${l.name} (free)` : l.name,
+    optionName: l.optionName,
+    pricePaise: l.pricePaise,
+    listPricePaise: l.pricePaise !== l.listPricePaise ? l.listPricePaise : null,
+    offerName: l.offerName,
+    quantity: l.quantity,
+    note: l.note,
+  }));
   const subtotalPaise = items.reduce((sum, i) => sum + i.pricePaise * i.quantity, 0);
   // Menu prices that already include GST: the total is the price, the tax inside it is shown (Prompt 24).
   const { taxPaise, totalPaise } = orderTotals(subtotalPaise, taxPercent, pricesIncludeTax);

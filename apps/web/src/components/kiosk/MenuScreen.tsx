@@ -4,6 +4,7 @@ import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import Image from 'next/image';
 import { ArrowLeft, Minus, Plus, ShoppingBag } from 'lucide-react';
 import {
+  applyLineOffers,
   dishChoices,
   dishFromPrice,
   dishTag,
@@ -76,7 +77,23 @@ export function MenuScreen(p: Props) {
   const inCart = (dishId: string) =>
     lines.filter((l) => l.dish.id === dishId).reduce((n, l) => n + l.quantity, 0);
   const count = lines.reduce((n, l) => n + l.quantity, 0);
-  const subtotal = lines.reduce((n, l) => n + l.unitPaise * l.quantity, 0);
+  // Offers (Prompt 31): the same price cuts / free items the server will apply to this order.
+  const categoryOf = new Map<string, string>();
+  for (const c of menu.categories) for (const d of c.dishes) categoryOf.set(d.id, c.id);
+  const offered = applyLineOffers(
+    lines.map((l) => ({
+      dishId: l.dish.id,
+      categoryId: categoryOf.get(l.dish.id) ?? '',
+      quantity: l.quantity,
+      unitPaise: l.unitPaise,
+      name: l.label,
+    })),
+    menu.offers,
+    new Date(),
+  );
+  const listSubtotal = lines.reduce((n, l) => n + l.unitPaise * l.quantity, 0);
+  const savings = offered.savingsPaise;
+  const subtotal = listSubtotal - savings;
   const { taxPaise, totalPaise } = orderTotals(
     subtotal,
     restaurant.taxPercent,
@@ -253,6 +270,8 @@ export function MenuScreen(p: Props) {
           {...p}
           lines={lines}
           subtotal={subtotal}
+          listSubtotal={listSubtotal}
+          savings={savings}
           taxPaise={taxPaise}
           totalPaise={totalPaise}
           price={price}
@@ -365,7 +384,8 @@ function Stepper({ qty, name, onQty }: { qty: number; name: string; onQty: (q: n
 
 function OrderPanel({
   lines,
-  subtotal,
+  listSubtotal,
+  savings,
   taxPaise,
   totalPaise,
   price,
@@ -385,6 +405,8 @@ function OrderPanel({
     unitPaise: number;
   }[];
   subtotal: number;
+  listSubtotal: number;
+  savings: number;
   taxPaise: number;
   totalPaise: number;
   price: (paise: number) => string;
@@ -455,8 +477,14 @@ function OrderPanel({
         <dl className="space-y-1 text-lg">
           <div className="flex justify-between text-(--t-muted)">
             <dt>Subtotal</dt>
-            <dd className="tabular-nums">{price(subtotal)}</dd>
+            <dd className="tabular-nums">{price(listSubtotal)}</dd>
           </div>
+          {savings > 0 && (
+            <div className="flex justify-between font-semibold text-green-800">
+              <dt>Offers</dt>
+              <dd className="tabular-nums">−{price(savings)}</dd>
+            </div>
+          )}
           {taxPaise > 0 && (
             <div className="flex justify-between text-(--t-muted)">
               <dt>GST{restaurant.pricesIncludeTax ? ' (included)' : ''}</dt>

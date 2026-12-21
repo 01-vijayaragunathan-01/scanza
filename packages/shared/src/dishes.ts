@@ -49,6 +49,12 @@ export const DEFAULT_OPTIONS: Record<Exclude<DishPricing, 'SINGLE'>, string[]> =
 export const MAX_DISH_OPTIONS = 6;
 
 export type DishOptionDto = { name: string; priceInPaise: number };
+export type ComboItemDto = { name: string; quantity: number };
+export const MAX_COMBO_ITEMS = 10;
+
+/** "Combo 1 (1× Biryani, 1× Coke)": what the kitchen and the bill see. */
+export const comboName = (name: string, items: ComboItemDto[] | null | undefined) =>
+  items?.length ? `${name} (${items.map((i) => `${i.quantity}× ${i.name}`).join(', ')})` : name;
 
 /** An everyday single-price dish: the Prompt 30 fields of a dish made before options existed (previews, samples). */
 export const PLAIN_DISH = {
@@ -60,7 +66,11 @@ export const PLAIN_DISH = {
   availableTo: null,
   topImageUrl: null,
   options: [],
-} as const satisfies Omit<DishPricingFields, 'priceInPaise'> & { topImageUrl: null };
+  comboItems: null,
+} as const satisfies Omit<DishPricingFields, 'priceInPaise'> & {
+  topImageUrl: null;
+  comboItems: null;
+};
 
 /** The fields the rules below need (DishDto and PublicMenuDishDto both have them). */
 export type DishPricingFields = {

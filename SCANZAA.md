@@ -1224,6 +1224,27 @@ category (amount or %); buy X get Y free (e.g. buy 2 parotta get 1 free); combo 
 as a dish); whole-order discount (min amount). Optional start / end date, days and hours (happy hour). Shown to
 guests (strike-through, offer tags), applied by the server to orders, kiosk and bills; the bill shows each offer.
 ```
+Built 2026-12-22. Schema (additive, migration `20261222100000_offers`): `Offer` (name, kind PRICE_CUT / BUY_X_GET_Y /
+ORDER_DISCOUNT, isActive, percent | amountPaise, dishIds, categoryIds, buyQty / getQty, minOrderPaise,
+maxDiscountPaise, startsOn / endsOn, days, startTime / endTime); `Dish.comboItems` (JSON `[{ name, quantity }]`);
+`OrderItem.listPricePaise`, `OrderItem.offerName`; `Bill.offerDiscountPaise`, `Bill.offerName`. Permission
+`offers.manage` (Super Admin, Admin, Owner, Manager). The engine is shared (`packages/shared/src/offers.ts`):
+`isOfferLive` (IST dates, weekdays, hours, also across midnight), `applyLineOffers`, `orderDiscountFor`,
+`offerLabel`, `dishOffer`.
+- **Where offers apply.** Price cuts (the best one per line) and then buy-X-get-Y (the cheapest units go free) are
+  applied to each order's lines when it is placed (QR, waiter, quick bill, kiosk): the line keeps its list price and
+  the offer's name, and free units become a ₹0 line "Parotta (free)", so kitchen, bills and reports need nothing
+  extra. The whole-bill discount is applied on the bill (a table's bill covers several orders): the best offer for
+  the bill's subtotal, judged at the bill's creation time; it comes off before the manual discount and before tax
+  (`computeBillTotals({ offerDiscountPaise })`), shows on the bill screen and the printed bill, and counts as a
+  discount in the day-end report.
+- **Combos** are dishes with `comboItems`: shown on the menu and dish sheet, and named on orders as
+  "Combo 1 (1× Biryani, 1× Coke)". Made in the dish form ("Combo / value meal").
+- **Screens.** Dashboard → Offers (Owner / Manager / Super Admin): list with status (Running now, Not at this hour,
+  Starts later, Paused, Ended), create / edit / pause / delete; the form shows what guests will read. Guests: dish
+  cards and the dish sheet show struck-through prices and deal tags; the cart shows the savings and any bill offer.
+  Quick bill and kiosk totals include the offers. The public and counter menus carry the offers that can run (not
+  paused, not ended) so screens show what the server will charge; the server always decides.
 
 **Prompt 32 — Guest feedback**
 ```

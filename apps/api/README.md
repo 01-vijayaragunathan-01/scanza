@@ -149,6 +149,18 @@ Owner and Manager (`billing.adjust`) add custom items, set discounts and void. P
 - Activity log: `bill.create`, `bill.item.add/remove`, `bill.discount`, `bill.discount.clear`, `bill.print`,
   `bill.pay`, `bill.void`.
 
+## Offers and combos (Prompt 31)
+
+- `GET / POST /restaurants/:rid/offers`, `PATCH / DELETE /restaurants/:rid/offers/:id` (`offers.manage`): `name`,
+  `kind` (PRICE_CUT | BUY_X_GET_Y | ORDER_DISCOUNT), `isActive`, `percent` or `amountPaise`, `dishIds` /
+  `categoryIds`, `buyQty` / `getQty`, `minOrderPaise` / `maxDiscountPaise`, `startsOn` / `endsOn`, `days` (0 = Sunday),
+  `startTime` / `endTime` (HH:MM, IST). Logged as `offer.create`, `offer.update`, `offer.pause`, `offer.resume`,
+  `offer.delete`.
+- Orders apply line offers on placement (`OrderItem.listPricePaise`, `offerName`; free units as "(free)" lines).
+  Bills apply the best whole-bill discount: `BillDto.offer = { name, paise }`.
+- Dishes take `comboItems: [{ name, quantity }] | null`. `GET /public/restaurants/:slug/menu` and
+  `GET /restaurants/:rid/bills/menu` include `offers`.
+
 ## Dish options (Prompt 30)
 
 - Dishes (`POST` / `PATCH /restaurants/:rid/dishes`) also take `pricing` (SINGLE | PORTIONS | DRY_GRAVY),

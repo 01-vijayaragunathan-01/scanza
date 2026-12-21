@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DishPricing, DishType, MAX_DISH_OPTIONS } from '../dishes';
+import { DishPricing, DishType, MAX_COMBO_ITEMS, MAX_DISH_OPTIONS } from '../dishes';
 import { paginationQuerySchema, searchSchema } from './common';
 
 const id = z.string().trim().min(1).max(64);
@@ -73,6 +73,16 @@ const dishFields = {
       }),
     )
     .max(MAX_DISH_OPTIONS),
+  /** Prompt 31: a combo; null or empty = an ordinary dish. */
+  comboItems: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, 'Name the item').max(60),
+        quantity: z.number().int().min(1).max(20),
+      }),
+    )
+    .max(MAX_COMBO_ITEMS)
+    .nullable(),
 };
 
 type PricingDraft = {
@@ -137,6 +147,7 @@ export const createDishSchema = z
     availableTo: dishFields.availableTo.optional(),
     topImageUrl: dishFields.topImageUrl.optional(),
     options: dishFields.options.default([]),
+    comboItems: dishFields.comboItems.optional(),
   })
   .superRefine((v, ctx) => {
     refinePricing(v, ctx);

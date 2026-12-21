@@ -49,6 +49,7 @@ export async function dayReport(restaurantId: string, date?: string): Promise<Da
         pricesIncludeTax: true,
         subtotalPaise: true,
         discountPaise: true,
+        offerDiscountPaise: true,
         cgstPaise: true,
         sgstPaise: true,
         taxPaise: true,
@@ -67,7 +68,10 @@ export async function dayReport(restaurantId: string, date?: string): Promise<Da
   const voided = bills.filter((b) => b.status === 'VOID');
   const open = bills.filter((b) => b.status === 'OPEN');
   const taxable = (b: (typeof bills)[number]) =>
-    b.subtotalPaise - b.discountPaise - (b.pricesIncludeTax ? b.taxPaise : 0);
+    b.subtotalPaise -
+    b.offerDiscountPaise -
+    b.discountPaise -
+    (b.pricesIncludeTax ? b.taxPaise : 0);
   const sum = <T>(rows: T[], f: (r: T) => number) => rows.reduce((n, r) => n + f(r), 0);
   const split = (rows: typeof bills) => ({
     count: rows.length,
@@ -114,7 +118,8 @@ export async function dayReport(restaurantId: string, date?: string): Promise<Da
     sales: {
       billCount: paid.length,
       subtotalPaise: sum(paid, (b) => b.subtotalPaise),
-      discountPaise: sum(paid, (b) => b.discountPaise),
+      // Manual discounts and whole-bill offers (price cuts are already in the dish prices).
+      discountPaise: sum(paid, (b) => b.discountPaise + b.offerDiscountPaise),
       taxableValuePaise: sum(paid, taxable),
       cgstPaise: sum(paid, (b) => b.cgstPaise),
       sgstPaise: sum(paid, (b) => b.sgstPaise),

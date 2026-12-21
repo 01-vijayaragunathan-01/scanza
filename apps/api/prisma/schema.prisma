@@ -171,6 +171,7 @@ model Restaurant {
   billing        RestaurantBilling? // + added (Prompt 23)
   bills          Bill[] // + added (Prompt 24)
   kioskDevices   KioskDevice[] // + added (Prompt 26)
+  offers         Offer[] // + added (Prompt 31)
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
@@ -232,6 +233,8 @@ model Dish {
   availableTo         DateTime?    @db.Date
   topImageUrl         String?
   options             DishOption[]
+  /// Prompt 31: a combo / value meal: [{ name, quantity }] shown with the dish and on orders
+  comboItems          Json?
 
   @@index([restaurantId, categoryId])
 }
@@ -333,17 +336,19 @@ model Order {
 }
 
 model OrderItem {
-  id           String          @id @default(cuid())
-  orderId      String
-  dishId       String
-  nameSnapshot String // price/name frozen at order time
-  pricePaise   Int
-  quantity     Int
-  note         String?
-  status       OrderItemStatus @default(PENDING)
-  optionName   String? // + added (Prompt 30): "Half", "Gravy"; nameSnapshot already includes it
-  order        Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  dish         Dish            @relation(fields: [dishId], references: [id], onDelete: NoAction) // + added
+  id             String          @id @default(cuid())
+  orderId        String
+  dishId         String
+  nameSnapshot   String // price/name frozen at order time
+  pricePaise     Int
+  quantity       Int
+  note           String?
+  status         OrderItemStatus @default(PENDING)
+  optionName     String? // + added (Prompt 30): "Half", "Gravy"; nameSnapshot already includes it
+  listPricePaise Int? // + added (Prompt 31): price before offers (null = no offer)
+  offerName      String? // + added (Prompt 31): the offer that changed this line
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dish           Dish            @relation(fields: [dishId], references: [id], onDelete: NoAction) // + added
 
   @@index([orderId]) // + added
   @@index([dishId]) // + added
@@ -420,47 +425,49 @@ model RestaurantBilling {
 /// (Apr–Mar, IST), are never reused, and void bills keep theirs. One non-void bill per target is enforced in the
 /// service (advisory lock), not by a unique index, so a voided bill can be issued again.
 model Bill {
-  id               String        @id @default(cuid())
-  restaurantId     String
-  financialYear    String // "2026-27"
-  billNumber       Int
-  billPrefix       String? // snapshot: the printed number never changes
-  status           BillStatus    @default(OPEN)
-  sessionId        String?
-  orderId          String?
-  orderType        OrderType
-  placeLabel       String // "T4" or "Kiosk #12": snapshot
-  waiterName       String?
-  taxPercent       Int // snapshot of Restaurant.taxPercent (0 = no GST lines)
-  pricesIncludeTax Boolean
-  subtotalPaise    Int // sum of the line amounts
-  discountKind     DiscountKind?
-  discountValue    Int? // PERCENT: basis points (1000 = 10 %); AMOUNT: paise
-  discountPaise    Int           @default(0)
-  discountReason   String?
-  cgstPaise        Int           @default(0)
-  sgstPaise        Int           @default(0)
-  taxPaise         Int           @default(0) // cgst + sgst
-  roundOffPaise    Int           @default(0)
-  totalPaise       Int
-  paymentMode      PaymentMode?
-  paidAt           DateTime?
-  paidById         String?
-  printedCount     Int           @default(0)
-  voidReason       String?
-  voidedAt         DateTime?
-  voidedById       String?
-  header           Json // restaurant name, address, phone, GSTIN, FSSAI, logo, footer (refreshed while OPEN)
-  createdById      String
-  restaurant       Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  session          TableSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
-  order            Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  createdBy        User          @relation("BillCreator", fields: [createdById], references: [id])
-  paidBy           User?         @relation("BillPayer", fields: [paidById], references: [id], onDelete: SetNull)
-  voidedBy         User?         @relation("BillVoider", fields: [voidedById], references: [id], onDelete: SetNull)
-  items            BillItem[]
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  id                 String        @id @default(cuid())
+  restaurantId       String
+  financialYear      String // "2026-27"
+  billNumber         Int
+  billPrefix         String? // snapshot: the printed number never changes
+  status             BillStatus    @default(OPEN)
+  sessionId          String?
+  orderId            String?
+  orderType          OrderType
+  placeLabel         String // "T4" or "Kiosk #12": snapshot
+  waiterName         String?
+  taxPercent         Int // snapshot of Restaurant.taxPercent (0 = no GST lines)
+  pricesIncludeTax   Boolean
+  subtotalPaise      Int // sum of the line amounts
+  discountKind       DiscountKind?
+  discountValue      Int? // PERCENT: basis points (1000 = 10 %); AMOUNT: paise
+  discountPaise      Int           @default(0)
+  offerDiscountPaise Int           @default(0) // + added (Prompt 31): whole-bill offer
+  offerName          String? // + added (Prompt 31)
+  discountReason     String?
+  cgstPaise          Int           @default(0)
+  sgstPaise          Int           @default(0)
+  taxPaise           Int           @default(0) // cgst + sgst
+  roundOffPaise      Int           @default(0)
+  totalPaise         Int
+  paymentMode        PaymentMode?
+  paidAt             DateTime?
+  paidById           String?
+  printedCount       Int           @default(0)
+  voidReason         String?
+  voidedAt           DateTime?
+  voidedById         String?
+  header             Json // restaurant name, address, phone, GSTIN, FSSAI, logo, footer (refreshed while OPEN)
+  createdById        String
+  restaurant         Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  session            TableSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  order              Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  createdBy          User          @relation("BillCreator", fields: [createdById], references: [id])
+  paidBy             User?         @relation("BillPayer", fields: [paidById], references: [id], onDelete: SetNull)
+  voidedBy           User?         @relation("BillVoider", fields: [voidedById], references: [id], onDelete: SetNull)
+  items              BillItem[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   @@unique([restaurantId, financialYear, billNumber])
   @@index([restaurantId, status, createdAt])
@@ -502,4 +509,38 @@ model KioskDevice {
   updatedAt        DateTime   @updatedAt
 
   @@index([restaurantId])
+}
+
+/// Prompt 31: a restaurant's offer (see packages/shared/src/offers.ts). Deleted for good when removed; the activity
+/// log and the orders / bills it touched keep its name.
+model Offer {
+  id               String     @id @default(cuid())
+  restaurantId     String
+  name             String
+  kind             OfferKind
+  isActive         Boolean    @default(true)
+  percent          Int?
+  amountPaise      Int?
+  dishIds          String[]   @default([])
+  categoryIds      String[]   @default([])
+  buyQty           Int?
+  getQty           Int?
+  minOrderPaise    Int?
+  maxDiscountPaise Int?
+  startsOn         DateTime?  @db.Date
+  endsOn           DateTime?  @db.Date
+  days             Int[]      @default([])
+  startTime        String?
+  endTime          String?
+  restaurant       Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@index([restaurantId])
+}
+
+enum OfferKind {
+  PRICE_CUT
+  BUY_X_GET_Y
+  ORDER_DISCOUNT
 }

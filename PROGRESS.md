@@ -3,8 +3,8 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 31 (Phase G; Prompt 28 deployment postponed)
-**Last updated:** 2026-12-21
+**Current prompt:** 32 (Phase G; Prompt 28 deployment postponed)
+**Last updated:** 2026-12-22
 
 ---
 
@@ -48,7 +48,7 @@
 ## Phase G — Super Admin, menu, offers, feedback, insights, website (added 2026-12-21)
 - [x] Prompt 29 — Super Admin can do everything (and it is recorded)
 - [x] Prompt 30 — Dish options: portions, dry / gravy, dish type, two photos
-- [ ] Prompt 31 — Offers & combos (fully configurable)
+- [x] Prompt 31 — Offers & combos (fully configurable)
 - [ ] Prompt 32 — Guest feedback
 - [ ] Prompt 33 — Dish clicks and order counts (Super Admin only)
 - [ ] Prompt 34 — Website redesign: mobile first, professional, more choices
@@ -1015,6 +1015,23 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
   "Chicken Tikka (Full)"; no sideways scroll on the phone.
 - **How to test:** Menu → Add dish → Pricing: Portions → fill the prices → Dish type: Special → save. Open the table QR
   page on a phone, tap the dish, choose Half, order; see it on Kitchen and in Billing.
+
+### Prompt 31 — Offers & combos — 2026-12-22
+- **Offers page** (Owner, Manager, Super Admin): price cut (₹ or %, on dishes or whole categories), buy X get Y free,
+  discount on the bill above a minimum (with an optional cap); optional dates, weekdays and hours (happy hour, also
+  past midnight); pause / resume / edit / delete. **Combos** are dishes ("Combo / value meal" in the dish form).
+- **Applied by the server** to every order (QR, waiter, quick bill, kiosk) and bill; the printed bill shows the offer;
+  the day-end report counts bill offers as discounts. Shared engine in `packages/shared/src/offers.ts`.
+- **Guests / staff:** struck-through prices and deal tags on the menu, savings in the cart, offers in quick bill and
+  kiosk totals.
+- **Fixed on the way:** the offer form's one-of choices are proper radio buttons (screen readers).
+- **Checks:** typecheck, lint, prettier, `next build`; API tests 271/271 (new `offers.test.ts` (8) and engine tests
+  in `billcalc.test.ts`; the public-menu field test lists `comboItems`); Edge run on a throwaway restaurant (deleted):
+  three offers made in the dashboard and "Running now"; a combo made in the dish form; a guest phone sees ₹249 → ₹199,
+  "Buy 2 get 1 free" and the combo's items, the cart shows −₹80, the order has biryani at ₹199 and a free parotta line;
+  the quick bill for 3 biryani shows the 10% bill offer and the bill comes to ₹564.
+- **How to test:** Offers → New offer → e.g. ₹ off 50 on a dish; Buy X get Y on breads; Discount on the bill 10% above
+  ₹500. Open the table QR page on a phone and order; check the cart and the bill.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

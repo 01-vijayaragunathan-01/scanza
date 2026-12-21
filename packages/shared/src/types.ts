@@ -1,4 +1,5 @@
-import type { DishOptionDto, DishPricing, DishType } from './dishes';
+import type { ComboItemDto, DishOptionDto, DishPricing, DishType } from './dishes';
+import type { OfferRule } from './offers';
 import type {
   LeadStatus,
   OrderItemStatus,
@@ -238,12 +239,15 @@ export type DishDto = {
   availableTo: string | null;
   topImageUrl: string | null;
   options: DishOptionDto[];
+  /** A combo / value meal: what is in it (Prompt 31). null = an ordinary dish. */
+  comboItems: ComboItemDto[] | null;
 };
 
 /** GET /public/restaurants/:slug/menu — sold-out dishes are included with isAvailable = false. */
 export type PublicMenuDishDto = Omit<DishDto, 'categoryId' | 'sortOrder'>;
 export type PublicMenuCategoryDto = { id: string; name: string; dishes: PublicMenuDishDto[] };
-export type PublicMenuDto = { categories: PublicMenuCategoryDto[] };
+/** `offers`: those that may run (not paused, not ended); screens check the day and time (Prompt 31). */
+export type PublicMenuDto = { categories: PublicMenuCategoryDto[]; offers: OfferRule[] };
 
 export type UploadedImageDto = { url: string; width: number; height: number; bytes: number };
 

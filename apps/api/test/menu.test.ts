@@ -388,10 +388,11 @@ describe('GET /public/restaurants/:slug/menu', () => {
       ['Samosa', false],
       ['Pakora', true],
     ]);
-    // Exactly these fields (Prompt 30 added the options ones): nothing internal like categoryId or sortOrder.
+    // Exactly these fields (Prompt 30 added the options ones, 31 the combo items): nothing internal like categoryId or sortOrder.
     expect(Object.keys(menu.categories[0]!.dishes[0]!).sort()).toEqual([
       'availableFrom',
       'availableTo',
+      'comboItems',
       'description',
       'dishType',
       'id',

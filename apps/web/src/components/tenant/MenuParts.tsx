@@ -3,7 +3,9 @@ import { ShoppingBag } from 'lucide-react';
 import {
   dishChoices,
   dishFromPrice,
+  dishOffer,
   dishTag,
+  type OfferRule,
   type PublicMenuDishDto,
   type TenantTheme,
 } from '@scanzaa/shared';
@@ -102,11 +104,16 @@ export function DishCard({
   canOrder = true,
   onAdd,
   inCart = 0,
+  categoryId = '',
+  offers,
 }: {
   dish: PublicMenuDishDto;
   menuStyle: MenuStyle;
   currency?: string;
   canOrder?: boolean;
+  /** For offers on a whole category (Prompt 31). */
+  categoryId?: string;
+  offers?: OfferRule[] | undefined;
   /** Opens the dish sheet on the live site; the wizard preview leaves it out. */
   onAdd?: (dish: PublicMenuDishDto) => void;
   /** How many of this dish are in the cart (shown on the button). */
@@ -115,6 +122,11 @@ export function DishCard({
   const soldOut = !dish.isAvailable;
   // "Both" dishes show their tag in the choices, not on the card.
   const tag = dish.dishType === 'BOTH' ? null : dishTag(dish);
+  const from = dishFromPrice(dish);
+  const deal = offers?.length
+    ? dishOffer({ id: dish.id, categoryId, pricePaise: from }, offers, new Date())
+    : null;
+  const cut = deal && deal.pricePaise < from ? deal.pricePaise : null;
   const add = canOrder ? (
     <TenantButton
       size="sm"
@@ -132,23 +144,36 @@ export function DishCard({
       <VegMark isVeg={dish.isVeg} className="mt-0.5" />
       <span className="min-w-0">
         {dish.name}
-        {tag && (
-          <span className="ml-2 inline-block rounded-full bg-(--t-primary-soft) px-2 py-0.5 align-middle text-xs font-semibold text-(--t-primary-soft-text)">
-            {tag}
+        {[tag, ...(deal?.labels ?? [])].filter(Boolean).map((t) => (
+          <span
+            key={t}
+            className="ml-2 inline-block rounded-full bg-(--t-primary-soft) px-2 py-0.5 align-middle text-xs font-semibold text-(--t-primary-soft-text)"
+          >
+            {t}
           </span>
-        )}
+        ))}
       </span>
     </h3>
   );
-  const description = dish.description ? (
-    <p className="mt-1 line-clamp-2 text-sm text-(--t-muted)">{dish.description}</p>
-  ) : null;
+  const combo = dish.comboItems?.length
+    ? dish.comboItems.map((c) => `${c.quantity}× ${c.name}`).join(' · ')
+    : null;
+  const description =
+    combo || dish.description ? (
+      <p className="mt-1 line-clamp-2 text-sm text-(--t-muted)">
+        {combo && <span className="font-medium text-(--t-text)">{combo}. </span>}
+        {dish.description}
+      </p>
+    ) : null;
   const price = (
     <span className="font-semibold tabular-nums">
       {dishChoices(dish).length > 0 && (
         <span className="mr-1 text-sm font-normal text-(--t-muted)">from</span>
       )}
-      {formatPrice(dishFromPrice(dish), currency)}
+      {cut != null && (
+        <s className="mr-1.5 text-sm font-normal text-(--t-muted)">{formatPrice(from, currency)}</s>
+      )}
+      {formatPrice(cut ?? from, currency)}
     </span>
   );
 
@@ -229,10 +254,12 @@ export function MenuSection({
   canOrder,
   onAdd,
   cartCounts,
+  offers,
 }: {
   id: string;
   name: string;
   dishes: PublicMenuDishDto[];
+  offers?: OfferRule[] | undefined;
   menuStyle: MenuStyle;
   currency?: string;
   canOrder?: boolean;
@@ -258,6 +285,8 @@ export function MenuSection({
           <DishCard
             key={d.id}
             dish={d}
+            categoryId={id}
+            offers={offers}
             menuStyle={menuStyle}
             currency={currency}
             canOrder={canOrder}

@@ -270,6 +270,12 @@ export function BillScreen({
             <h2 className="font-heading text-2xl text-ink">Totals</h2>
             <dl className="mt-3 space-y-1.5 text-sm">
               <Line label="Subtotal" value={formatPrice(bill.subtotalPaise)} />
+              {bill.offer && (
+                <Line
+                  label={`Offer · ${bill.offer.name}`}
+                  value={`−${formatPrice(bill.offer.paise)}`}
+                />
+              )}
               {bill.discount && (
                 <Line
                   label={`Discount${bill.discount.kind === 'PERCENT' ? ` (${bill.discount.value / 100}%)` : ''} · ${bill.discount.reason ?? ''}`}

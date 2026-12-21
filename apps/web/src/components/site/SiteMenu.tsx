@@ -89,6 +89,12 @@ export function SiteMenu({
     sync(table.qrToken, dishes);
   }, [menu, table, sync]);
 
+  // dish → category, for offers on whole categories (Prompt 31)
+  const categoryOf = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const c of menu.categories) for (const d of c.dishes) m.set(d.id, c.id);
+    return m;
+  }, [menu]);
   const [openDish, setOpenDish] = useState<PublicMenuDishDto | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
@@ -239,6 +245,7 @@ export function SiteMenu({
                 canOrder={canOrder}
                 onAdd={onAdd}
                 cartCounts={cartCounts}
+                offers={menu.offers}
               />
             ))}
           </div>
@@ -271,6 +278,8 @@ export function SiteMenu({
             }
             currency={currency}
             canOrder
+            offers={menu.offers}
+            categoryId={openDish ? (categoryOf.get(openDish.id) ?? '') : ''}
             onClose={() => setOpenDish(null)}
             onAdd={(dish, quantity, note, option) => {
               add(table.qrToken, {
@@ -297,6 +306,8 @@ export function SiteMenu({
             taxPercent={restaurant.taxPercent}
             pricesIncludeTax={restaurant.pricesIncludeTax}
             availability={availability}
+            offers={menu.offers}
+            categoryOf={categoryOf}
           />
         </>
       )}

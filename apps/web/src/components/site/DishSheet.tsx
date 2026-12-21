@@ -5,7 +5,9 @@ import Image from 'next/image';
 import { Clock, Flame } from 'lucide-react';
 import {
   dishChoices,
+  dishOffer,
   dishTag,
+  type OfferRule,
   MAX_LINE_QUANTITY,
   type DishOptionDto,
   type PublicMenuDishDto,
@@ -26,10 +28,14 @@ export function DishSheet({
   canOrder,
   onClose,
   onAdd,
+  offers = [],
+  categoryId = '',
 }: {
   dish: PublicMenuDishDto | null;
   currency: string;
   canOrder: boolean;
+  offers?: OfferRule[];
+  categoryId?: string;
   onClose: () => void;
   onAdd: (
     dish: PublicMenuDishDto,
@@ -48,7 +54,11 @@ export function DishSheet({
   const photo = view === 'top' && dish?.topImageUrl ? dish.topImageUrl : dish?.imageUrl;
   const tag = dish && dish.dishType !== 'BOTH' ? dishTag(dish) : null;
   const soldOut = dish ? !dish.isAvailable : false;
-  const unitPrice = option?.priceInPaise ?? dish?.priceInPaise ?? 0;
+  const listUnit = option?.priceInPaise ?? dish?.priceInPaise ?? 0;
+  const deal = dish
+    ? dishOffer({ id: dish.id, categoryId, pricePaise: listUnit }, offers, new Date())
+    : { pricePaise: listUnit, labels: [] };
+  const unitPrice = deal.pricePaise;
   const needsChoice = choices.length > 0 && !option;
 
   return (
@@ -108,18 +118,36 @@ export function DishSheet({
             {/* The sheet's (screen-reader) title already names the dish. */}
             <span aria-hidden>{dish.name}</span>
           </p>
-          {tag && (
-            <span className="mt-1.5 inline-block rounded-full bg-(--t-primary-soft) px-2.5 py-0.5 text-xs font-semibold text-(--t-primary-soft-text)">
-              {tag}
+          {[tag, ...deal.labels].filter(Boolean).map((t) => (
+            <span
+              key={t}
+              className="mt-1.5 mr-1.5 inline-block rounded-full bg-(--t-primary-soft) px-2.5 py-0.5 text-xs font-semibold text-(--t-primary-soft-text)"
+            >
+              {t}
             </span>
-          )}
+          ))}
+          {dish.comboItems?.length ? (
+            <ul className="mt-2 text-sm">
+              {dish.comboItems.map((c) => (
+                <li key={c.name}>
+                  {c.quantity}× {c.name}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <p className="mt-1 text-lg font-semibold tabular-nums">
             {choices.length > 0 && !option && (
               <span className="mr-1 text-sm font-normal text-(--t-muted)">from</span>
             )}
+            {(option || !choices.length) && unitPrice < listUnit && (
+              <s className="mr-2 text-base font-normal text-(--t-muted)">
+                {formatPrice(listUnit, currency)}
+              </s>
+            )}
             {formatPrice(
-              option?.priceInPaise ??
-                (choices.length ? Math.min(...choices.map((c) => c.priceInPaise)) : unitPrice),
+              option || !choices.length
+                ? unitPrice
+                : Math.min(...choices.map((c) => c.priceInPaise)),
               currency,
             )}
             {soldOut && (

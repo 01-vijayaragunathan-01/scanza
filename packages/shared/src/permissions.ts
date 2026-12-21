@@ -49,6 +49,8 @@ export const Permission = {
   BILLING_SETTINGS: 'billing.settings',
   /** Pair and manage kiosk devices (Prompt 26) */
   KIOSK_MANAGE: 'kiosk.manage',
+  /** Offers: price cuts, buy X get Y, bill discounts (Prompt 31) */
+  OFFERS_MANAGE: 'offers.manage',
 } as const;
 export type Permission = (typeof Permission)[keyof typeof Permission];
 
@@ -85,6 +87,7 @@ export const PERMISSIONS: Record<Permission, readonly Role[]> = {
   [Permission.BILLING_ADJUST]: [SA, OW, MG],
   [Permission.BILLING_SETTINGS]: [SA, AD, OW],
   [Permission.KIOSK_MANAGE]: [SA, AD, OW, MG],
+  [Permission.OFFERS_MANAGE]: [SA, AD, OW, MG],
 };
 
 /**
