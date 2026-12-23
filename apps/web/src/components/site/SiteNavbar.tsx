@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -48,7 +48,9 @@ export function SiteNavbar({
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null);
-  const panelId = useId();
+  // One site navbar per page, so a fixed id is enough. useId() here could differ between the server render and the
+  // browser's (a hydration warning on aria-controls), depending on what Next wraps around the layout.
+  const panelId = 'site-nav-panel';
 
   useEffect(() => {
     const el = sentinel.current;
