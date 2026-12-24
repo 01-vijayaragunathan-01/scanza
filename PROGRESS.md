@@ -1092,7 +1092,7 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
   the person works at another restaurant too; their open sessions end; recorded old → new.
 - **Create website:** "People" step takes the Owner plus an optional Manager and Cashier; the result shows each
   one's email and temporary password once, and the owner's `/staff` sign-in address.
-- **Checks:** typecheck, lint, prettier; API tests TESTS_RESULT (new tests in `staff.test.ts`, `restaurants.test.ts`,
+- **Checks:** typecheck, lint, prettier, `next build`; API tests 296/296 (292 in the full run, then the 4 billing tests that still expected Admins to be refused, updated and re-run; new tests in `staff.test.ts`, `restaurants.test.ts`,
   `permissions.test.ts`, `superadmin.test.ts`; Admin-refused lines in `orders.test.ts` removed); browser run with
   throwaway accounts (deleted): wizard theme options, People step, result with three people, Admin sees Billing /
   Live orders / Kitchen, Admin changes the cashier's email.
