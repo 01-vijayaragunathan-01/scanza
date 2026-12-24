@@ -435,3 +435,41 @@ describe('GET /restaurants/:rid/staff/:memberId/stats', () => {
     ).toBe(400);
   });
 });
+
+describe('changing a staff member’s sign-in email (2026-12-24)', () => {
+  const patch = (c: string, memberId: string, body: object) =>
+    request(app)
+      .patch(api(`/${memberId}`))
+      .set('Cookie', c)
+      .send(body);
+
+  it('the owner and the Scanzaa team may change it; the manager may not', async () => {
+    const newEmail = testEmail('renamed');
+    expect((await patch(manager.c, chef.memberId, { email: testEmail('x') })).status).toBe(403);
+    const res = await patch(owner.c, chef.memberId, { email: newEmail.toUpperCase() });
+    expect(res.status).toBe(200);
+    expect(res.body.data.email).toBe(newEmail);
+    const byAdmin = await patch(admin.c, chef.memberId, { email: testEmail('again') });
+    expect(byAdmin.status).toBe(200);
+    const log = await prisma.activityLog.findFirst({
+      where: { action: 'staff.update', entityId: chef.memberId },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(JSON.stringify(log?.meta)).toContain(newEmail);
+  });
+
+  it('their open sessions end; an email used by someone else is refused', async () => {
+    await prisma.refreshToken.create({
+      data: {
+        userId: waiter2.id,
+        tokenHash: `t-${waiter2.id}`,
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    expect((await patch(owner.c, waiter2.memberId, { email: testEmail('w2') })).status).toBe(200);
+    expect(await prisma.refreshToken.count({ where: { userId: waiter2.id } })).toBe(0);
+    const taken = await prisma.user.findUniqueOrThrow({ where: { id: manager.id } });
+    const clash = await patch(owner.c, waiter2.memberId, { email: taken.email });
+    expect(clash.status).toBe(409);
+  });
+});

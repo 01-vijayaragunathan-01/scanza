@@ -283,6 +283,10 @@ export function RestaurantWizard({
           email: v.owner.email,
           ...(v.owner.phone ? { phone: v.owner.phone } : {}),
         },
+        staff: [
+          ...(v.manager?.email ? [{ ...v.manager, role: 'MANAGER' as const }] : []),
+          ...(v.cashier?.email ? [{ ...v.cashier, role: 'CASHIER' as const }] : []),
+        ],
         ...(v.address.trim() ? { address: v.address.trim() } : {}),
         ...(v.phone ? { phone: v.phone } : {}),
         ...(uploadedUrl(logo) ? { logoUrl: uploadedUrl(logo) } : {}),

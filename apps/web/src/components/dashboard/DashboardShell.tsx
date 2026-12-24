@@ -143,7 +143,7 @@ export function DashboardShell({
                 ? RESTAURANT_ROLE_LABEL[scope.role]
                 : user?.platformRole === 'SUPER_ADMIN'
                   ? 'Super Admin · full access'
-                  : 'Admin access'}
+                  : 'Admin · full access'}
             </Badge>
           </div>
         )}

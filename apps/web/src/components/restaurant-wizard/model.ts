@@ -25,6 +25,19 @@ const ownerSchema = z.object({
   phone: phoneSchema.or(z.literal('')),
 });
 
+/** Manager / Cashier given with the website (2026-12-24): leave both empty, or fill in name and email. */
+const optionalPerson = z
+  .object({ name: z.string().trim().max(80), email: z.string().trim().toLowerCase() })
+  .superRefine((v, ctx) => {
+    if (!v.name && !v.email) return;
+    if (!nameSchema.safeParse(v.name).success) {
+      ctx.addIssue({ code: 'custom', path: ['name'], message: 'Enter their name' });
+    }
+    if (!emailSchema.safeParse(v.email).success) {
+      ctx.addIssue({ code: 'custom', path: ['email'], message: 'Enter a valid email' });
+    }
+  });
+
 const baseSchema = z.object({
   name: shape.name,
   slug: slugSchema,
@@ -54,10 +67,14 @@ const oneChannel = <
 const NO_CHANNEL = { message: 'Turn on at least one way to order', path: ['qrOrdering'] };
 
 export const createWizardSchema = baseSchema
-  .extend({ owner: ownerSchema })
+  .extend({ owner: ownerSchema, manager: optionalPerson, cashier: optionalPerson })
   .refine(oneChannel, NO_CHANNEL);
 export const editWizardSchema = baseSchema
-  .extend({ owner: ownerSchema.optional() })
+  .extend({
+    owner: ownerSchema.optional(),
+    manager: optionalPerson.optional(),
+    cashier: optionalPerson.optional(),
+  })
   .refine(oneChannel, NO_CHANNEL);
 export type WizardValues = z.infer<typeof createWizardSchema>;
 
@@ -69,7 +86,11 @@ export const STEPS: { id: StepId; label: string; fields: string[] }[] = [
   { id: 'ordering', label: 'Ordering', fields: ['qrOrdering', 'waiterOrdering', 'kioskOrdering'] },
   { id: 'branding', label: 'Branding', fields: ['theme.hero.title', 'theme.hero.subtitle'] },
   { id: 'theme', label: 'Theme', fields: ['theme'] },
-  { id: 'owner', label: 'Owner', fields: ['owner.name', 'owner.email', 'owner.phone'] },
+  {
+    id: 'owner',
+    label: 'People',
+    fields: ['owner.name', 'owner.email', 'owner.phone', 'manager', 'cashier'],
+  },
 ];
 export const stepsFor = (mode: WizardMode) => (mode === 'create' ? STEPS : STEPS.slice(0, 4));
 
@@ -122,6 +143,8 @@ export function createDefaults(): WizardValues {
     kioskOrdering: false,
     theme: { ...preset, hero: { title: '', subtitle: preset.hero.subtitle } },
     owner: { name: '', email: '', phone: '' },
+    manager: { name: '', email: '' },
+    cashier: { name: '', email: '' },
   };
 }
 
@@ -139,5 +162,8 @@ export function editDefaults(r: RestaurantDetailDto): WizardValues {
     // Images live in their own state (ImageValue) while editing.
     theme: { colors, button, font, layout, hero: { title: hero.title, subtitle: hero.subtitle } },
     owner: undefined as unknown as WizardValues['owner'],
+    // Editing a website doesn't touch its people (that is the Staff page).
+    manager: { name: '', email: '' },
+    cashier: { name: '', email: '' },
   };
 }

@@ -48,6 +48,9 @@ export function StaffManager({ restaurantId }: { restaurantId: string }) {
   const { user: me, membership } = useAuth();
   const myRole = membership(restaurantId)?.role;
   const detail = useRestaurantDetail(restaurantId);
+  // The sign-in email: the Owner and the Scanzaa team (Super Admin, Admin) may change it.
+  const canEditEmail =
+    myRole === 'OWNER' || me?.platformRole === 'SUPER_ADMIN' || me?.platformRole === 'ADMIN';
   const assignable = assignableRestaurantRoles(me?.platformRole, myRole);
   const canManage = (m: StaffMemberDto) =>
     m.userId !== me?.id && canManageStaffRole(me?.platformRole, myRole, m.role);
@@ -79,6 +82,9 @@ export function StaffManager({ restaurantId }: { restaurantId: string }) {
       if (editing) {
         const changes: UpdateStaffInput = {};
         if (v.name !== editing.name) changes.name = v.name;
+        if (canEditEmail && v.email && v.email.toLowerCase() !== editing.email) {
+          changes.email = v.email;
+        }
         if ((v.phone || null) !== editing.phone) changes.phone = v.phone || null;
         if (v.role !== editing.role) changes.role = v.role;
         if (Object.keys(changes).length > 0) await apiPatch(`${base}/${editing.id}`, changes);
@@ -275,6 +281,7 @@ export function StaffManager({ restaurantId }: { restaurantId: string }) {
         busy={save.isPending}
         onClose={() => setEditing(undefined)}
         onSubmit={(v) => save.mutate(v)}
+        canEditEmail={canEditEmail}
       />
       {temp && (
         <TempPasswordModal

@@ -265,6 +265,10 @@ Contract (event names, payloads, room names, acks) lives in `packages/shared/src
 
 **Platform roles** (`User.platformRole`): `SUPER_ADMIN`, `ADMIN`, `SALES_EXECUTIVE` (sign in on `app.scanzaa.in`)
 **Where restaurant roles sign in:** only on their own restaurant's website, `{slug}.scanzaa.in/staff` (Part 4).
+**People on a new website (2026-12-24):** the create-website form takes the Owner and, optionally, a Manager and a
+Cashier (`staff` in `POST /restaurants`; each gets a temporary password shown once); Waiters and Chefs are added under
+Staff. A member's sign-in email can be changed by the Owner, Admin or Super Admin (only for accounts this restaurant
+owns alone; an email in use is refused; their sessions end).
 **Restaurant roles** (`RestaurantMember.role`): `OWNER`, `MANAGER`, `WAITER`, `CHEF`, `CASHIER` (Cashier added
 in Prompt 21: bills and views live orders only)
 
@@ -281,22 +285,23 @@ in Prompt 21: bills and views live orders only)
 | CRUD menu categories & dishes | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | Toggle dish availability (sold out) | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ |
 | CRUD tables / regenerate QR | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
-| Take order for a table | ✅ | ❌ | ❌ | ✅ | ✅ | ✅* | ❌ |
+| Take order for a table | ✅ | ✅ | ❌ | ✅ | ✅ | ✅* | ❌ |
 | View live orders | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ (kitchen view) |
-| Update item status (preparing/ready) | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ✅ |
-| Mark served | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ |
-| Cancel order | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
-| Reassign waiter (live board) | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Update item status (preparing/ready) | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ |
+| Mark served | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ |
+| Cancel order | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Reassign waiter (live board) | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | Waiter performance reports | ✅ | ✅ | ❌ | ✅ | ✅ | own | ❌ |
-| Create / print / settle bills (Phase E) | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
-| Discounts, custom bill items, void bills | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Create / print / settle bills (Phase E) | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| Discounts, custom bill items, void bills | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | Billing settings (GSTIN, FSSAI, bill layout) | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ |
 | Verify GSTIN / FSSAI | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Manage kiosks (pairing) | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
 
 **Super Admin (Prompt 29): every permission, in every restaurant.** Rules that look at the restaurant role (who may move
 an order) treat the Super Admin as an Owner (`actingRestaurantRole()`); everything they do is recorded with role
-`SUPER_ADMIN`. Admins keep the column above.
+`SUPER_ADMIN`. **Admin (2026-12-24, user's decision): everything an Owner can do inside any restaurant** (the column
+above), also acting as an Owner for order moves; `test/permissions.test.ts` checks Admin ⊇ Owner.
 
 \* only if the restaurant's waiter ordering is on (Prompt 21: `waiterOrdering`; before that `orderingMode`
 `WAITER_ONLY` / `BOTH`).

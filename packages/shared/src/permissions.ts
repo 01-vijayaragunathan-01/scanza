@@ -67,7 +67,10 @@ const WT = 'WAITER';
 const CH = 'CHEF';
 const CA = 'CASHIER';
 
-/** The Super Admin has every permission (Prompt 29): `test/permissions.test.ts` keeps it that way. */
+/**
+ * The Super Admin has every permission (Prompt 29). Inside restaurants the Admin can do everything an Owner can too
+ * (2026-12-24, user's decision). `test/permissions.test.ts` keeps both true.
+ */
 export const PERMISSIONS: Record<Permission, readonly Role[]> = {
   [Permission.PLATFORM_USERS_MANAGE]: [SA],
   [Permission.ACTIVITY_VIEW]: [SA, AD],
@@ -80,15 +83,15 @@ export const PERMISSIONS: Record<Permission, readonly Role[]> = {
   [Permission.MENU_MANAGE]: [SA, AD, OW, MG],
   [Permission.DISH_AVAILABILITY]: [SA, AD, OW, MG, CH],
   [Permission.TABLES_MANAGE]: [SA, AD, OW, MG],
-  [Permission.ORDER_TAKE]: [SA, OW, MG, WT],
+  [Permission.ORDER_TAKE]: [SA, AD, OW, MG, WT],
   [Permission.ORDER_VIEW]: [SA, AD, OW, MG, WT, CH, CA],
-  [Permission.ORDER_ITEM_STATUS]: [SA, OW, MG, CH],
-  [Permission.ORDER_MARK_SERVED]: [SA, OW, MG, WT],
-  [Permission.ORDER_CANCEL]: [SA, OW, MG],
-  [Permission.ORDER_REASSIGN]: [SA, OW, MG],
+  [Permission.ORDER_ITEM_STATUS]: [SA, AD, OW, MG, CH],
+  [Permission.ORDER_MARK_SERVED]: [SA, AD, OW, MG, WT],
+  [Permission.ORDER_CANCEL]: [SA, AD, OW, MG],
+  [Permission.ORDER_REASSIGN]: [SA, AD, OW, MG],
   [Permission.REPORTS_WAITER]: [SA, AD, OW, MG, WT],
-  [Permission.BILLING_MANAGE]: [SA, OW, MG, CA],
-  [Permission.BILLING_ADJUST]: [SA, OW, MG],
+  [Permission.BILLING_MANAGE]: [SA, AD, OW, MG, CA],
+  [Permission.BILLING_ADJUST]: [SA, AD, OW, MG],
   [Permission.BILLING_SETTINGS]: [SA, AD, OW],
   [Permission.KIOSK_MANAGE]: [SA, AD, OW, MG],
   [Permission.OFFERS_MANAGE]: [SA, AD, OW, MG],
@@ -107,14 +110,17 @@ export const OWN_SCOPED: Partial<Record<Permission, readonly Role[]>> = {
 };
 
 /**
- * Rules that look at the restaurant role (who may move an order, Prompt 10) treat the Super Admin as an Owner of
+ * Rules that look at the restaurant role (who may move an order, Prompt 10) treat the Super Admin and the Admin
+ * (2026-12-24) as an Owner of
  * every restaurant (Prompt 29). Admins and others keep their own role.
  */
 export function actingRestaurantRole(
   platformRole: PlatformRole | null | undefined,
   restaurantRole: RestaurantRole | null | undefined,
 ): RestaurantRole | null {
-  return restaurantRole ?? (platformRole === 'SUPER_ADMIN' ? 'OWNER' : null);
+  return (
+    restaurantRole ?? (platformRole === 'SUPER_ADMIN' || platformRole === 'ADMIN' ? 'OWNER' : null)
+  );
 }
 
 /** Does this single role have the permission? */

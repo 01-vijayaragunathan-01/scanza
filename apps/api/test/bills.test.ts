@@ -113,7 +113,8 @@ const data = (res: { body: { data: unknown } }) => res.body.data as BillDto;
 
 beforeAll(async () => {
   adminId = (await createTestUser({ platformRole: 'ADMIN' })).id;
-  admin = cookie(adminId, 'ADMIN');
+  // Billing is for the restaurant and the Scanzaa admins (2026-12-24); a Sales Executive is still refused.
+  admin = cookie((await createTestUser({ platformRole: 'SALES_EXECUTIVE' })).id, 'SALES_EXECUTIVE');
   const r = await restaurant();
   R = r;
   dosa = r.dosa;
@@ -135,7 +136,7 @@ afterAll(async () => {
 });
 
 describe('who may bill', () => {
-  it('owner, manager and cashier bill; waiter, chef, outsiders and platform admins do not', async () => {
+  it('owner, manager and cashier bill; waiter, chef, outsiders and sales executives do not', async () => {
     const { sessionId } = await tableWithSession(R.id, 'P1');
     await makeOrder(R.id, [[dosa, 9000, 2]], { sessionId });
     for (const c of [waiter, chef, outsider, admin]) {

@@ -26,6 +26,8 @@ export type CreateStaffInput = z.infer<typeof createStaffSchema>;
 export const updateStaffSchema = z
   .object({
     name: nameSchema,
+    /** Their sign-in email (2026-12-24): only the Owner and the Scanzaa team may change it. */
+    email: emailSchema,
     phone: phoneSchema.nullable(),
     role: z.enum(RestaurantRole),
     isActive: z.boolean(),

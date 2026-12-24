@@ -224,7 +224,20 @@ export async function updateStaff(
   if (input.isActive === false && isSelf)
     throw AppError.badRequest("You can't deactivate yourself");
 
-  const profileChange = input.name !== undefined || input.phone !== undefined;
+  const emailChange = input.email !== undefined && input.email !== target.user.email;
+  if (emailChange) {
+    const allowed =
+      auth.platformRole === 'SUPER_ADMIN' ||
+      auth.platformRole === 'ADMIN' ||
+      auth.restaurantRole === 'OWNER';
+    if (!allowed)
+      throw AppError.forbidden('Only the owner or the Scanzaa team can change an email');
+    const taken = await prisma.user.count({
+      where: { email: input.email, id: { not: target.userId } },
+    });
+    if (taken) throw AppError.conflict('This email is already used by another account');
+  }
+  const profileChange = input.name !== undefined || input.phone !== undefined || emailChange;
   if (profileChange && !isSelf) {
     // The account may work at other restaurants too; only edit it when this restaurant owns it alone.
     const elsewhere = await prisma.restaurantMember.count({
@@ -232,7 +245,7 @@ export async function updateStaff(
     });
     if (elsewhere > 0) {
       throw AppError.conflict(
-        'This person also works at another restaurant; they can update their own name and phone',
+        'This person also works at another restaurant; they can update their own name, email and phone',
       );
     }
   }
@@ -259,8 +272,13 @@ export async function updateStaff(
         data: {
           ...(input.name !== undefined ? { name: input.name } : {}),
           ...(input.phone !== undefined ? { phone: input.phone } : {}),
+          ...(emailChange ? { email: input.email } : {}),
         },
       });
+      // A new sign-in email: their open sessions end (they sign in again with the new one).
+      if (emailChange && !isSelf) {
+        await tx.refreshToken.deleteMany({ where: { userId: target.userId } });
+      }
     }
     await logActivity(
       req,
@@ -277,6 +295,7 @@ export async function updateStaff(
               role: target.role,
               isActive: target.isActive,
               name: target.user.name,
+              email: target.user.email,
               phone: target.user.phone,
             },
             input,

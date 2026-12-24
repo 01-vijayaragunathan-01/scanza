@@ -22,6 +22,7 @@ import { tenantSiteUrl } from '../../lib/tenantUrl';
 import type { AuthContext } from '../../types/express';
 import { AppError } from '../../utils/AppError';
 import { pageArgs, pageMeta } from '../../utils/pagination';
+import { createStaff } from '../staff/staff.service';
 import type {
   CreateRestaurantInput,
   DeleteRestaurantQuery,
@@ -227,6 +228,18 @@ export async function createRestaurant(
     if (!existingOwner.isActive) throw AppError.conflict('The owner account is disabled');
   }
 
+  // Manager / Cashier emails given with the website: refuse unusable ones before anything is created.
+  for (const p of input.staff) {
+    const u = await prisma.user.findUnique({
+      where: { email: p.email },
+      select: { platformRole: true, isActive: true, deletedAt: true },
+    });
+    const who = `The ${p.role.toLowerCase()} email`;
+    if (u?.deletedAt) throw AppError.conflict(`${who} belongs to a deleted user`);
+    if (u?.platformRole) throw AppError.conflict(`${who} belongs to a Scanzaa team account`);
+    if (u && !u.isActive) throw AppError.conflict(`${who} belongs to a disabled account`);
+  }
+
   if (input.leadId) {
     const lead = await prisma.lead.findUnique({
       where: { id: input.leadId },
@@ -314,10 +327,29 @@ export async function createRestaurant(
     return { restaurant: await findRestaurant(created.id, tx), owner: ownerUser };
   });
 
+  // Then the Manager / Cashier accounts (each recorded in the activity log by the staff module).
+  const staff: CreateRestaurantResult['staff'] = [];
+  for (const p of input.staff) {
+    const made = await createStaff(req, restaurant.id, {
+      name: p.name,
+      email: p.email,
+      role: p.role,
+      ...(p.phone ? { phone: p.phone } : {}),
+    });
+    staff.push({
+      name: made.member.name,
+      email: made.member.email,
+      role: p.role,
+      isNewUser: made.isNewUser,
+      tempPassword: made.tempPassword,
+    });
+  }
+
   return {
     restaurant: toDetail(restaurant),
     owner: { id: owner.id, name: owner.name, email: owner.email, isNewUser: !existingOwner },
     tempPassword,
+    staff,
     warnings: checkThemeContrast(input.theme),
   };
 }

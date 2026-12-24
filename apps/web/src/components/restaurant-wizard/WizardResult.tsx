@@ -83,6 +83,19 @@ export function WizardResult({
             with their current password.
           </p>
         )}
+        {result.staff.map((p) => (
+          <div key={p.email} className="flex flex-col gap-2 rounded-xl border border-line p-3">
+            <p className="text-sm font-medium text-ink">
+              {p.role === 'MANAGER' ? 'Manager' : 'Cashier'}: {p.name}
+            </p>
+            <CopyField label="Email" value={p.email} mono={false} />
+            {p.tempPassword ? (
+              <CopyField label="Temporary password (shown once)" value={p.tempPassword} />
+            ) : (
+              <p className="text-sm text-muted">Existing account: they keep their password.</p>
+            )}
+          </div>
+        ))}
         <p className="flex items-start gap-2 rounded-lg bg-brand-50 p-3 text-sm text-brand-900 dark:bg-brand-500/15 dark:text-brand-200">
           <QrCode className="mt-0.5 size-4 shrink-0" aria-hidden />
           QR codes come later: add tables in the restaurant dashboard (Tables &amp; QR) and download

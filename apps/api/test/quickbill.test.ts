@@ -48,7 +48,8 @@ async function restaurant(taxPercent = 5) {
 
 beforeAll(async () => {
   adminId = (await createTestUser({ platformRole: 'ADMIN' })).id;
-  admin = cookie(adminId, 'ADMIN');
+  // Billing is for the restaurant and the Scanzaa admins (2026-12-24); a Sales Executive is still refused.
+  admin = cookie((await createTestUser({ platformRole: 'SALES_EXECUTIVE' })).id, 'SALES_EXECUTIVE');
   R = await restaurant();
   owner = await member(R.id, 'OWNER');
   manager = await member(R.id, 'MANAGER');

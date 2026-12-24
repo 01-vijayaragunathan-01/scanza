@@ -149,6 +149,14 @@ export type CreateRestaurantResult = {
   owner: { id: string; name: string; email: string; isNewUser: boolean };
   /** Only when a new owner account was created — shown once. */
   tempPassword: string | null;
+  /** Manager / Cashier accounts made with the website (2026-12-24); tempPassword shown once for new accounts. */
+  staff: {
+    name: string;
+    email: string;
+    role: RestaurantRole;
+    isNewUser: boolean;
+    tempPassword: string | null;
+  }[];
   warnings: ContrastWarning[];
 };
 

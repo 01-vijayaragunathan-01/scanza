@@ -461,3 +461,52 @@ describe('managing a restaurant', () => {
     expect(await prisma.activityLog.count({ where: { restaurantId: rid } })).toBeGreaterThan(0);
   });
 });
+
+describe('a Manager and a Cashier with the website (2026-12-24)', () => {
+  it('creates their accounts with temporary passwords, shown once', async () => {
+    const input = body({
+      staff: [
+        { name: 'Mani Manager', email: testEmail('mgr'), role: 'MANAGER' },
+        { name: 'Kavi Cashier', email: testEmail('cash'), role: 'CASHIER' },
+      ],
+    });
+    const res = await request(app).post('/api/v1/restaurants').set('Cookie', admin).send(input);
+    expect(res.status).toBe(201);
+    const staff = res.body.data.staff as { role: string; tempPassword: string | null }[];
+    expect(staff.map((p) => p.role)).toEqual(['MANAGER', 'CASHIER']);
+    expect(staff.every((p) => /^[A-Za-z0-9]{12}$/.test(p.tempPassword ?? ''))).toBe(true);
+    const members = await prisma.restaurantMember.findMany({
+      where: { restaurantId: res.body.data.restaurant.id },
+      select: { role: true },
+    });
+    expect(members.map((m) => m.role).sort()).toEqual(['CASHIER', 'MANAGER', 'OWNER']);
+    // The cashier signs in on the restaurant's website
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({
+        email: (staff[1] as unknown as { email: string }).email,
+        password: staff[1]!.tempPassword,
+        restaurant: input.slug,
+      });
+    expect(login.status).toBe(200);
+  });
+
+  it('refuses the same email twice and a Scanzaa team email, before anything is made', async () => {
+    const same = testEmail('dup');
+    const dup = await request(app)
+      .post('/api/v1/restaurants')
+      .set('Cookie', admin)
+      .send(
+        body({
+          owner: { name: 'O P', email: same },
+          staff: [{ name: 'M M', email: same, role: 'MANAGER' }],
+        }),
+      );
+    expect(dup.status).toBe(400);
+    const team = await createTestUser({ platformRole: 'SALES_EXECUTIVE' });
+    const input = body({ staff: [{ name: 'M M', email: team.email, role: 'MANAGER' }] });
+    const res = await request(app).post('/api/v1/restaurants').set('Cookie', admin).send(input);
+    expect(res.status).toBe(409);
+    expect(await prisma.restaurant.count({ where: { slug: input.slug } })).toBe(0);
+  });
+});

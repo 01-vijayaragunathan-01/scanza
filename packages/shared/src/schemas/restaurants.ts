@@ -29,10 +29,29 @@ export const createRestaurantSchema = z
     /** Wizard: "Save as draft" or "Publish". */
     status: z.enum([RestaurantStatus.DRAFT, RestaurantStatus.ACTIVE]).default('DRAFT'),
     owner: z.object({ name: nameSchema, email: emailSchema, phone: phoneSchema.optional() }),
+    /** Optional Manager / Cashier accounts made with the website (2026-12-24); Waiters and Chefs come later. */
+    staff: z
+      .array(
+        z.object({
+          name: nameSchema,
+          email: emailSchema,
+          phone: phoneSchema.optional(),
+          role: z.enum(['MANAGER', 'CASHIER']),
+        }),
+      )
+      .max(4)
+      .default([]),
     /** When created from a lead (POST /leads/:id/convert). */
     leadId: z.string().trim().min(1).max(64).optional(),
   })
-  .refine(hasAnyOrderingChannel, { message: NO_CHANNEL, path: ['qrOrdering'] });
+  .refine(hasAnyOrderingChannel, { message: NO_CHANNEL, path: ['qrOrdering'] })
+  .refine(
+    (v) => {
+      const emails = [v.owner.email, ...v.staff.map((s) => s.email)];
+      return new Set(emails).size === emails.length;
+    },
+    { message: 'Each person needs their own email', path: ['staff'] },
+  );
 export type CreateRestaurantInput = z.infer<typeof createRestaurantSchema>;
 
 export const updateRestaurantSchema = z

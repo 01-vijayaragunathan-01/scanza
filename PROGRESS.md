@@ -1085,6 +1085,18 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
 - **How to test:** create a website (Restaurants → Add website), note "Owner signs in at"; open that address, sign in
   with the temporary password; try the same email on `app.localhost:3000/login` (refused, with the address).
 
+### Admin = Owner access; editable staff email; Manager & Cashier on a new website — 2026-12-24
+- **Admin** can do everything an Owner can in any restaurant (orders, kitchen, billing incl. discounts / voids), as the
+  Super Admin; badge "Admin · full access". (Prompt 29 had kept Admins out of orders and billing; the user changed it.)
+- **Staff email:** editable by the Owner, Admin and Super Admin (not a Manager); refused if another account uses it or
+  the person works at another restaurant too; their open sessions end; recorded old → new.
+- **Create website:** "People" step takes the Owner plus an optional Manager and Cashier; the result shows each
+  one's email and temporary password once, and the owner's `/staff` sign-in address.
+- **Checks:** typecheck, lint, prettier; API tests TESTS_RESULT (new tests in `staff.test.ts`, `restaurants.test.ts`,
+  `permissions.test.ts`, `superadmin.test.ts`; Admin-refused lines in `orders.test.ts` removed); browser run with
+  throwaway accounts (deleted): wizard theme options, People step, result with three people, Admin sees Billing /
+  Live orders / Kitchen, Admin changes the cashier's email.
+
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->
 

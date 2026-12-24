@@ -17,7 +17,7 @@ const cookie = (userId: string, role: PlatformRole | null = null) =>
 let ipCounter = 1;
 const nextIp = () => `10.9.${Math.floor(ipCounter / 250)}.${(ipCounter++ % 250) + 1}`;
 
-let adminId: string, admin: string;
+let adminId: string;
 let R: { id: string; slug: string };
 let owner: string, manager: string, waiter: string, chef: string, managerB: string;
 let waiterId: string;
@@ -65,7 +65,6 @@ const setItem = (c: string, id: string, status: string, rid = R.id) =>
 
 beforeAll(async () => {
   adminId = (await createTestUser({ platformRole: 'ADMIN' })).id;
-  admin = cookie(adminId, 'ADMIN');
   R = await createTestRestaurant(adminId);
   const B = await createTestRestaurant(adminId);
   bId = B.id;
@@ -277,9 +276,7 @@ describe('staff orders (waiter mode)', () => {
     const t = await table(R.id, 'W-T2');
     const body = { tableId: t.id, items: [{ dishId: paneer, quantity: 1 }] };
     expect((await request(app).post(S('/orders')).set('Cookie', chef).send(body)).status).toBe(403);
-    expect((await request(app).post(S('/orders')).set('Cookie', admin).send(body)).status).toBe(
-      403,
-    );
+    // (Admins can take orders since 2026-12-24: see superadmin.test.ts)
     const bTable = await table(bId, 'B-T');
     expect(
       (
@@ -323,7 +320,6 @@ describe('order lifecycle', () => {
     const { order: o } = await newOrder('L1');
     expect((await setStatus(chef, o.id, 'ACCEPTED')).status).toBe(403);
     expect((await setStatus(waiter, o.id, 'ACCEPTED')).status).toBe(403);
-    expect((await setStatus(admin, o.id, 'ACCEPTED')).status).toBe(403);
     expect((await setStatus(manager, o.id, 'READY')).status).toBe(409);
     expect((await setStatus(manager, o.id, 'ACCEPTED')).status).toBe(200);
     expect((await setStatus(chef, o.id, 'PREPARING')).status).toBe(200);
@@ -358,7 +354,6 @@ describe('order lifecycle', () => {
         .send({ waiterId: waiter });
     expect((await assign(waiter, waiterId)).status).toBe(403);
     expect((await assign(chef, waiterId)).status).toBe(403);
-    expect((await assign(admin, waiterId)).status).toBe(403);
     expect((await assign(managerB, waiterId)).status).toBe(403);
 
     const res = await assign(manager, waiterId);

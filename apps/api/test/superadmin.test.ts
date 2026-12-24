@@ -162,12 +162,23 @@ describe('Super Admin inside a restaurant', () => {
     expect(new Set(rows.map((r) => r.actorRole))).toEqual(new Set(['SUPER_ADMIN']));
   });
 
-  it('an Admin still cannot take orders or bill', async () => {
+  it('an Admin can do the same as an Owner (2026-12-24): take orders, move them, bill', async () => {
     const take = await request(app)
       .post(S('/orders'))
       .set('Cookie', admin)
       .send({ tableId: table, items: [{ dishId: dish, quantity: 1 }] });
-    expect(take.status).toBe(403);
-    expect((await request(app).get(S('/bills/waiting')).set('Cookie', admin)).status).toBe(403);
+    expect(take.status).toBe(201);
+    const id = (take.body.data as OrderDto).id;
+    const step = await request(app)
+      .patch(S(`/orders/${id}/status`))
+      .set('Cookie', admin)
+      .send({ status: 'PREPARING' });
+    expect(step.status).toBe(200);
+    expect((await request(app).get(S('/bills/waiting')).set('Cookie', admin)).status).toBe(200);
+    const quick = await request(app)
+      .post(S('/bills/quick'))
+      .set('Cookie', admin)
+      .send({ orderType: 'TAKEAWAY', items: [{ dishId: dish, quantity: 1 }] });
+    expect(quick.status).toBe(201);
   });
 });

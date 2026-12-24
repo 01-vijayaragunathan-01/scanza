@@ -39,7 +39,10 @@ const schema = z.object({
 });
 export type StaffFormValues = z.infer<typeof schema>;
 
-/** Add a staff member (name, email, phone, role) or edit one (no email change: it is their sign-in). */
+/**
+ * Add a staff member (name, email, phone, role) or edit one. The email is their sign-in: only the Owner and the
+ * Scanzaa team may change it (`canEditEmail`).
+ */
 export function StaffModal({
   open,
   member,
@@ -47,6 +50,7 @@ export function StaffModal({
   busy,
   onClose,
   onSubmit,
+  canEditEmail = false,
 }: {
   open: boolean;
   /** null = new member */
@@ -56,6 +60,7 @@ export function StaffModal({
   busy: boolean;
   onClose: () => void;
   onSubmit: (values: StaffFormValues) => void;
+  canEditEmail?: boolean;
 }) {
   const fallbackRole = roles.includes('WAITER') ? 'WAITER' : (roles[0] ?? 'WAITER');
   const { register, handleSubmit, reset, setError, formState } = useForm<StaffFormValues>({
@@ -81,7 +86,9 @@ export function StaffModal({
       title={member ? `Edit ${member.name}` : 'Add a staff member'}
       description={
         member
-          ? 'Their email is how they sign in, so it can’t be changed here.'
+          ? canEditEmail
+            ? 'Their email is how they sign in: if you change it, they sign in with the new one.'
+            : 'Their email is how they sign in; only the owner can change it.'
           : 'They get a temporary password and choose their own at first sign-in.'
       }
       closeOnBackdrop={false}
@@ -101,7 +108,7 @@ export function StaffModal({
         noValidate
         onSubmit={(e) =>
           void handleSubmit((v) => {
-            if (!member && !v.email) {
+            if ((!member || canEditEmail) && !v.email) {
               setError('email', { message: 'Enter their email address' });
               return;
             }
@@ -121,8 +128,8 @@ export function StaffModal({
         <Input
           label="Email"
           type="email"
-          required={!member}
-          readOnly={!!member}
+          required={!member || canEditEmail}
+          readOnly={!!member && !canEditEmail}
           autoComplete="off"
           hint={
             member

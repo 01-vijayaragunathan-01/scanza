@@ -537,8 +537,8 @@ export function StepOwner() {
   return (
     <>
       <StepHeading
-        title="Owner account"
-        description="The owner signs in to manage the menu, tables and staff. They get a temporary password."
+        title="People"
+        description="Who runs this restaurant. Each person signs in on the restaurant’s own website (/staff) with a temporary password, and sees what their role allows. Waiters and chefs are added later under Staff."
       />
       <div className="flex flex-col gap-4">
         <Input
@@ -565,6 +565,35 @@ export function StepOwner() {
           error={errors.owner?.phone?.message}
           {...register('owner.phone')}
         />
+        {(['manager', 'cashier'] as const).map((who) => (
+          <fieldset
+            key={who}
+            className="grid gap-4 rounded-xl border border-line p-4 sm:grid-cols-2"
+          >
+            <legend className="px-1 text-sm font-medium text-ink">
+              {who === 'manager' ? 'Manager' : 'Cashier'}{' '}
+              <span className="font-normal text-muted">(optional)</span>
+            </legend>
+            <p className="text-sm text-muted sm:col-span-2">
+              {who === 'manager'
+                ? 'Runs the day: menu, offers, tables, orders, billing, waiters and chefs.'
+                : 'Makes and settles bills, sees live orders.'}
+            </p>
+            <Input
+              label={`${who === 'manager' ? 'Manager' : 'Cashier'} name`}
+              autoComplete="off"
+              error={errors[who]?.name?.message}
+              {...register(`${who}.name`)}
+            />
+            <Input
+              label={`${who === 'manager' ? 'Manager' : 'Cashier'} email`}
+              type="email"
+              autoComplete="off"
+              error={errors[who]?.email?.message}
+              {...register(`${who}.email`)}
+            />
+          </fieldset>
+        ))}
       </div>
     </>
   );
