@@ -20,6 +20,10 @@ export type ErrorCode =
   | 'DECLARATION_REQUIRED'
   | 'DISH_UNAVAILABLE'
   | 'INVALID_OPTION'
+  // 2026-12-24: where an account may sign in
+  | 'USE_RESTAURANT_SITE'
+  | 'USE_SCANZAA_APP'
+  | 'NOT_THIS_RESTAURANT'
   | 'INVALID_WAITER'
   | 'CONFLICT'
   | 'PAYLOAD_TOO_LARGE'

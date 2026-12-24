@@ -6,12 +6,16 @@ import type { AuthMe } from '@scanzaa/shared';
 
 /** Request header middleware.ts sets on the app host: the page path + query, for building ?next=. */
 export const PATH_HEADER = 'x-scanzaa-path';
+/** Set by middleware.ts on a restaurant's own host: its slug (staff sign-in and dashboard live there). */
+export const SITE_HEADER = 'x-scanzaa-site';
 
 /**
  * Where a signed-in user starts (SCANZAA.md Prompt 14): platform team → /dashboard; restaurant staff with one
  * restaurant → /r/{id}; several restaurants (or none yet) → the picker, which also explains "no access".
  */
 export function homePathFor(me: AuthMe): string {
+  // Staff signed in on their restaurant's website stay with that restaurant.
+  if (me.site) return `/r/${me.site.restaurantId}`;
   if (me.platformRole) return '/dashboard';
   if (me.memberships.length === 1) return `/r/${me.memberships[0]!.restaurantId}`;
   return '/select-restaurant';

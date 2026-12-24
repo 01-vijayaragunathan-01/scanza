@@ -33,7 +33,15 @@ export type AuthMe = {
   mustChangePassword: boolean;
   lastLoginAt: string | null;
   memberships: AuthMembership[];
+  /**
+   * The restaurant this session belongs to: staff sign in on their restaurant's website and stay there.
+   * null for the Scanzaa team (signed in on the app).
+   */
+  site: { restaurantId: string; slug: string; name: string } | null;
 };
+
+/** GET /public/restaurants/:slug/staff — branding for the staff sign-in page (drafts too). */
+export type StaffSiteDto = { name: string; slug: string; logoUrl: string | null };
 
 export type PaginationMeta = { page: number; limit: number; total: number; totalPages: number };
 

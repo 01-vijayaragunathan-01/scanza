@@ -5,6 +5,7 @@ import {
   type CreateRestaurantResult,
   type PlatformRole,
   type PublicRestaurantDto,
+  type StaffSiteDto,
   type RestaurantDetailDto,
   type RestaurantSummaryDto,
   type SlugCheckResult,
@@ -491,6 +492,16 @@ function assertPublic(status: RestaurantStatus) {
   if (status !== 'ACTIVE') {
     throw new AppError(404, 'RESTAURANT_UNAVAILABLE', 'This restaurant is temporarily unavailable');
   }
+}
+
+/** For the staff sign-in page: any restaurant that isn't deleted. */
+export async function getStaffSite(slug: string): Promise<StaffSiteDto> {
+  const r = await prisma.restaurant.findFirst({
+    where: { slug, deletedAt: null },
+    select: { name: true, slug: true, logoUrl: true },
+  });
+  if (!r) throw AppError.notFound('Restaurant not found');
+  return r;
 }
 
 /** Id of a restaurant whose public site is live (same 404 rules as getPublicRestaurant). */

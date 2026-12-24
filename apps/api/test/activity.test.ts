@@ -72,6 +72,7 @@ const as = (userId: string, role: PlatformRole | null = null) =>
 let superAdmin: string, admin: string, owner: string, waiter: string;
 let waiterUser: { id: string; email: string };
 let rid: string;
+let slug: string;
 
 /** The newest record of an action, as the Super Admin gets it. */
 async function seen(action: string, query: Record<string, string> = {}) {
@@ -90,6 +91,7 @@ beforeAll(async () => {
   admin = as(ad.id, 'ADMIN');
   const r = await createTestRestaurant(sa.id);
   rid = r.id;
+  slug = r.slug;
   await prisma.restaurant.update({
     where: { id: rid },
     data: { theme: THEME_PRESETS[DEFAULT_THEME_PRESET].theme },
@@ -163,7 +165,7 @@ describe('what the Super Admin can look up', () => {
     const agent = request.agent(app);
     const login = await agent
       .post('/api/v1/auth/login')
-      .send({ email: waiterUser.email, password: TEST_PASSWORD });
+      .send({ email: waiterUser.email, password: TEST_PASSWORD, restaurant: slug });
     expect(login.status).toBe(200);
     expect((await agent.post('/api/v1/auth/logout')).status).toBe(200);
     const rows = await seen('auth');

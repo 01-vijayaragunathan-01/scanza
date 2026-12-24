@@ -40,6 +40,11 @@ export function requireRestaurantRole(...roles: RestaurantRole[]): RequestHandle
         throw AppError.badRequest('Missing restaurant id');
       }
 
+      // A session signed in on one restaurant's website only works for that restaurant.
+      if (auth.site && auth.site !== rid) {
+        throw AppError.forbidden('You are signed in for another restaurant');
+      }
+
       if (auth.platformRole && PLATFORM_ADMINS.includes(auth.platformRole)) {
         auth.restaurantId = rid;
         next();

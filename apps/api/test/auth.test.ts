@@ -4,13 +4,23 @@ import { createApp } from '../src/app';
 import { ACCESS_COOKIE, REFRESH_COOKIE, REFRESH_REUSE_GRACE_MS } from '../src/config/auth';
 import { prisma } from '../src/lib/prisma';
 import { hashRefreshToken } from '../src/lib/tokens';
-import { cleanupTestData, createTestUser, getCookies, TEST_PASSWORD } from './helpers';
+import {
+  addMember,
+  cleanupTestData,
+  createTestRestaurant,
+  createTestUser,
+  getCookies,
+  TEST_PASSWORD,
+} from './helpers';
 
 const app = createApp();
 const api = (path: string) => `/api/v1/auth${path}`;
 
-async function loginAs(email: string, password = TEST_PASSWORD) {
-  const res = await request(app).post(api('/login')).send({ email, password });
+/** Signs in; `restaurant` = the slug of the restaurant website (staff). */
+async function loginAs(email: string, password = TEST_PASSWORD, restaurant?: string) {
+  const res = await request(app)
+    .post(api('/login'))
+    .send({ email, password, ...(restaurant ? { restaurant } : {}) });
   const cookies = getCookies(res);
   return { res, at: cookies[ACCESS_COOKIE]?.value ?? '', rt: cookies[REFRESH_COOKIE]?.value ?? '' };
 }
@@ -26,7 +36,7 @@ afterAll(async () => {
 describe('POST /auth/login', () => {
   let email: string;
   beforeAll(async () => {
-    email = (await createTestUser()).email;
+    email = (await createTestUser({ platformRole: 'SALES_EXECUTIVE' })).email;
   });
 
   it('rejects a wrong password and an unknown email the same way', async () => {
@@ -51,7 +61,12 @@ describe('POST /auth/login', () => {
   it('sets httpOnly access + refresh cookies, returns me, updates lastLoginAt', async () => {
     const { res, at, rt } = await loginAs(email.toUpperCase());
     expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({ email, platformRole: null, memberships: [] });
+    expect(res.body.data).toMatchObject({
+      email,
+      platformRole: 'SALES_EXECUTIVE',
+      memberships: [],
+      site: null,
+    });
 
     const cookies = getCookies(res);
     expect(at).not.toBe('');
@@ -78,7 +93,7 @@ describe('POST /auth/login', () => {
   });
 
   it('rate limits to 5 attempts per minute per IP + email', async () => {
-    const target = (await createTestUser()).email;
+    const target = (await createTestUser({ platformRole: 'SALES_EXECUTIVE' })).email;
     const codes: number[] = [];
     for (let i = 0; i < 6; i++) {
       const res = await request(app)
@@ -93,7 +108,7 @@ describe('POST /auth/login', () => {
 
 describe('POST /auth/refresh — rotation and reuse detection', () => {
   it('rotates the refresh token and revokes the old one', async () => {
-    const user = await createTestUser();
+    const user = await createTestUser({ platformRole: 'SALES_EXECUTIVE' });
     const { rt } = await loginAs(user.email);
 
     const res = await refreshWith(rt);
@@ -116,7 +131,7 @@ describe('POST /auth/refresh — rotation and reuse detection', () => {
   });
 
   it('treats an immediate replay as a benign race (no new cookies, nothing revoked)', async () => {
-    const user = await createTestUser();
+    const user = await createTestUser({ platformRole: 'SALES_EXECUTIVE' });
     const { rt } = await loginAs(user.email);
     const first = await refreshWith(rt);
     const newRt = getCookies(first)[REFRESH_COOKIE]!.value;
@@ -135,7 +150,7 @@ describe('POST /auth/refresh — rotation and reuse detection', () => {
   });
 
   it('revokes every session when an old token is reused after the grace window', async () => {
-    const user = await createTestUser();
+    const user = await createTestUser({ platformRole: 'SALES_EXECUTIVE' });
     const { rt } = await loginAs(user.email);
     const first = await refreshWith(rt);
     const newRt = getCookies(first)[REFRESH_COOKIE]!.value;
@@ -165,7 +180,7 @@ describe('POST /auth/refresh — rotation and reuse detection', () => {
 
 describe('logout and change-password', () => {
   it('logout revokes the refresh token and clears cookies', async () => {
-    const user = await createTestUser();
+    const user = await createTestUser({ platformRole: 'SALES_EXECUTIVE' });
     const { rt } = await loginAs(user.email);
     const res = await request(app).post(api('/logout')).set('Cookie', `${REFRESH_COOKIE}=${rt}`);
     expect(res.status).toBe(200);
@@ -174,7 +189,7 @@ describe('logout and change-password', () => {
   });
 
   it('change-password checks the current password, revokes sessions, accepts the new one', async () => {
-    const user = await createTestUser();
+    const user = await createTestUser({ platformRole: 'SALES_EXECUTIVE' });
     await prisma.user.update({ where: { id: user.id }, data: { mustChangePassword: true } });
     const { at, rt } = await loginAs(user.email);
     const cookie = `${ACCESS_COOKIE}=${at}`;
@@ -196,5 +211,96 @@ describe('logout and change-password', () => {
     expect(updated.mustChangePassword).toBe(false);
     expect((await refreshWith(rt)).status).toBe(401);
     expect((await loginAs(user.email, 'Another-pass-456')).res.status).toBe(200);
+  });
+});
+
+describe('where each account signs in (2026-12-24)', () => {
+  let a: { id: string; slug: string }, b: { id: string; slug: string };
+  let owner: { id: string; email: string };
+  beforeAll(async () => {
+    const sa = await createTestUser({ platformRole: 'SUPER_ADMIN' });
+    const ra = await createTestRestaurant(sa.id);
+    const rb = await createTestRestaurant(sa.id);
+    a = { id: ra.id, slug: ra.slug };
+    b = { id: rb.id, slug: rb.slug };
+    owner = await createTestUser();
+    await addMember(owner.id, a.id, 'OWNER');
+  });
+
+  it('restaurant staff are refused on the Scanzaa app and told their website', async () => {
+    const { res } = await loginAs(owner.email);
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('USE_RESTAURANT_SITE');
+    expect(res.body.error.message).toContain(`${a.slug}.`);
+    expect(res.body.error.message).toContain('/staff');
+    expect(getCookies(res)[ACCESS_COOKIE]).toBeUndefined();
+  });
+
+  it('on their own restaurant website they sign in, tied to that restaurant', async () => {
+    const { res, at, rt } = await loginAs(owner.email, TEST_PASSWORD, a.slug.toUpperCase());
+    expect(res.status).toBe(200);
+    expect(res.body.data.site).toMatchObject({ restaurantId: a.id, slug: a.slug });
+    const row = await prisma.refreshToken.findUnique({
+      where: { tokenHash: hashRefreshToken(rt) },
+    });
+    expect(row?.restaurantId).toBe(a.id);
+    // GET /me keeps the tie; a refresh keeps it too
+    const me = await request(app).get(api('/me')).set('Cookie', `${ACCESS_COOKIE}=${at}`);
+    expect(me.body.data.site.restaurantId).toBe(a.id);
+    const refreshed = await refreshWith(rt);
+    expect(refreshed.status).toBe(200);
+    const next = getCookies(refreshed)[REFRESH_COOKIE]!.value;
+    const nextRow = await prisma.refreshToken.findUnique({
+      where: { tokenHash: hashRefreshToken(next) },
+    });
+    expect(nextRow?.restaurantId).toBe(a.id);
+  });
+
+  it('another restaurant’s website refuses them; their session only opens their restaurant', async () => {
+    await addMember(owner.id, b.id, 'MANAGER');
+    const elsewhere = await loginAs(owner.email, TEST_PASSWORD, 'no-such-restaurant');
+    expect(elsewhere.res.status).toBe(403);
+    expect(elsewhere.res.body.error.code).toBe('NOT_THIS_RESTAURANT');
+    // Signed in on A's site, the session can't open B even though they also work there.
+    const { at } = await loginAs(owner.email, TEST_PASSWORD, a.slug);
+    const cookie = `${ACCESS_COOKIE}=${at}`;
+    expect(
+      (await request(app).get(`/api/v1/restaurants/${a.id}`).set('Cookie', cookie)).status,
+    ).toBe(200);
+    const other = await request(app).get(`/api/v1/restaurants/${b.id}`).set('Cookie', cookie);
+    expect(other.status).toBe(403);
+  });
+
+  it('the Scanzaa team is refused on a restaurant website', async () => {
+    const admin = await createTestUser({ platformRole: 'ADMIN' });
+    const { res } = await loginAs(admin.email, TEST_PASSWORD, a.slug);
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('USE_SCANZAA_APP');
+  });
+
+  it('an old staff session that is not tied to a restaurant must sign in again on the website', async () => {
+    const waiter = await createTestUser();
+    await addMember(waiter.id, a.id, 'WAITER');
+    const token = 'old-session-token';
+    await prisma.refreshToken.create({
+      data: {
+        userId: waiter.id,
+        tokenHash: hashRefreshToken(token),
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    const res = await refreshWith(token);
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('USE_RESTAURANT_SITE');
+  });
+
+  it('the staff sign-in page gets the restaurant’s name, drafts included', async () => {
+    await prisma.restaurant.update({ where: { id: a.id }, data: { status: 'DRAFT' } });
+    const res = await request(app).get(`/api/v1/public/restaurants/${a.slug}/staff`);
+    expect(res.status).toBe(200);
+    expect(Object.keys(res.body.data).sort()).toEqual(['logoUrl', 'name', 'slug']);
+    expect((await request(app).get('/api/v1/public/restaurants/no-such-place/staff')).status).toBe(
+      404,
+    );
   });
 });

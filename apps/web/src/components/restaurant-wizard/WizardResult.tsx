@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, ExternalLink, LayoutDashboard, QrCode, Rocket } from 'lucide-react';
 import { Permission, type CreateRestaurantResult } from '@scanzaa/shared';
 import { CopyField } from '@/components/platform/CopyField';
+import { staffLoginUrl } from '@/lib/env';
 import { Button } from '@/components/ui/Button';
 import { apiPatch } from '@/lib/api';
 import { usePermission } from '@/lib/auth';
@@ -66,18 +67,20 @@ export function WizardResult({
 
       <div className="mt-6 flex flex-col gap-4">
         <CopyField label="Site address" value={r.siteUrl} mono={false} />
+        <CopyField label="Owner signs in at" value={staffLoginUrl(r.slug)} mono={false} />
         <CopyField label="Owner email" value={result.owner.email} mono={false} />
         {result.tempPassword ? (
           <>
             <CopyField label="Owner’s temporary password" value={result.tempPassword} />
             <p className="text-sm text-muted">
-              Shown only once. {result.owner.name} chooses their own password at first sign-in.
+              Shown only once. Send the three lines above to {result.owner.name}: they sign in on
+              the restaurant’s own website (not on Scanzaa) and choose their own password there.
             </p>
           </>
         ) : (
           <p className="rounded-lg bg-surface p-3 text-sm text-ink/80">
-            {result.owner.name} already has a Scanzaa account: they sign in with their current
-            password and now see this restaurant too.
+            {result.owner.name} already has an account: they sign in on this restaurant’s website
+            with their current password.
           </p>
         )}
         <p className="flex items-start gap-2 rounded-lg bg-brand-50 p-3 text-sm text-brand-900 dark:bg-brand-500/15 dark:text-brand-200">

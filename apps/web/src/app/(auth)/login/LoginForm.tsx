@@ -13,7 +13,8 @@ import { apiPost } from '@/lib/api';
 import { afterLoginPath } from '@/lib/session';
 import { toast } from '@/lib/toast';
 
-export function LoginForm({ next }: { next?: string }) {
+/** `restaurant`: the slug of the restaurant website this form is on (staff sign-in). */
+export function LoginForm({ next, restaurant }: { next?: string; restaurant?: string }) {
   const router = useRouter();
   const {
     register,
@@ -28,7 +29,11 @@ export function LoginForm({ next }: { next?: string }) {
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      const me = await apiPost<AuthMe>('/auth/login', values, { skipAuthRedirect: true });
+      const me = await apiPost<AuthMe>(
+        '/auth/login',
+        { ...values, ...(restaurant ? { restaurant } : {}) },
+        { skipAuthRedirect: true },
+      );
       toast.success(`Welcome, ${me.name.split(' ')[0] ?? me.name}`);
       // replace() already fetches the signed-in page fresh (dynamic pages aren't kept in the router cache);
       // an extra refresh() rendered the whole dashboard a second time.

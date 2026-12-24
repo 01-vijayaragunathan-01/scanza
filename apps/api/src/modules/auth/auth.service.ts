@@ -6,6 +6,7 @@ import { logActivity } from '../../lib/activity';
 import { logger } from '../../lib/logger';
 import { prisma } from '../../lib/prisma';
 import { generateRefreshToken, hashRefreshToken, signAccessToken } from '../../lib/tokens';
+import { tenantSiteUrl } from '../../lib/tenantUrl';
 import { AppError } from '../../utils/AppError';
 import type { ChangePasswordInput, LoginInput } from './auth.schema';
 
@@ -22,15 +23,28 @@ const invalidCredentials = () =>
 async function issueTokens(
   userId: string,
   platformRole: PlatformRole | null,
+  /** Staff: the restaurant whose website they signed in on. */
+  site: string | null = null,
 ): Promise<IssuedTokens> {
   const refresh = generateRefreshToken();
   await prisma.refreshToken.create({
-    data: { userId, tokenHash: refresh.tokenHash, expiresAt: refresh.expiresAt },
+    data: {
+      userId,
+      tokenHash: refresh.tokenHash,
+      expiresAt: refresh.expiresAt,
+      restaurantId: site,
+    },
   });
-  return { accessToken: signAccessToken({ userId, platformRole }), refreshToken: refresh.token };
+  return {
+    accessToken: signAccessToken({ userId, platformRole, site }),
+    refreshToken: refresh.token,
+  };
 }
 
-export async function getMe(userId: string): Promise<AuthMe> {
+/** "anandham.scanzaa.in/staff": where a restaurant's staff sign in. */
+export const staffLoginUrl = (slug: string) => `${tenantSiteUrl(slug)}/staff`;
+
+export async function getMe(userId: string, site: string | null = null): Promise<AuthMe> {
   const user = await prisma.user.findFirst({
     where: { id: userId, deletedAt: null, isActive: true },
     select: {
@@ -52,8 +66,13 @@ export async function getMe(userId: string): Promise<AuthMe> {
     },
   });
   if (!user) throw AppError.unauthorized('Account not found or disabled');
+  const home = site ? user.memberships.find((m) => m.restaurant.id === site) : undefined;
+  if (site && !home) throw AppError.unauthorized('You no longer work at this restaurant');
 
   return {
+    site: home
+      ? { restaurantId: home.restaurant.id, slug: home.restaurant.slug, name: home.restaurant.name }
+      : null,
     id: user.id,
     name: user.name,
     email: user.email,
@@ -83,6 +102,59 @@ function soleWorkplace(
   };
 }
 
+/**
+ * Where an account may sign in (2026-12-24): the Scanzaa team on the Scanzaa app only; restaurant staff only on their
+ * own restaurant's website (`restaurant` = its slug). Returns the restaurant the session will be tied to, or null.
+ * Runs after the password check, so it never tells a stranger whether an email exists.
+ */
+async function signInPlace(
+  userId: string,
+  platformRole: PlatformRole | null,
+  slug: string | undefined,
+): Promise<string | null> {
+  if (!slug) {
+    if (platformRole) return null;
+    const sites = await prisma.restaurantMember.findMany({
+      where: { userId, isActive: true, restaurant: { deletedAt: null } },
+      select: { restaurant: { select: { slug: true, name: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    const first = sites[0]?.restaurant;
+    throw new AppError(
+      403,
+      'USE_RESTAURANT_SITE',
+      first
+        ? `Restaurant staff sign in on their restaurant's website: ${staffLoginUrl(first.slug)}`
+        : 'This account is not part of any restaurant yet. Ask your restaurant owner.',
+      {
+        sites: sites.map((m) => ({
+          name: m.restaurant.name,
+          url: staffLoginUrl(m.restaurant.slug),
+        })),
+      },
+    );
+  }
+  if (platformRole) {
+    throw new AppError(
+      403,
+      'USE_SCANZAA_APP',
+      'The Scanzaa team signs in on the Scanzaa app, not on a restaurant website.',
+    );
+  }
+  const member = await prisma.restaurantMember.findFirst({
+    where: { userId, isActive: true, restaurant: { slug, deletedAt: null } },
+    select: { restaurantId: true },
+  });
+  if (!member) {
+    throw new AppError(
+      403,
+      'NOT_THIS_RESTAURANT',
+      'This account does not work at this restaurant. Sign in on your own restaurant’s website.',
+    );
+  }
+  return member.restaurantId;
+}
+
 export async function login(req: Request, input: LoginInput) {
   const user = await prisma.user.findUnique({
     where: { email: input.email },
@@ -95,6 +167,7 @@ export async function login(req: Request, input: LoginInput) {
   }
   if (!(await bcrypt.compare(input.password, user.passwordHash))) throw invalidCredentials();
   if (!user.isActive) throw new AppError(403, 'ACCOUNT_DISABLED', 'This account has been disabled');
+  const site = await signInPlace(user.id, user.platformRole, input.restaurant);
 
   // Everything after the password check is independent, so it runs in parallel: one database round trip of
   // waiting instead of five (the region is far away, ~90 ms each).
@@ -103,12 +176,15 @@ export async function login(req: Request, input: LoginInput) {
     prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: now } }),
     // housekeeping: drop this user's expired refresh tokens
     prisma.refreshToken.deleteMany({ where: { userId: user.id, expiresAt: { lt: now } } }),
-    issueTokens(user.id, user.platformRole),
-    getMe(user.id),
+    issueTokens(user.id, site ? null : user.platformRole, site),
+    getMe(user.id, site),
   ]);
   await logActivity(req, {
     actorId: user.id,
-    ...soleWorkplace(me.platformRole, me.memberships),
+    ...soleWorkplace(
+      me.platformRole,
+      site ? me.memberships.filter((m) => m.restaurantId === site) : me.memberships,
+    ),
     action: 'auth.login',
     entityType: 'User',
     entityId: user.id,
@@ -136,6 +212,7 @@ export async function refresh(req: Request, rawToken: string): Promise<IssuedTok
       userId: true,
       expiresAt: true,
       revokedAt: true,
+      restaurantId: true,
       user: { select: { platformRole: true, isActive: true, deletedAt: true } },
     },
   });
@@ -162,6 +239,17 @@ export async function refresh(req: Request, rawToken: string): Promise<IssuedTok
     throw new AppError(403, 'ACCOUNT_DISABLED', 'This account has been disabled');
   }
 
+  // Sessions from before staff signed in on their restaurant's website (2026-12-24) aren't tied to a restaurant:
+  // restaurant staff sign in again there.
+  if (!row.restaurantId && !row.user.platformRole) {
+    await prisma.refreshToken.deleteMany({ where: { userId: row.userId } });
+    throw new AppError(
+      401,
+      'USE_RESTAURANT_SITE',
+      'Please sign in again on your restaurant’s website',
+    );
+  }
+
   // Revoke-then-issue; the revokedAt: null condition makes concurrent rotations safe.
   const { count } = await prisma.refreshToken.updateMany({
     where: { id: row.id, revokedAt: null },
@@ -169,7 +257,9 @@ export async function refresh(req: Request, rawToken: string): Promise<IssuedTok
   });
   if (count === 0) return null;
 
-  return issueTokens(row.userId, row.user.platformRole);
+  return row.restaurantId
+    ? issueTokens(row.userId, null, row.restaurantId)
+    : issueTokens(row.userId, row.user.platformRole);
 }
 
 export async function logout(req: Request, rawToken: string | undefined): Promise<void> {
@@ -224,5 +314,7 @@ export async function changePassword(req: Request, userId: string, input: Change
     );
   });
 
-  return issueTokens(user.id, user.platformRole);
+  // Stay tied to the same restaurant as the session that changed the password.
+  const site = req.auth?.site ?? null;
+  return site ? issueTokens(user.id, null, site) : issueTokens(user.id, user.platformRole);
 }

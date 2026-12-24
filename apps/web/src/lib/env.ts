@@ -18,3 +18,6 @@ export const publicEnv = {
   /** Dashboard origin, e.g. https://app.scanzaa.in */
   appUrl: `${protocol}://${appHost}`,
 } as const;
+
+/** "https://anandham.scanzaa.in/staff": where a restaurant's staff sign in (2026-12-24). */
+export const staffLoginUrl = (slug: string) => `${protocol}://${slug}.${rootDomain}/staff`;

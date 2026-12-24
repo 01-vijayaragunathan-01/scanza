@@ -28,8 +28,9 @@ async function newPage(browser: Browser, phone = false): Promise<Page> {
   return ctx.newPage();
 }
 
-async function logIn(page: Page, email: string, password: string) {
-  await page.goto('/login');
+/** The Scanzaa team signs in on the app (`/login`); restaurant staff on their restaurant's site (`at`). */
+async function logIn(page: Page, email: string, password: string, at = '/login') {
+  await page.goto(at);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Log in' }).click();
@@ -86,9 +87,10 @@ test('admin creates a website → owner adds a dish → guest orders by QR → c
   ).trim();
   expect(tempPassword.length).toBeGreaterThan(7);
 
-  // 2. The owner signs in, picks a password, and adds a category and a dish.
+  // 2. The owner signs in on the restaurant's own website (/staff), picks a password, adds a category and a dish.
   const owner = await newPage(browser);
-  await logIn(owner, ownerEmail, tempPassword);
+  const site = (path: string) => tenantUrl(slug, path);
+  await logIn(owner, ownerEmail, tempPassword, site('/staff'));
   await expect(owner).toHaveURL(/\/change-password/);
   await owner.getByLabel('Temporary password').fill(tempPassword);
   await owner.getByLabel('New password', { exact: true }).fill(ownerPassword);
@@ -97,7 +99,7 @@ test('admin creates a website → owner adds a dish → guest orders by QR → c
   await expect(owner).toHaveURL(/\/r\/[^/]+/);
   const rid = /\/r\/([^/?#]+)/.exec(owner.url())![1]!;
 
-  await owner.goto(`/r/${rid}/menu`);
+  await owner.goto(site(`/r/${rid}/menu`));
   await owner.getByLabel('New category').fill('Starters');
   await owner.getByRole('button', { name: 'Add category' }).click();
   await expect(owner.getByText('Starters').first()).toBeVisible();
@@ -132,22 +134,22 @@ test('admin creates a website → owner adds a dish → guest orders by QR → c
   await expect(guest.getByText('Waiting for the restaurant to accept')).toBeVisible();
 
   // 4. The owner accepts it on the live board.
-  await owner.goto(`/r/${rid}/orders`);
+  await owner.goto(site(`/r/${rid}/orders`));
   await owner.getByRole('button', { name: 'Accept' }).first().click();
   await expect(guest.getByText('Accepted — the kitchen will start soon')).toBeVisible();
 
   // 5. The chef marks everything ready on the kitchen screen.
   const chef = await newPage(browser);
-  await logIn(chef, acc.chef.email, acc.chef.password);
-  await chef.goto(`/r/${rid}/kitchen`);
+  await logIn(chef, acc.chef.email, acc.chef.password, site('/staff'));
+  await chef.goto(site(`/r/${rid}/kitchen`));
   await chef.getByRole('button', { name: 'Start all' }).first().click();
   await chef.getByRole('button', { name: 'All ready' }).first().click();
   await expect(chef.getByText('Waiting for a waiter to serve.')).toBeVisible();
 
   // 6. The waiter serves it.
   const waiter = await newPage(browser);
-  await logIn(waiter, acc.waiter.email, acc.waiter.password);
-  await waiter.goto(`/r/${rid}/waiter/orders`);
+  await logIn(waiter, acc.waiter.email, acc.waiter.password, site('/staff'));
+  await waiter.goto(site(`/r/${rid}/waiter/orders`));
   await waiter.getByRole('button', { name: /All active/ }).click();
   await waiter.getByRole('button', { name: 'Mark served' }).first().click();
   await expect(waiter.getByText('No active orders')).toBeVisible();

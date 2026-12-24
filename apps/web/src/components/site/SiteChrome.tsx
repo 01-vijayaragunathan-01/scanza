@@ -66,6 +66,11 @@ export function SiteFooter({
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-5 py-5 text-xs text-(--t-muted) @3xl:flex-row @3xl:px-8">
         <p>
           © {year} {info.name}
+          {/* For the restaurant's own staff (guests never sign in). */}
+          <span aria-hidden> · </span>
+          <a href="/staff" className="underline-offset-2 hover:underline">
+            Staff sign in
+          </a>
         </p>
         <p>
           Website by{' '}

@@ -16,6 +16,7 @@ export function TempPasswordModal({
   name,
   email,
   password,
+  loginUrl,
 }: {
   open: boolean;
   onClose: () => void;
@@ -23,6 +24,8 @@ export function TempPasswordModal({
   name: string;
   email: string;
   password: string;
+  /** Where they sign in (restaurant staff: their restaurant's website + /staff). */
+  loginUrl?: string | undefined;
 }) {
   return (
     <Modal
@@ -38,6 +41,7 @@ export function TempPasswordModal({
       }
     >
       <div className="flex flex-col gap-4">
+        {loginUrl && <CopyField label="Sign in at" value={loginUrl} mono={false} />}
         <CopyField label="Email" value={email} mono={false} />
         <CopyField label="Temporary password" value={password} />
         <p className="flex items-start gap-2 rounded-lg bg-brand-50 p-3 text-sm text-brand-900 dark:bg-brand-500/15 dark:text-brand-200">

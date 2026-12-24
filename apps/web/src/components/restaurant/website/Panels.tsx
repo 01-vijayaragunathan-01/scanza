@@ -2,9 +2,9 @@
 
 import { AlertTriangle, Check } from 'lucide-react';
 import {
-  BODY_FONTS,
   checkThemeContrast,
-  HEADING_FONTS,
+  fontLabel,
+  SITE_FONTS,
   readableTextOn,
   SITE_TEMPLATE_IDS,
   SITE_TEMPLATES,
@@ -160,7 +160,7 @@ export function DesignPanel({ theme, set }: { theme: SiteTheme; set: ThemeSetter
           <Select
             label="Heading font"
             value={theme.font.heading}
-            options={HEADING_FONTS.map((f) => ({ value: f, label: f }))}
+            options={SITE_FONTS.map((f) => ({ value: f, label: fontLabel(f) }))}
             onChange={(e) =>
               set((t) => ({
                 ...t,
@@ -171,7 +171,7 @@ export function DesignPanel({ theme, set }: { theme: SiteTheme; set: ThemeSetter
           <Select
             label="Body font"
             value={theme.font.body}
-            options={BODY_FONTS.map((f) => ({ value: f, label: f }))}
+            options={SITE_FONTS.map((f) => ({ value: f, label: fontLabel(f) }))}
             onChange={(e) =>
               set((t) => ({
                 ...t,

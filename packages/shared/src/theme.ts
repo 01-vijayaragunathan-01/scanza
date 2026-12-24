@@ -6,30 +6,62 @@ import { siteSchema } from './site';
 const hexColor = z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Use a 6-digit hex color like #06B6D4');
 const httpUrl = z.url({ protocol: /^https?$/, error: 'Use an http(s) URL' }).max(500);
 
-export const HEADING_FONTS = [
+/**
+ * Every font a website can use, for headings and for body text alike (2026-12-24: 31 fonts). All variable Google
+ * fonts except the first few kept from earlier (fixed weights there are declared in apps/web fonts.ts).
+ */
+export const SITE_FONTS = [
+  // Modern sans
+  'Inter',
   'Poppins',
-  'Playfair Display',
-  'Inter',
-  'Lora',
-  'Montserrat',
-  'Cormorant Garamond',
-  'Oswald',
-  // Prompt 34: more choice (all variable Google fonts: no fixed-weight "kit" URLs in dev).
+  'Rubik',
   'Plus Jakarta Sans',
-  'Outfit',
-  'Fraunces',
-  'Raleway',
   'DM Sans',
-] as const;
-export const BODY_FONTS = [
-  'Inter',
+  'Manrope',
+  'Outfit',
+  'Figtree',
+  'Sora',
+  'Urbanist',
+  'Lexend',
+  'Work Sans',
+  'Montserrat',
+  'Raleway',
+  'Nunito',
+  'Mulish',
+  'Quicksand',
   'Open Sans',
   'Lato',
-  'Plus Jakarta Sans',
-  'DM Sans',
-  'Nunito',
-  'Manrope',
+  'Josefin Sans',
+  'Space Grotesk',
+  'Bricolage Grotesque',
+  // Classic serif
+  'Playfair Display',
+  'Lora',
+  'Fraunces',
+  'Merriweather',
+  'EB Garamond',
+  'Cormorant Garamond',
+  'Roboto Slab',
+  // Display
+  'Oswald',
+  'Cinzel',
 ] as const;
+export type SiteFont = (typeof SITE_FONTS)[number];
+const SERIFS: readonly SiteFont[] = [
+  'Playfair Display',
+  'Lora',
+  'Fraunces',
+  'Merriweather',
+  'EB Garamond',
+  'Cormorant Garamond',
+  'Roboto Slab',
+];
+/** "Rubik · modern", "Lora · classic serif", "Cinzel · display" for font pickers. */
+export const fontLabel = (f: SiteFont) =>
+  `${f} · ${SERIFS.includes(f) ? 'classic serif' : f === 'Oswald' || f === 'Cinzel' ? 'display' : 'modern'}`;
+/** Any font works for headings and for text; the two names stay for older code. */
+export const HEADING_FONTS = SITE_FONTS;
+export const BODY_FONTS = SITE_FONTS;
 /** Text size of the whole website (Prompt 34). */
 export const TEXT_SCALES = ['sm', 'md', 'lg'] as const;
 export const TEXT_SCALE_PERCENT: Record<(typeof TEXT_SCALES)[number], number> = {

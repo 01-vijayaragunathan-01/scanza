@@ -24,7 +24,9 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Switch } from '@/components/ui/Switch';
 import { apiDelete, apiGetPage, apiPatch, apiPost, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { staffLoginUrl } from '@/lib/env';
 import { formatRelative, plural } from '@/lib/format';
+import { useRestaurantDetail } from '../live/useLiveOrders';
 import { useDebouncedValue } from '@/lib/hooks';
 import { toast } from '@/lib/toast';
 import { StaffModal, type StaffFormValues } from './StaffModal';
@@ -45,6 +47,7 @@ export function StaffManager({ restaurantId }: { restaurantId: string }) {
   const confirm = useConfirm();
   const { user: me, membership } = useAuth();
   const myRole = membership(restaurantId)?.role;
+  const detail = useRestaurantDetail(restaurantId);
   const assignable = assignableRestaurantRoles(me?.platformRole, myRole);
   const canManage = (m: StaffMemberDto) =>
     m.userId !== me?.id && canManageStaffRole(me?.platformRole, myRole, m.role);
@@ -281,6 +284,7 @@ export function StaffManager({ restaurantId }: { restaurantId: string }) {
           name={temp.name}
           email={temp.email}
           password={temp.password}
+          loginUrl={detail.data ? staffLoginUrl(detail.data.slug) : undefined}
         />
       )}
       <p className="sr-only" aria-live="polite">

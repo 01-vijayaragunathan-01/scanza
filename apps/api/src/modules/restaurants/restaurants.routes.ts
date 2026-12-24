@@ -88,6 +88,14 @@ restaurantsRoutes.delete(
 /** /public/restaurants — no auth. */
 export const publicRestaurantsRoutes: Router = Router();
 
+/** Name and logo for a restaurant's staff sign-in page (drafts too: owners set up before going live). */
+publicRestaurantsRoutes.get(
+  '/:slug/staff',
+  publicReadLimit,
+  validate({ params: slugParamSchema }),
+  asyncHandler(ctrl.getStaffSite),
+);
+
 publicRestaurantsRoutes.get(
   '/:slug',
   publicReadLimit,

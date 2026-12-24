@@ -53,6 +53,10 @@ export async function remove(req: Request, res: Response) {
 }
 
 /** Public: cacheable by browsers/CDN for a minute, stale-while-revalidate for 5. */
+export async function getStaffSite(req: Request, res: Response) {
+  ok(res, await service.getStaffSite(req.params.slug as string));
+}
+
 export async function getPublic(req: Request, res: Response) {
   const data = await service.getPublicRestaurant(req.params.slug as string);
   res.set('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=300');

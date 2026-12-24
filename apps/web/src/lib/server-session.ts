@@ -1,9 +1,9 @@
 import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
-import { can, type AuthMe, type Permission } from '@scanzaa/shared';
+import { can, type AuthMe, type Permission, type StaffSiteDto } from '@scanzaa/shared';
 import { canSee, restaurantAccess, restaurantNav } from '@/components/dashboard/nav';
-import { PATH_HEADER, withNext } from './session';
+import { PATH_HEADER, SITE_HEADER, withNext } from './session';
 
 /**
  * Server-side session checks for layouts and pages (SCANZAA.md Prompt 14: "route guards in layouts via /auth/me
@@ -62,6 +62,20 @@ export const getSession = cache(async (): Promise<ServerSession> => {
       : { status: 'denied' };
   }
   throw new Error(`Session check failed (HTTP ${status})`);
+});
+
+/**
+ * On a restaurant's own host (its staff sign-in and dashboard, 2026-12-24): its name and logo. null on the app host.
+ * Throws notFound for an unknown restaurant.
+ */
+export const getStaffSite = cache(async (): Promise<StaffSiteDto | null> => {
+  const slug = (await headers()).get(SITE_HEADER);
+  if (!slug) return null;
+  const { body } = await serverApi<StaffSiteDto>(
+    `/public/restaurants/${encodeURIComponent(slug)}/staff`,
+  );
+  if (!body?.success) notFound();
+  return body.data;
 });
 
 /** The current page path (set by middleware.ts), for ?next=. */

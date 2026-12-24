@@ -10,12 +10,21 @@ import {
 import { env } from '../config/env';
 import { AppError } from '../utils/AppError';
 
-export type AccessTokenPayload = { userId: string; platformRole: PlatformRole | null };
+export type AccessTokenPayload = {
+  userId: string;
+  platformRole: PlatformRole | null;
+  /** The restaurant whose website this session was signed in on (staff); absent for the Scanzaa team. */
+  site?: string | null;
+};
 
-type JwtClaims = { sub: string; pr: PlatformRole | null; typ: 'access' };
+type JwtClaims = { sub: string; pr: PlatformRole | null; typ: 'access'; rid?: string };
 
-export function signAccessToken({ userId, platformRole }: AccessTokenPayload): string {
-  const claims: Omit<JwtClaims, 'sub'> = { pr: platformRole, typ: 'access' };
+export function signAccessToken({ userId, platformRole, site }: AccessTokenPayload): string {
+  const claims: Omit<JwtClaims, 'sub'> = {
+    pr: platformRole,
+    typ: 'access',
+    ...(site ? { rid: site } : {}),
+  };
   return jwt.sign(claims, env.JWT_ACCESS_SECRET, {
     algorithm: 'HS256',
     subject: userId,
@@ -36,7 +45,7 @@ export function verifyAccessToken(token: string): AccessTokenPayload {
     if (typeof decoded === 'string') throw new Error('Unexpected token payload');
     const claims = decoded as Partial<JwtClaims>;
     if (claims.typ !== 'access' || !claims.sub) throw new Error('Not an access token');
-    return { userId: claims.sub, platformRole: claims.pr ?? null };
+    return { userId: claims.sub, platformRole: claims.pr ?? null, site: claims.rid ?? null };
   } catch (err) {
     if (err instanceof jwt.TokenExpiredError) {
       throw new AppError(401, 'TOKEN_EXPIRED', 'Session expired, please refresh');

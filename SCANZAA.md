@@ -202,7 +202,28 @@ scanzaa/
   Browsers treat each `*.localhost` host as its own site, so cookies set by `localhost:4000` never reach
   `app.localhost`. In dev the browser therefore calls the API **through the Next server** (`NEXT_PUBLIC_API_URL=/api/v1`;
   `next.config.ts` proxies `/api/v1`, `/socket` and `/uploads` to `API_INTERNAL_URL`) and the API's cookies are
-  host-only (`COOKIE_DOMAIN` empty). Production calls `https://api.scanzaa.in` directly with `COOKIE_DOMAIN=.scanzaa.in`.
+  host-only (`COOKIE_DOMAIN` empty). **Production does the same (decided 2026-12-24):** every host calls the API on
+  its own origin (`/api/v1`, proxied) with host-only cookies and `COOKIE_DOMAIN` empty, because each restaurant's
+  website holds its own staff sign-in (below); one shared `.scanzaa.in` cookie would mix those sessions.
+- **Where people sign in (decided with the user, 2026-12-24).** Guests never sign in. Restaurant staff (Owner,
+  Manager, Cashier, Waiter, Chef) sign in on **their restaurant's own website**, `{slug}.scanzaa.in/staff`, and use
+  the restaurant dashboard there (`{slug}.scanzaa.in/r/{id}/…`, the same pages as on the app host). They are never
+  given or allowed the Scanzaa app. The Scanzaa team (Super Admin, Admin, Sales Executive) signs in only on
+  `app.scanzaa.in`; the Super Admin opens any restaurant's dashboard from there.
+  - `middleware.ts`: on a restaurant host, `/staff` shows the sign-in page and `/login`, `/refresh`, `/home`,
+    `/change-password`, `/account`, `/r/…` are served there with header `x-scanzaa-site: {slug}` (set only by the
+    middleware); other app paths redirect to `/staff`. The sign-in page shows the restaurant's name and logo
+    (`GET /public/restaurants/:slug/staff`, drafts too, so owners can set up before going live) and footers of
+    restaurant websites carry a small "Staff sign in" link.
+  - `POST /auth/login` takes `restaurant` (the slug). Without it only the Scanzaa team may sign in (staff get 403
+    `USE_RESTAURANT_SITE` naming their `/staff` address); with it only active members of that restaurant (403
+    `NOT_THIS_RESTAURANT`; the Scanzaa team gets 403 `USE_SCANZAA_APP`). Checked after the password, so emails can't
+    be probed.
+  - The session is **tied to that restaurant**: the access token carries `rid`, `RefreshToken.restaurantId` keeps it
+    across refreshes and password changes, `requireRestaurantRole` and socket joins refuse any other restaurant, and
+    `AuthMe.site` sends staff straight to `/r/{id}`. Older staff sessions without a restaurant are refused at refresh
+    (`USE_RESTAURANT_SITE`): staff sign in again on their website.
+  - New accounts: the create-website result and the staff "temporary password" box show the `/staff` address.
 - Auth (Prompt 14): layouts check the session server-side (`lib/server-session.ts` → `GET /auth/me` with the
   `scanzaa_at` cookie). The refresh cookie is scoped to `/api/v1/auth`, so a missing/expired access token sends the
   browser to `/refresh`, which calls `/auth/refresh` and continues (or goes to `/login`).
@@ -242,7 +263,8 @@ Contract (event names, payloads, room names, acks) lives in `packages/shared/src
 
 ## 5. Roles & Permission Matrix
 
-**Platform roles** (`User.platformRole`): `SUPER_ADMIN`, `ADMIN`, `SALES_EXECUTIVE`
+**Platform roles** (`User.platformRole`): `SUPER_ADMIN`, `ADMIN`, `SALES_EXECUTIVE` (sign in on `app.scanzaa.in`)
+**Where restaurant roles sign in:** only on their own restaurant's website, `{slug}.scanzaa.in/staff` (Part 4).
 **Restaurant roles** (`RestaurantMember.role`): `OWNER`, `MANAGER`, `WAITER`, `CHEF`, `CASHIER` (Cashier added
 in Prompt 21: bills and views live orders only)
 
@@ -1291,6 +1313,11 @@ colours). The website editor gets more fonts and text sizes, more colours, more 
 styles; all of them render correctly on phones first. Every edit is recorded old → new (already in place).
 ```
 Built 2026-12-22. No database change (the theme is JSON); new theme fields are optional, so saved sites keep working.
+**Fonts (2026-12-24):** `SITE_FONTS`, 31 fonts usable for headings or body (Rubik, Inter, Poppins, Plus Jakarta Sans,
+DM Sans, Manrope, Outfit, Figtree, Sora, Urbanist, Lexend, Work Sans, Montserrat, Raleway, Nunito, Mulish, Quicksand,
+Open Sans, Lato, Josefin Sans, Space Grotesk, Bricolage Grotesque, Playfair Display, Lora, Fraunces, Merriweather,
+EB Garamond, Cormorant Garamond, Roboto Slab, Oswald, Cinzel), labelled modern / classic serif / display in the
+pickers. The create-website wizard also offers text size, home page style and card style (as the website editor does).
 - **Hub home** (`layout.homeStyle`, default `hub`; `classic` keeps the big hero): cover photo, logo, name, cuisine
   and price range, **Open now / Closed now** from the opening hours (IST), the **guest rating** from the restaurant's
   own feedback (`PublicRestaurantDto.rating`, average and count; nothing invented, hidden until someone rates),

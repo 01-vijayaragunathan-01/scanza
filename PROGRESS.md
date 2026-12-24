@@ -4,7 +4,7 @@
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
 **Current prompt:** 28 — deployment (Phase G done; deployment was postponed by the user: wait for a go-ahead)
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-24
 
 ---
 
@@ -1068,6 +1068,22 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
   sees "Order now · T2" and orders, larger text (17 px), no sideways scroll, editor controls; Playwright e2e passed.
 - **How to test:** open a restaurant's website on a phone; in Website → Design try Home page style, Text size, Cards
   and the new presets; in Sections switch on Offers and Feedback.
+
+### Staff sign in on their restaurant's website; 31 fonts — 2026-12-24 (user request, not a numbered prompt)
+- **Decided with the user:** restaurant staff (Owner, Manager, Cashier, Waiter, Chef) sign in only on their own
+  restaurant's website, `{slug}.scanzaa.in/staff`, and see their dashboard there; they never use the Scanzaa app. The
+  Scanzaa team signs in only on `app.scanzaa.in`. Guests never sign in. Details in SCANZAA.md Part 4.
+- **API:** `restaurant` on login; sessions tied to that restaurant (token `rid`, `RefreshToken.restaurantId`, additive
+  migration `20261225100000_session_site`); guards and sockets refuse other restaurants; old untied staff sessions must
+  sign in again; `GET /public/restaurants/:slug/staff` for the sign-in page.
+- **Web:** `/staff` sign-in page branded with the restaurant; dashboard served on the restaurant host; the app's login
+  says it's for the Scanzaa team; new-account boxes show the `/staff` address; "Staff sign in" link in website footers.
+- **Production change:** API through each host's own origin with host-only cookies (`COOKIE_DOMAIN` empty).
+- **Fonts:** 31, any for headings or text, incl. Rubik; the create-website wizard gets text size, home and card style.
+- **Checks:** typecheck, lint, prettier; API tests 291/291 (new staff-site tests in `auth.test.ts`; sign-in tests
+  updated); browser run on the dev servers with throwaway accounts (deleted), 11 checks; Playwright e2e passed (staff sign in on the restaurant site); `next build` OK.
+- **How to test:** create a website (Restaurants → Add website), note "Owner signs in at"; open that address, sign in
+  with the temporary password; try the same email on `app.localhost:3000/login` (refused, with the address).
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

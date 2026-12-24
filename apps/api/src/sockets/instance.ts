@@ -4,7 +4,7 @@ import type { Server } from 'socket.io';
 /** Per-socket state set by the auth middleware and the join handlers. */
 export type SocketData = {
   /** From the access-token cookie; undefined for customers. */
-  auth?: { userId: string; platformRole: string | null; expiresAt: number };
+  auth?: { userId: string; platformRole: string | null; site?: string | null; expiresAt: number };
   joins: number;
 };
 

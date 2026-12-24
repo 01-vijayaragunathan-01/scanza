@@ -10,6 +10,11 @@ export const passwordSchema = z
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'Password is required').max(128),
+  /**
+   * The restaurant whose website the staff member signs in on (its slug). Restaurant staff must send it; the
+   * Scanzaa team signs in on the app without it (2026-12-24).
+   */
+  restaurant: z.string().trim().toLowerCase().min(1).max(100).optional(),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 

@@ -3,9 +3,9 @@
 import { useFormContext, useWatch } from 'react-hook-form';
 import { AlertTriangle, ConciergeBell, MonitorSmartphone, QrCode } from 'lucide-react';
 import {
-  BODY_FONTS,
   checkThemeContrast,
-  HEADING_FONTS,
+  fontLabel,
+  SITE_FONTS,
   readableTextOn,
   THEME_PRESETS,
   type TenantTheme,
@@ -446,15 +446,54 @@ export function StepTheme() {
           <legend className="mb-2 text-sm font-medium text-ink">Fonts</legend>
           <Select
             label="Headings"
-            options={HEADING_FONTS.map((f) => ({ value: f, label: f }))}
+            options={SITE_FONTS.map((f) => ({ value: f, label: fontLabel(f) }))}
             {...register('theme.font.heading')}
           />
           <Select
             label="Body text"
-            options={BODY_FONTS.map((f) => ({ value: f, label: f }))}
+            options={SITE_FONTS.map((f) => ({ value: f, label: fontLabel(f) }))}
             {...register('theme.font.body')}
           />
+          <Select
+            label="Text size"
+            value={theme.font.scale ?? 'md'}
+            options={[
+              { value: 'sm', label: 'Smaller' },
+              { value: 'md', label: 'Normal' },
+              { value: 'lg', label: 'Larger (easier to read)' },
+            ]}
+            onChange={(e) => set('theme.font.scale', e.target.value as 'sm' | 'md' | 'lg')}
+          />
+          <p className="self-end pb-2 text-sm text-muted">
+            31 fonts: any of them works for headings or for text.
+          </p>
         </fieldset>
+
+        <ChoiceCards
+          name="homeStyle"
+          legend="Home page"
+          value={theme.layout.homeStyle ?? 'hub'}
+          onChange={(v) => set('theme.layout.homeStyle', v)}
+          options={[
+            {
+              value: 'hub',
+              label: 'Mobile hub',
+              description: 'Logo, open now, rating, big Menu and Feedback buttons',
+            },
+            { value: 'classic', label: 'Classic', description: 'A big hero picture and sections' },
+          ]}
+        />
+        <ChoiceCards
+          name="cardStyle"
+          legend="Cards"
+          value={theme.layout.cardStyle ?? 'outline'}
+          onChange={(v) => set('theme.layout.cardStyle', v)}
+          options={[
+            { value: 'outline', label: 'Thin outline', description: 'Clean and light' },
+            { value: 'shadow', label: 'Soft shadow', description: 'Cards float a little' },
+            { value: 'flat', label: 'Flat', description: 'No border' },
+          ]}
+        />
 
         <ChoiceCards
           name="menuStyle"

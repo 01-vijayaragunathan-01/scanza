@@ -31,7 +31,7 @@ export async function logout(req: Request, res: Response) {
 }
 
 export async function me(req: Request, res: Response) {
-  ok(res, await authService.getMe(req.auth!.userId));
+  ok(res, await authService.getMe(req.auth!.userId, req.auth!.site ?? null));
 }
 
 export async function changePassword(req: Request, res: Response) {

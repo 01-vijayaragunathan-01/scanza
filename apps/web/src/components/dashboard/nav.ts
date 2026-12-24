@@ -239,6 +239,8 @@ export function restaurantAccess(
   me: AuthMe,
   restaurantId: string,
 ): { role: RestaurantRole | null; restaurantName: string | null; roles: MaybeRole[] } | null {
+  // Signed in on a restaurant's website: only that restaurant (the API refuses the others too).
+  if (me.site && me.site.restaurantId !== restaurantId) return null;
   const membership = me.memberships.find((m) => m.restaurantId === restaurantId);
   const isAdmin = me.platformRole != null && PLATFORM_ADMIN_ROLES.includes(me.platformRole);
   if (!membership && !isAdmin) return null;

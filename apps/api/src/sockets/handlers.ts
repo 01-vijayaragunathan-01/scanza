@@ -51,6 +51,9 @@ function roomsFor(restaurantId: string, role: RestaurantRole | 'PLATFORM_ADMIN')
 async function restaurantRole(socket: ScanzaaSocket, restaurantId: string) {
   const auth = socket.data.auth;
   if (!auth || auth.expiresAt <= Date.now()) throw AppError.unauthorized();
+  if (auth.site && auth.site !== restaurantId) {
+    throw AppError.forbidden('You are signed in for another restaurant');
+  }
   if (auth.platformRole === 'SUPER_ADMIN' || auth.platformRole === 'ADMIN') {
     const exists = await prisma.restaurant.count({ where: { id: restaurantId, deletedAt: null } });
     if (!exists) throw AppError.notFound('Restaurant not found');
