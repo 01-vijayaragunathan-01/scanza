@@ -12,6 +12,7 @@ import {
   Plus,
   Rocket,
   Search,
+  ClipboardList,
 } from 'lucide-react';
 import {
   can,
@@ -36,7 +37,7 @@ import { cn } from '@/lib/cn';
 import { formatRelative } from '@/lib/format';
 import { useDebouncedValue } from '@/lib/hooks';
 import { toast } from '@/lib/toast';
-import { LEAD_STATUSES, leadStatusMeta } from './labels';
+import { LEAD_STATUSES, leadStatusMeta, requestStageMeta } from './labels';
 import { LeadForm, toCreateInput, toUpdateInput } from './LeadForm';
 import { saveLeadPrefill } from './leadPrefill';
 
@@ -280,6 +281,14 @@ export function LeadsBoard() {
                                 {lead.contactName}
                                 {lead.city ? ` · ${lead.city}` : ''}
                               </span>
+                              {lead.requestStage && (
+                                <Badge
+                                  tone={requestStageMeta[lead.requestStage].tone}
+                                  className="mt-1.5"
+                                >
+                                  {requestStageMeta[lead.requestStage].label}
+                                </Badge>
+                              )}
                             </button>
                             <Menu
                               label={`Move ${lead.restaurantName}`}
@@ -372,6 +381,9 @@ export function LeadsBoard() {
         footer={
           openLead && (
             <>
+              <Button asChild variant="outline" leftIcon={<ClipboardList />}>
+                <Link href={`/dashboard/leads/${openLead.id}`}>Website request</Link>
+              </Button>
               {openLead.restaurant ? (
                 <Button asChild variant="outline" leftIcon={<ExternalLink />}>
                   <Link href={isAdmin ? `/r/${openLead.restaurant.id}` : '/dashboard/restaurants'}>

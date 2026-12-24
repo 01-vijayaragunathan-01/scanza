@@ -92,10 +92,14 @@ export type LeadDto = {
   restaurant: { id: string; name: string; slug: string } | null;
   createdAt: string;
   updatedAt: string;
+  /** Where its website request is (Prompt 35); null when there is none. */
+  requestStage: 'DRAFT' | 'SUBMITTED' | 'IN_SETUP' | 'LIVE' | null;
 };
 
 /** GET /platform/overview — dashboard counts. Sales executives get their own restaurants/leads and no platform totals. */
 export type PlatformOverviewDto = {
+  /** Website requests by stage (Prompt 35); sales executives: their own. */
+  requests: Record<'DRAFT' | 'SUBMITTED' | 'IN_SETUP' | 'LIVE', number>;
   restaurants: { total: number; byStatus: Record<RestaurantStatus, number> };
   leads: { total: number; byStatus: Record<LeadStatus, number> };
   /** Orders placed since 00:00 IST across every restaurant, cancelled excluded. null for sales executives. */
@@ -115,6 +119,8 @@ export type LeadConversionPrefill = {
   phone: string;
   address: string | null;
   owner: { name: string; email: string | null; phone: string };
+  /** From the Sales Executive's website request (Prompt 35), when there is one. */
+  ordering?: { qr: boolean; waiter: boolean; kiosk: boolean };
 };
 
 export type RestaurantSummaryDto = OrderingChannels & {

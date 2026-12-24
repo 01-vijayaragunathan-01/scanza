@@ -148,6 +148,13 @@ export function RestaurantWizard({
           address: p.address ?? '',
           theme: { ...d.theme, hero: { ...d.theme.hero, title: p.name } },
           owner: { name: p.owner.name, email: p.owner.email ?? '', phone: p.owner.phone ?? '' },
+          ...(p.ordering
+            ? {
+                qrOrdering: p.ordering.qr,
+                waiterOrdering: p.ordering.waiter,
+                kioskOrdering: p.ordering.kiosk,
+              }
+            : {}),
         });
         slugEdited.current = false;
         setLead({ state: 'ready', name: p.name });

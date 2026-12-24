@@ -1,4 +1,10 @@
-import type { LeadStatus, OrderingChannels, PlatformRole, RestaurantStatus } from '@scanzaa/shared';
+import type {
+  LeadStatus,
+  OrderingChannels,
+  PlatformRole,
+  RequestStage,
+  RestaurantStatus,
+} from '@scanzaa/shared';
 import type { BadgeProps } from '@/components/ui/Badge';
 
 type Tone = NonNullable<BadgeProps['tone']>;
@@ -18,6 +24,18 @@ export function orderingChannelsLabel(c: OrderingChannels): string {
   ].filter(Boolean);
   return on.length === 1 ? `${on[0]} only` : on.join(' + ');
 }
+
+/** Website request stages (Prompt 35). */
+export const requestStageMeta: Record<RequestStage, { label: string; tone: Tone; hint: string }> = {
+  DRAFT: { label: 'Draft', tone: 'neutral', hint: 'Not sent to the Scanzaa team yet' },
+  SUBMITTED: {
+    label: 'Waiting on the team',
+    tone: 'warning',
+    hint: 'Sent; the team will pick it up',
+  },
+  IN_SETUP: { label: 'In setup', tone: 'info', hint: 'The team is building the website' },
+  LIVE: { label: 'Live', tone: 'success', hint: 'The website is published' },
+};
 
 export const LEAD_STATUSES: readonly LeadStatus[] = ['NEW', 'CONTACTED', 'DEMO', 'WON', 'LOST'];
 
@@ -66,6 +84,11 @@ const ACTION_LABELS: Record<string, string> = {
   'lead.create': 'Added a lead',
   'lead.update': 'Updated a lead',
   'lead.convert': 'Started a website from a lead',
+  'lead.request.save': 'Updated a website request',
+  'lead.request.submit': 'Sent a website request to the team',
+  'lead.request.start': 'Started setting up a requested website',
+  'lead.note': 'Wrote a note on a lead',
+  'lead.file': 'Added a file to a website request',
   'restaurant.create': 'Created a restaurant',
   'restaurant.update': 'Updated restaurant details',
   'restaurant.theme': 'Changed the website or theme',

@@ -7,6 +7,8 @@ import type {
   UpdateLeadInput,
 } from './leads.schema';
 import * as leadsService from './leads.service';
+import * as requests from './requests.service';
+import type { CreateLeadNoteInput, ListRequestsQuery, SaveRequestInput } from '@scanzaa/shared';
 import { createPublicLead } from './publicLeads.service';
 
 const idOf = (req: Request) => req.params.id as string;
@@ -43,4 +45,31 @@ export async function convert(req: Request, res: Response) {
 export async function createPublic(req: Request, res: Response) {
   await createPublicLead(req.body as PublicLeadInput, req.ip);
   ok(res, { received: true }, 201);
+}
+
+// ---------- website requests and notes (Prompt 35) ----------
+
+export async function getRequest(req: Request, res: Response) {
+  ok(res, await requests.getRequest(req.auth!, idOf(req)));
+}
+export async function saveRequest(req: Request, res: Response) {
+  ok(res, await requests.saveRequest(req, idOf(req), (req.body as SaveRequestInput).brief));
+}
+export async function submitRequest(req: Request, res: Response) {
+  ok(res, await requests.submitRequest(req, idOf(req)));
+}
+export async function startRequest(req: Request, res: Response) {
+  ok(res, await requests.startRequest(req, idOf(req)));
+}
+export async function listRequests(req: Request, res: Response) {
+  ok(res, await requests.listRequests(req.query as unknown as ListRequestsQuery));
+}
+export async function listNotes(req: Request, res: Response) {
+  ok(res, await requests.listNotes(req.auth!, idOf(req)));
+}
+export async function addNote(req: Request, res: Response) {
+  ok(res, await requests.addNote(req, idOf(req), (req.body as CreateLeadNoteInput).body), 201);
+}
+export async function addFile(req: Request, res: Response) {
+  ok(res, await requests.addFile(req, idOf(req), req.file), 201);
 }

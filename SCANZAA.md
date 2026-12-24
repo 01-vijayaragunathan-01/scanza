@@ -532,6 +532,10 @@ model Lead {
 }
 ```
 
+> **Added in Prompt 35 (additive):** `WebsiteRequest` (one per lead: `status` DRAFT / SUBMITTED / IN_SETUP, `brief`
+> JSON validated by `websiteBriefSchema`, `submittedAt`, `pickedUpById`, `pickedUpAt`) and `LeadNote` (`leadId`,
+> `authorId`, `body`). "Live" is not stored: a request is Live once its lead's restaurant is ACTIVE.
+
 ---
 
 ## 7. API Map (`/api/v1`)
@@ -542,7 +546,7 @@ model Lead {
 | Platform users | `GET/POST /platform/users`, `GET/PATCH/DELETE /platform/users/:id`, `POST /platform/users/:id/reset-password` (Super Admin) |
 | Activity | `GET /platform/activity?actorId=&from=&to=&action=&entityType=&restaurantId=` (`action` = prefix match) |
 | Platform overview | `GET /platform/overview` (all platform roles): restaurants and leads by status, orders today (IST, cancelled excluded) and active team counts. Sales Execs get only their own leads/restaurants; `ordersToday` and `team` are `null` for them |
-| Leads | `GET/POST /leads`, `GET/PATCH /leads/:id`, `GET /leads/assignees` (active sales execs, for the assign picker), `POST /leads/:id/convert` (admins) |
+| Leads | `GET/POST /leads`, `GET/PATCH /leads/:id`, `GET /leads/assignees` (active sales execs, for the assign picker), `POST /leads/:id/convert` (admins). Prompt 35: `GET/PUT /leads/:id/request`, `POST /leads/:id/request/submit`, `POST /leads/:id/request/start` (team), `GET/POST /leads/:id/notes`, `POST /leads/:id/files`, `GET /platform/requests` (team) |
 | Restaurants | `GET/POST /restaurants`, `GET/PATCH/DELETE /restaurants/:rid` (DELETE `?hard=true&confirm=<slug>` = permanent, Super Admin), `PATCH /restaurants/:rid/theme`, `PATCH /restaurants/:rid/status`, `GET /restaurants/check-slug?slug=` |
 | Staff | `GET/POST /restaurants/:rid/staff`, `PATCH/DELETE /restaurants/:rid/staff/:memberId`, `GET /restaurants/:rid/staff/:memberId/stats` |
 | Menu | `GET/POST /restaurants/:rid/categories`, `PATCH/DELETE …/:id`, `PATCH …/reorder`; same for `/dishes`, plus `PATCH /dishes/:id/availability` |
@@ -1338,6 +1342,16 @@ pickers. The create-website wizard also offers text size, home page style and ca
   Bistro: one or two colours, shadow cards, hub); two new sections: **Offers** (the running offers, cards or a band)
   and **Feedback** (an invitation with the rating, card or band). Sites saved earlier get the new sections switched off
   (`siteOf`), so nothing changes until the owner turns them on.
+
+**Prompt 35 — Sales Executive workspace (added 2026-12-24, with the user)**
+```
+The Sales Executive finds new restaurants (leads) and is the middle man between the restaurant owner and the Scanzaa
+team. On each lead they fill a Website request: cuisine, address, ordering (QR / waiter / kiosk), tables, staff
+counts, look and colours, offers, notes, and files (logo, menu PDF / photos). "Send to Scanzaa team" puts it in the
+team's "Website requests" queue (Super Admin, Admin), who start setup and create the website pre-filled from it.
+A notes thread on the lead lets sales and the team talk; every step is recorded. The Sales Executive's overview
+shows their pipeline: drafts, waiting on the team, in setup, live.
+```
 
 ### Phase F — Deployment
 

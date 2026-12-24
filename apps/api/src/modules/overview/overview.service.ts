@@ -6,6 +6,7 @@ import {
 } from '@scanzaa/shared';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
+import { requestCounts } from '../leads/requests.service';
 import type { AuthContext } from '../../types/express';
 import { startOfIstDay } from '../../utils/time';
 
@@ -57,7 +58,9 @@ export async function getPlatformOverview(auth: AuthContext): Promise<PlatformOv
   const teamCount = (role: PlatformRole) =>
     teamGroups?.find((g) => g.platformRole === role)?._count._all ?? 0;
 
+  const requests = await requestCounts(auth);
   return {
+    requests,
     restaurants: {
       total: Object.values(restaurantsByStatus).reduce((a, b) => a + b, 0),
       byStatus: restaurantsByStatus,

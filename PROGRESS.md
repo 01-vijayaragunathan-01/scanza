@@ -3,7 +3,7 @@
 > Claude Code: read this file at the start of every session. The first unchecked prompt is the next one to build.
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
-**Current prompt:** 28 — deployment (Phase G done; deployment was postponed by the user: wait for a go-ahead)
+**Current prompt:** 28 — deployment (postponed by the user: wait for a go-ahead)
 **Last updated:** 2026-12-24
 
 ---
@@ -52,6 +52,8 @@
 - [x] Prompt 32 — Guest feedback
 - [x] Prompt 33 — Dish clicks and order counts (Super Admin only)
 - [x] Prompt 34 — Website redesign: mobile first, professional, more choices
+
+- [x] Prompt 35 — Sales Executive workspace (website requests, team queue, notes, sales dashboard)
 
 ## Phase F — Deployment (postponed by the user: built after Phase G unless asked)
 - [ ] Prompt 28 — Deployment to Hostinger VPS with load balancing
@@ -1096,6 +1098,31 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
   `permissions.test.ts`, `superadmin.test.ts`; Admin-refused lines in `orders.test.ts` removed); browser run with
   throwaway accounts (deleted): wizard theme options, People step, result with three people, Admin sees Billing /
   Live orders / Kitchen, Admin changes the cashier's email.
+
+### Prompt 35 — Sales Executive workspace — 2026-12-24
+- **What it does:** the Sales Executive fills a **Website request** on each lead (cuisine, address, QR / waiter /
+  kiosk, tables, staff counts, look and colours, offers, notes, files: logo, menu PDF / photos) and presses
+  **Send to Scanzaa team**. The team (Super Admin, Admin) sees it in **Website requests** (Waiting / In setup / Live),
+  presses **Start setup**, then **Create website**, which opens the wizard filled in from the request (name, phone,
+  address, owner, ordering). A **notes thread** on the lead is how sales and the team talk. Stages:
+  Draft → Waiting on the team → In setup → Live (Live once the website is published).
+- **Rules:** a sales executive sees only their own leads; once setup starts they can't edit the request (notes
+  only); sending moves a New / Contacted lead to Demo; files must be this lead's own uploads (PDF or image, 10 MB,
+  20 max; images re-encoded to WebP). Every save, send, start, note and file is in the activity log.
+- **Data (additive):** `WebsiteRequest` (one per lead, brief as JSON) and `LeadNote`; migration
+  `20261226100000_website_requests`. Overview gets `requests` counts; leads get `requestStage`.
+- **API:** `GET/PUT /leads/:id/request`, `POST /leads/:id/request/submit`, `POST /leads/:id/request/start` (team),
+  `GET/POST /leads/:id/notes`, `POST /leads/:id/files`, `GET /platform/requests` (team).
+- **Web:** `/dashboard/leads/[leadId]` (request, files, notes), `/dashboard/requests` (team queue, new nav item),
+  a "Website request" button and stage badge on the leads board, a requests card on the overview.
+- **Checks:** typecheck, lint, prettier, `next build`; new `requests.test.ts` (11); full API suite 307/307 (the route policy test needed the 5 new routes listed; fixed and re-run).
+  Browser run on a phone-width screen: created Sales Executive *Priya Sales* (kept, for you to try; login in the
+  logins file), added a test lead, filled and saved the request, uploaded a logo, sent it, wrote a note; as Super
+  Admin saw it in the queue, started setup, replied, and **Create website** opened the wizard with name, address
+  and kiosk on. Fixed: selected tab text was invisible in dark mode. The test lead was deleted afterwards.
+- **How to test:** sign in as a Sales Executive at `app.localhost:3000/login` → Leads → a lead → **Website request**
+  → fill in, Save, Add files, **Send to Scanzaa team**. Then as Super Admin → **Website requests** → open it →
+  **Start setup** → **Create website**.
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

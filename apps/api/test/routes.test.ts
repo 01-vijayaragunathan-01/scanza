@@ -128,6 +128,12 @@ const RECORDED: Record<string, string> = {
   'DELETE /restaurants/:rid/offers/:id': 'offer.delete',
   'POST /uploads/image': 'upload.image',
   'POST /uploads/document': 'upload.document',
+  // Prompt 35: website requests, notes and files on a lead.
+  'PUT /leads/:id/request': 'lead.request.save',
+  'POST /leads/:id/request/submit': 'lead.request.submit',
+  'POST /leads/:id/request/start': 'lead.request.start',
+  'POST /leads/:id/notes': 'lead.note',
+  'POST /leads/:id/files': 'lead.file',
 };
 
 /** POST, but it only prepares the wizard's form: nothing is saved (the real step records lead.convert). */

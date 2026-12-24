@@ -2,6 +2,8 @@ import {
   isOwnScoped,
   Permission,
   slugify,
+  stageOf,
+  websiteBriefSchema,
   type LeadAssigneeDto,
   type LeadConversionPrefill,
   type LeadDto,
@@ -17,7 +19,8 @@ import type { CreateLeadInput, ListLeadsQuery, UpdateLeadInput } from './leads.s
 
 const leadInclude = {
   assignedTo: { select: { id: true, name: true, email: true } },
-  restaurant: { select: { id: true, name: true, slug: true } },
+  restaurant: { select: { id: true, name: true, slug: true, status: true } },
+  request: { select: { status: true } },
 } satisfies Prisma.LeadInclude;
 
 type LeadRow = Prisma.LeadGetPayload<{ include: typeof leadInclude }>;
@@ -33,14 +36,20 @@ function toDto(l: LeadRow): LeadDto {
     status: l.status,
     notes: l.notes,
     assignedTo: l.assignedTo,
-    restaurant: l.restaurant,
+    restaurant: l.restaurant && {
+      id: l.restaurant.id,
+      name: l.restaurant.name,
+      slug: l.restaurant.slug,
+    },
+    requestStage: l.request ? stageOf(l.request.status, l.restaurant) : null,
     createdAt: l.createdAt.toISOString(),
     updatedAt: l.updatedAt.toISOString(),
   };
 }
 
 /** Sales executives only ever see / touch leads assigned to them (Part 5 "own"). */
-const isOwnOnly = (auth: AuthContext) => isOwnScoped(auth.platformRole, Permission.LEADS_MANAGE);
+export const isOwnOnly = (auth: AuthContext) =>
+  isOwnScoped(auth.platformRole, Permission.LEADS_MANAGE);
 const scope = (auth: AuthContext): Prisma.LeadWhereInput =>
   isOwnOnly(auth) ? { assignedToId: auth.userId } : {};
 
@@ -178,12 +187,16 @@ export async function updateLead(req: Request, id: string, input: UpdateLeadInpu
 export async function convertLead(auth: AuthContext, id: string): Promise<LeadConversionPrefill> {
   const lead = await findLead(auth, id);
   if (lead.restaurant) throw AppError.conflict('This lead already has a website');
+  // The Sales Executive's website request (Prompt 35) fills in more, when there is one.
+  const request = await prisma.websiteRequest.findUnique({ where: { leadId: id } });
+  const brief = request ? websiteBriefSchema.parse(request.brief) : null;
   return {
+    ...(brief ? { ordering: brief.ordering } : {}),
     leadId: lead.id,
     name: lead.restaurantName,
     suggestedSlug: slugify(lead.restaurantName),
     phone: lead.phone,
-    address: lead.city,
+    address: brief?.address || lead.city,
     owner: { name: lead.contactName, email: lead.email, phone: lead.phone },
   };
 }

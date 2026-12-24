@@ -7,6 +7,7 @@ import {
   Globe,
   ReceiptText,
   History,
+  Inbox,
   LayoutDashboard,
   LayoutGrid,
   ListChecks,
@@ -66,6 +67,13 @@ export const platformNav: readonly NavItem[] = [
     segment: 'leads',
     icon: Target,
     permission: Permission.LEADS_MANAGE,
+  },
+  {
+    key: 'requests',
+    label: 'Website requests',
+    segment: 'requests',
+    icon: Inbox,
+    permission: Permission.RESTAURANT_CREATE_DELETE,
   },
   {
     key: 'team',

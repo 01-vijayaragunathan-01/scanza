@@ -9,7 +9,7 @@ import { kiosksRoutes, publicKioskRoutes } from './modules/kiosks/kiosks.routes'
 import { feedbackRoutes, publicFeedbackRoutes } from './modules/feedback/feedback.routes';
 import { insightsRoutes, publicViewsRoutes } from './modules/insights/insights.routes';
 import { offersRoutes } from './modules/offers/offers.routes';
-import { leadsRoutes, publicLeadsRoutes } from './modules/leads/leads.routes';
+import { leadsRoutes, publicLeadsRoutes, requestsRoutes } from './modules/leads/leads.routes';
 import { categoriesRoutes, dishesRoutes, publicMenuRoutes } from './modules/menu/menu.routes';
 import { overviewRoutes } from './modules/overview/overview.routes';
 import {
@@ -40,6 +40,7 @@ export const MOUNTS: readonly (readonly [path: string, router: Router])[] = [
   ['/platform/activity', activityRoutes],
   ['/platform/overview', overviewRoutes],
   ['/platform/insights', insightsRoutes],
+  ['/platform/requests', requestsRoutes],
   ['/leads', leadsRoutes],
   ['/restaurants/:rid/staff', staffRoutes],
   ['/restaurants/:rid/categories', categoriesRoutes],

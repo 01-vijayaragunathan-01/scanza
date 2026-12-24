@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, ClipboardList, Store, Target, UsersRound } from 'lucide-react';
+import { ArrowRight, ClipboardList, Inbox, Store, Target, UsersRound } from 'lucide-react';
 import { Permission, type ActivityDto, type PlatformOverviewDto } from '@scanzaa/shared';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -13,7 +13,13 @@ import { usePermission, useAuth } from '@/lib/auth';
 import { formatNumber, formatRelative, plural } from '@/lib/format';
 import { PLATFORM_ROLE_LABEL } from '@/lib/session';
 import { useSocketConnected, useSocketEvent } from '@/lib/socket';
-import { actionLabel, LEAD_STATUSES, leadStatusMeta, restaurantStatusMeta } from './labels';
+import {
+  actionLabel,
+  LEAD_STATUSES,
+  leadStatusMeta,
+  requestStageMeta,
+  restaurantStatusMeta,
+} from './labels';
 import { StatCard } from './StatCard';
 
 export const overviewKey = ['platform', 'overview'] as const;
@@ -56,7 +62,7 @@ export function PlatformOverview() {
           <p className="mt-1 text-sm text-muted">
             {user?.platformRole ? PLATFORM_ROLE_LABEL[user.platformRole] : ''}
             {isSales
-              ? ' · your leads and the restaurants they became'
+              ? ' · your leads, their website requests and the restaurants they became'
               : ' · across all restaurants'}
           </p>
         </div>
@@ -80,7 +86,7 @@ export function PlatformOverview() {
           />
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <StatCard
             label={isSales ? 'Your restaurants' : 'Restaurants'}
             value={data?.restaurants.total}
@@ -97,6 +103,31 @@ export function PlatformOverview() {
                 ))}
               </span>
             )}
+          </StatCard>
+          <StatCard
+            label={isSales ? 'Your website requests' : 'Website requests'}
+            value={
+              data
+                ? isSales
+                  ? data.requests.DRAFT + data.requests.SUBMITTED + data.requests.IN_SETUP
+                  : data.requests.SUBMITTED
+                : undefined
+            }
+            icon={Inbox}
+            href={isSales ? '/dashboard/leads' : '/dashboard/requests'}
+          >
+            {data &&
+              (isSales ? (
+                <span className="flex flex-wrap gap-1.5">
+                  {(['DRAFT', 'SUBMITTED', 'IN_SETUP', 'LIVE'] as const).map((s) => (
+                    <Badge key={s} tone={requestStageMeta[s].tone}>
+                      {formatNumber(data.requests[s])} {requestStageMeta[s].label.toLowerCase()}
+                    </Badge>
+                  ))}
+                </span>
+              ) : (
+                `Waiting for the team · ${formatNumber(data.requests.IN_SETUP)} in setup`
+              ))}
           </StatCard>
           {!isSales && (
             <StatCard label="Orders today" value={data?.ordersToday} icon={ClipboardList}>
