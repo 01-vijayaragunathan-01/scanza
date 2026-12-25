@@ -1,4 +1,4 @@
-# dependencies
+# dependencies (every node_modules folder, at any depth)
 node_modules/
 
 # builds
@@ -10,7 +10,7 @@ build/
 *.tsbuildinfo
 next-env.d.ts
 
-# env (only .env.example is committed)
+# env: secrets stay on your machine (only .env.example is committed)
 .env
 .env.*
 !.env.example
@@ -32,3 +32,6 @@ coverage/
 # Playwright results (traces can hold short-lived test session cookies)
 apps/web/e2e/.results/
 playwright-report/
+
+# Claude Code (local settings and preview config)
+.claude/

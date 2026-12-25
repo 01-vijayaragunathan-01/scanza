@@ -9,7 +9,6 @@ no attribution required (credited here anyway). Downloaded 2026-12-12 as WebP, c
 | dining-room.webp | Jason Le (@ninjason) | https://unsplash.com/photos/poI7DelFiVA |
 | chef.webp | Johnathan Macedo (@johnathanmphoto) | https://unsplash.com/photos/4NQEvxW2_4w |
 | waiter.webp | Louis Hansel (@louishansel) | https://unsplash.com/photos/7d6ERT38Mf4 |
-| biryani.webp | Omkar Jadhav (@jadhav24omkar) | https://unsplash.com/photos/o5XB6XwTb1I |
 | plated.webp | @jaywennington | https://unsplash.com/photos/N_Y88TWmGwA |
 | owner.webp | Louis Hansel (@louishansel) | https://unsplash.com/photos/wVoP_Q2Bg_A |
 | manager.webp | Jessie McCall (@littlegreeneyes) | https://unsplash.com/photos/guXX_Wm-wnY |
