@@ -473,3 +473,61 @@ describe('changing a staff member’s sign-in email (2026-12-24)', () => {
     expect(clash.status).toBe(409);
   });
 });
+
+describe('resetting a staff member’s password (2026-12-25)', () => {
+  const reset = (c: string, memberId: string, restaurantId = rid) =>
+    request(app)
+      .post(`/api/v1/restaurants/${restaurantId}/staff/${memberId}/reset-password`)
+      .set('Cookie', c);
+
+  it('gives a new temporary password that works, ends old sessions and is logged', async () => {
+    const w = await member(rid, 'WAITER');
+    await prisma.refreshToken.create({
+      data: { userId: w.id, tokenHash: `r-${w.id}`, expiresAt: new Date(Date.now() + 60_000) },
+    });
+    const res = await reset(owner.c, w.memberId);
+    expect(res.status).toBe(200);
+    expect(res.body.data.tempPassword).toMatch(/^[A-Za-z0-9]{12}$/);
+    expect(res.body.data.member).toMatchObject({ id: w.memberId, mustChangePassword: true });
+    expect(await prisma.refreshToken.count({ where: { userId: w.id } })).toBe(0);
+
+    const { slug } = await prisma.restaurant.findUniqueOrThrow({ where: { id: rid } });
+    const { email } = await prisma.user.findUniqueOrThrow({ where: { id: w.id } });
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email, password: res.body.data.tempPassword, restaurant: slug });
+    expect(login.status).toBe(200);
+    expect(login.body.data.mustChangePassword).toBe(true);
+
+    const log = await prisma.activityLog.findFirst({
+      where: { action: 'staff.resetPassword', entityId: w.memberId },
+    });
+    expect(log?.actorId).toBe(owner.id);
+    expect(JSON.stringify(log?.meta)).not.toContain(res.body.data.tempPassword);
+  });
+
+  it('follows who-can-edit-whom: managers reset crew, not owners; nobody resets themselves', async () => {
+    const c = await member(rid, 'CHEF');
+    expect((await reset(manager.c, c.memberId)).status).toBe(200);
+    expect((await reset(manager.c, owner.memberId)).status).toBe(403);
+    expect((await reset(waiter.c, c.memberId)).status).toBe(403);
+    expect((await reset(owner.c, owner.memberId)).status).toBe(400);
+    expect((await reset(admin.c, owner.memberId)).status).toBe(200);
+  });
+
+  it('another restaurant’s member is a 404; a shared account only the Scanzaa team can reset', async () => {
+    const outsider = await member(otherRid, 'WAITER');
+    expect((await reset(owner.c, outsider.memberId)).status).toBe(404);
+
+    const shared = await member(rid, 'WAITER');
+    await addMember(shared.id, otherRid, 'WAITER');
+    expect((await reset(owner.c, shared.memberId)).status).toBe(409);
+    expect((await reset(admin.c, shared.memberId)).status).toBe(200);
+  });
+
+  it('a deactivated member must be activated first', async () => {
+    const d = await member(rid, 'CHEF');
+    await prisma.restaurantMember.update({ where: { id: d.memberId }, data: { isActive: false } });
+    expect((await reset(owner.c, d.memberId)).status).toBe(409);
+  });
+});

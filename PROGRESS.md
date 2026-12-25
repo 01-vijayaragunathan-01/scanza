@@ -4,7 +4,7 @@
 > Build ONLY that prompt (full text is in SCANZAA.md → Part 9), then update this file and STOP.
 
 **Current prompt:** 28 — deployment (postponed by the user: wait for a go-ahead)
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-25
 
 ---
 
@@ -1123,6 +1123,25 @@ Measured with a real browser (Playwright/Edge, throwaway test user, deleted afte
 - **How to test:** sign in as a Sales Executive at `app.localhost:3000/login` → Leads → a lead → **Website request**
   → fill in, Save, Add files, **Send to Scanzaa team**. Then as Super Admin → **Website requests** → open it →
   **Start setup** → **Create website**.
+
+### Reset password for restaurant staff; cleanup for GitHub — 2026-12-25 (user request, not a numbered prompt)
+- **Why:** a staff member's temporary password is shown once (after Add, or on the new-website result for the
+  owner). If it was missed or forgotten there was no way to make a new one for restaurant staff.
+- **Reset password** in each staff member's ⋯ menu: confirm, then the same popup shows the sign-in address, email
+  and a new temporary password once. Their old password stops working, every session ends, and they choose a new
+  password at the next sign-in. Who: the owner (anyone), a manager (waiters, chefs, cashiers), Admin and Super Admin
+  (anyone); not yourself (use Change password); not a deactivated member; an account that also works at another
+  restaurant only by the Scanzaa team. Logged as `staff.resetPassword` (the password is never logged).
+- **Hints:** the password popups and the new-website result now say "Lost it? Use Reset password".
+- **API:** `POST /restaurants/:rid/staff/:memberId/reset-password` → `{ member, tempPassword }`.
+- **GitHub prep:** `.claude/` added to `.gitignore` (`.env` and `node_modules` were already ignored); removed an
+  unused landing photo (`biryani.webp` and its credit line), an empty `public/.gitkeep` and the stale `apps/api/dist`.
+  Git history checked: no real secrets were ever committed.
+- **Checks:** typecheck, lint, prettier; `staff.test.ts` +4 (works and signs in, sessions end, logged without the
+  password; who can reset whom; other restaurant 404 / shared account 409 for owners, OK for Admin; deactivated
+  409); staff + routes + auth suites 49/49. Browser: on *royal*, added a throwaway waiter → password popup shown;
+  ⋯ → Reset password → confirm → new password popup; the waiter was deleted afterwards.
+- **Not committed** (the user commits and pushes themselves).
 
 ## Open Questions / Blockers
 <!-- Claude Code writes anything it needs from you here instead of guessing. -->

@@ -46,7 +46,8 @@ export function TempPasswordModal({
         <CopyField label="Temporary password" value={password} />
         <p className="flex items-start gap-2 rounded-lg bg-brand-50 p-3 text-sm text-brand-900 dark:bg-brand-500/15 dark:text-brand-200">
           <KeyRound className="mt-0.5 size-4 shrink-0" aria-hidden />
-          They’ll be asked to choose their own password when they first log in.
+          They’ll be asked to choose their own password when they first log in. If this one gets
+          lost, use Reset password to make a new one.
         </p>
       </div>
     </Modal>

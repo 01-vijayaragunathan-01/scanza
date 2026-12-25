@@ -4,6 +4,7 @@ import {
   isOwnScoped,
   Permission,
   type CreateStaffResult,
+  type StaffPasswordResetResult,
   type RestaurantRole,
   type StaffMemberDto,
   type StaffStatsDto,
@@ -307,6 +308,62 @@ export async function updateStaff(
     return findMember(restaurantId, memberId, tx);
   });
   return toDto(member);
+}
+
+/**
+ * A new temporary password for a staff member who forgot theirs or never received the first one. Same rules as
+ * editing them (an owner: anyone; a manager: waiters, chefs, cashiers; the Scanzaa team: anyone). Their open
+ * sessions end and they must choose a new password at the next sign-in. An account that also works at another
+ * restaurant can only be reset by the Scanzaa team, so one restaurant can't take over another's staff account.
+ */
+export async function resetStaffPassword(
+  req: Request,
+  restaurantId: string,
+  memberId: string,
+): Promise<StaffPasswordResetResult> {
+  const auth = req.auth!;
+  const target = await findMember(restaurantId, memberId);
+  if (target.userId === auth.userId) {
+    throw AppError.badRequest('Use “Change password” for your own account');
+  }
+  if (!canManage(auth, target.role)) {
+    throw AppError.forbidden(`You can't reset a ${target.role.toLowerCase()}'s password`);
+  }
+  if (!target.isActive) throw AppError.conflict('Activate this person first');
+  const isTeam = auth.platformRole === 'SUPER_ADMIN' || auth.platformRole === 'ADMIN';
+  if (!isTeam) {
+    const elsewhere = await prisma.restaurantMember.count({
+      where: { userId: target.userId, restaurantId: { not: restaurantId } },
+    });
+    if (elsewhere > 0) {
+      throw AppError.conflict(
+        'This person also works at another restaurant; ask the Scanzaa team to reset their password',
+      );
+    }
+  }
+
+  const tempPassword = generateTempPassword();
+  const passwordHash = await bcrypt.hash(tempPassword, BCRYPT_COST);
+  const member = await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: target.userId },
+      data: { passwordHash, mustChangePassword: true },
+    });
+    await tx.refreshToken.deleteMany({ where: { userId: target.userId } });
+    await logActivity(
+      req,
+      {
+        action: 'staff.resetPassword',
+        entityType: 'RestaurantMember',
+        entityId: memberId,
+        restaurantId,
+        meta: { name: target.user.name, email: target.user.email, role: target.role },
+      },
+      tx,
+    );
+    return findMember(restaurantId, memberId, tx);
+  });
+  return { member: toDto(member), tempPassword };
 }
 
 /** DELETE = deactivate the membership (the account and its history stay). */

@@ -49,6 +49,8 @@ staffRoutes.patch(
   asyncHandler(ctrl.update),
 );
 staffRoutes.delete('/:memberId', ...member, manage, asyncHandler(ctrl.remove));
+// A new temporary password (who may reset whom is checked in the service).
+staffRoutes.post('/:memberId/reset-password', ...member, manage, asyncHandler(ctrl.resetPassword));
 // Waiters may read their own stats (reports.waiter, own-scoped in the service).
 staffRoutes.get(
   '/:memberId/stats',

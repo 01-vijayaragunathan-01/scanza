@@ -24,6 +24,10 @@ export async function update(req: Request, res: Response) {
   ok(res, await service.updateStaff(req, rid(req), memberId(req), req.body as UpdateStaffInput));
 }
 
+export async function resetPassword(req: Request, res: Response) {
+  ok(res, await service.resetStaffPassword(req, rid(req), memberId(req)));
+}
+
 export async function remove(req: Request, res: Response) {
   ok(res, await service.deactivateStaff(req, rid(req), memberId(req)));
 }

@@ -83,6 +83,7 @@ const RECORDED: Record<string, string> = {
   'POST /restaurants/:rid/staff': 'staff.create',
   'PATCH /restaurants/:rid/staff/:memberId': 'staff.update',
   'DELETE /restaurants/:rid/staff/:memberId': 'staff.deactivate',
+  'POST /restaurants/:rid/staff/:memberId/reset-password': 'staff.resetPassword',
   'POST /restaurants/:rid/categories': 'category.create',
   'PATCH /restaurants/:rid/categories/reorder': 'category.reorder',
   'PATCH /restaurants/:rid/categories/:id': 'category.update',

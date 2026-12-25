@@ -204,6 +204,9 @@ export type StaffMemberDto = {
   joinedAt: string;
 };
 
+/** POST /restaurants/:rid/staff/:memberId/reset-password: a new temporary password, shown once. */
+export type StaffPasswordResetResult = { member: StaffMemberDto; tempPassword: string };
+
 export type CreateStaffResult = {
   member: StaffMemberDto;
   isNewUser: boolean;

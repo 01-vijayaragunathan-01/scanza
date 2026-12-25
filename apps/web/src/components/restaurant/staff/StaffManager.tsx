@@ -2,7 +2,16 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MoreHorizontal, Pencil, Plus, Power, Search, UserCheck, UsersRound } from 'lucide-react';
+import {
+  KeyRound,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Power,
+  Search,
+  UserCheck,
+  UsersRound,
+} from 'lucide-react';
 import {
   RestaurantRole,
   assignableRestaurantRoles,
@@ -10,6 +19,7 @@ import {
   type CreateStaffResult,
   type StaffMemberDto,
   type UpdateStaffInput,
+  type StaffPasswordResetResult,
 } from '@scanzaa/shared';
 import { PageHeader } from '@/components/dashboard/ComingSoon';
 import { TempPasswordModal } from '@/components/platform/TempPasswordModal';
@@ -61,7 +71,12 @@ export function StaffManager({ restaurantId }: { restaurantId: string }) {
   const [searchInput, setSearchInput] = useState('');
   const search = useDebouncedValue(searchInput.trim().toLowerCase());
   const [editing, setEditing] = useState<StaffMemberDto | null | undefined>(undefined);
-  const [temp, setTemp] = useState<{ name: string; email: string; password: string } | null>(null);
+  const [temp, setTemp] = useState<{
+    title: string;
+    name: string;
+    email: string;
+    password: string;
+  } | null>(null);
 
   // A restaurant team fits in one page; filter on the client so the role groups stay complete.
   const staff = useQuery({
@@ -101,6 +116,7 @@ export function StaffManager({ restaurantId }: { restaurantId: string }) {
       if (!result) toast.success('Saved');
       else if (result.tempPassword)
         setTemp({
+          title: `${result.member.name} is on the team`,
           name: result.member.name,
           email: result.member.email,
           password: result.tempPassword,
@@ -130,6 +146,29 @@ export function StaffManager({ restaurantId }: { restaurantId: string }) {
       if (active) await apiPatch(`${base}/${m.id}`, { isActive: true });
       else await apiDelete(`${base}/${m.id}`);
       toast.success(active ? `${m.name} is active again` : `${m.name} is deactivated`);
+      refresh();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+
+  // Forgot their password, or never got the first one: a new temporary password, shown once.
+  const resetPassword = async (m: StaffMemberDto) => {
+    const ok = await confirm({
+      title: `Reset ${m.name}’s password?`,
+      description:
+        'You get a new temporary password to send them. Their current password stops working, they are signed out of every device, and they choose a new password at their next sign-in.',
+      confirmLabel: 'Reset password',
+    });
+    if (!ok) return;
+    try {
+      const r = await apiPost<StaffPasswordResetResult>(`${base}/${m.id}/reset-password`);
+      setTemp({
+        title: `New password for ${r.member.name}`,
+        name: r.member.name,
+        email: r.member.email,
+        password: r.tempPassword,
+      });
       refresh();
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -218,6 +257,15 @@ export function StaffManager({ restaurantId }: { restaurantId: string }) {
                   const editable = canManage(m);
                   const items: MenuItem[] = [
                     { label: 'Edit', icon: <Pencil />, onSelect: () => setEditing(m) },
+                    ...(m.isActive && m.userId !== me?.id
+                      ? [
+                          {
+                            label: 'Reset password',
+                            icon: <KeyRound />,
+                            onSelect: () => void resetPassword(m),
+                          },
+                        ]
+                      : []),
                     m.isActive
                       ? {
                           label: 'Deactivate',
@@ -287,7 +335,7 @@ export function StaffManager({ restaurantId }: { restaurantId: string }) {
         <TempPasswordModal
           open
           onClose={() => setTemp(null)}
-          title={`${temp.name} is on the team`}
+          title={temp.title}
           name={temp.name}
           email={temp.email}
           password={temp.password}

@@ -98,6 +98,7 @@ const ACTION_LABELS: Record<string, string> = {
   'staff.create': 'Added staff',
   'staff.update': 'Updated staff',
   'staff.deactivate': 'Deactivated staff',
+  'staff.resetPassword': 'Reset a staff member’s password',
   'category.create': 'Added a menu category',
   'category.update': 'Updated a menu category',
   'category.delete': 'Deleted a menu category',

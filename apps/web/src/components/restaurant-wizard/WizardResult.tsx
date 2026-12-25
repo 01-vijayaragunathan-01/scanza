@@ -75,6 +75,7 @@ export function WizardResult({
             <p className="text-sm text-muted">
               Shown only once. Send the three lines above to {result.owner.name}: they sign in on
               the restaurant’s own website (not on Scanzaa) and choose their own password there.
+              Lost it? Open the restaurant’s Staff page and use Reset password.
             </p>
           </>
         ) : (
